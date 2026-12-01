@@ -1,11 +1,18 @@
 #pragma once
-#include "template/template.hpp"
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <utility>
+#include <vector>
 
 /// @brief `a` と `b` の差が `EPS` 未満なら true を返す
 /// @complexity $O(1)$
 template <class T, class U>
 constexpr bool eq(T a, U b) {
-    return abs(a - b) < EPS;
+    constexpr double eps = 1e-7;
+    using std::abs;
+    return abs(a - b) < eps;
 }
 
 /// @brief 二次元幾何の点・直線・円と基本演算
@@ -66,7 +73,7 @@ struct Point {
     constexpr T norm() const { return this->x * this->x + this->y * this->y; }
     /// @brief 原点からの距離を返す
     /// @complexity $O(1)$
-    T abs() const { return sqrt(this->norm()); }
+    T abs() const { return std::sqrt(this->norm()); }
     /// @brief `p` との内積を返す
     /// @complexity $O(1)$
     constexpr T dot(const Point<T> &p) const { return this->x * p.x + this->y * p.y; }
@@ -122,9 +129,10 @@ constexpr T cross(Point<T> a, Point<T> b) {
 /// @complexity $O(1)$
 template <class T>
 int ccw(const Point<T> &a, Point<T> b, Point<T> c) {
+    constexpr double eps = 1e-7;
     b -= a, c -= a;
-    if (cross(b, c) > EPS) return +1;   // "COUNTER_CLOCKWISE"
-    if (cross(b, c) < -EPS) return -1;  // "CLOCKWISE"
+    if (cross(b, c) > eps) return +1;   // "COUNTER_CLOCKWISE"
+    if (cross(b, c) < -eps) return -1;  // "CLOCKWISE"
     if (dot(b, c) < 0) return +2;       // "ONLINE_BACK"
     if (norm(b) < norm(c)) return -2;   // "ONLINE_FRONT"
     return 0;                           // "ON_SEGMENT"
@@ -205,8 +213,8 @@ Point<T> cross_point(const Line<T> &a, const Line<T> &b) {
 template <class T>
 Line<T> perpendicular_bisector(Point<T> p1, Point<T> p2) {
     if (eq(p1, p2)) return LINF<T>;
-    Point<T> m = (p1 + p2) / 2.0L, d = p2 - p1;
-    return Line<T>(m, m + d * Point<T>(cos(PI / 2), sin(PI / 2)));
+    Point<T> m = (p1 + p2) / T(2), d = p2 - p1;
+    return Line<T>(m, m + Point<T>(-d.y, d.x));
 }
 
 /// @brief 点 `p` を通り直線 `l` に垂直な直線を返す
@@ -222,7 +230,8 @@ Line<T> vertical_line(Point<T> p, Line<T> l) {
 template <class T>
 Point<T> rotate(const Point<T> &p, const Point<T> &center, const double theta) {
     const Point<T> d = p - center;
-    return center + d * Point<T>(cos(theta), sin(theta));
+    T c = std::cos(theta), s = std::sin(theta);
+    return center + Point<T>(d.x * c - d.y * s, d.x * s + d.y * c);
 }
 
 /// @brief 3 点 `p1`, `p2`, `p3` が作る三角形の面積を返す
@@ -231,7 +240,7 @@ template <class T>
 T triangle_area(Point<T> p1, Point<T> p2, Point<T> p3) {
     p1 -= p3;
     p2 -= p3;
-    return abs(p1.x * p2.y + p1.y * p2.x) / 2;
+    return std::abs(cross(p1, p2)) / 2;
 }
 
 /// @brief 二次元の円
@@ -258,12 +267,12 @@ struct Circle {
 /// @complexity $O(1)$
 template <class T>
 int checker(Circle<T> c1, Circle<T> c2) {
-    if (c1.r < c2.r) swap(c1, c2);
+    if (c1.r < c2.r) std::swap(c1, c2);
     T d = abs(c1.p - c2.p);
-    if (c1.r + c2.r < d) return 4;
     if (eq(c1.r + c2.r, d)) return 3;
-    if (c1.r - c2.r < d) return 2;
+    if (c1.r + c2.r < d) return 4;
     if (eq(c1.r - c2.r, d)) return 1;
+    if (c1.r - c2.r < d) return 2;
     return 0;
 }
 
@@ -284,10 +293,11 @@ Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
     Points<T> res;
     if (tmp == 3) res.push_back((c1.p * c2.r + c2.p * c1.r) / d);
     if (tmp == 2) {
-        T a = acos((c1.r * c1.r + d * d - c2.r * c2.r) / (2.0 * c1.r * d));
-        T t = atan2(c2.p.imag() - c1.p.imag(), c2.p.real() - c1.p.real());
-        res.emplace_back(c1.p + Point<T>(cos(t + a) * c1.r, sin(t + a) * c1.r));
-        res.emplace_back(c1.p + Point<T>(cos(t - a) * c1.r, sin(t - a) * c1.r));
+        T cos_a = std::clamp<T>((c1.r * c1.r + d * d - c2.r * c2.r) / (2 * c1.r * d), -1, 1);
+        T a = std::acos(cos_a);
+        T t = std::atan2(c2.p.y - c1.p.y, c2.p.x - c1.p.x);
+        res.emplace_back(c1.p + Point<T>(std::cos(t + a) * c1.r, std::sin(t + a) * c1.r));
+        res.emplace_back(c1.p + Point<T>(std::cos(t - a) * c1.r, std::sin(t - a) * c1.r));
     }
     return res;
 }
@@ -297,12 +307,18 @@ Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
 /// @complexity $O(n\log(1/\mathrm{EPS}))$
 template <class T>
 Circle<T> min_ball(Points<T> &ps, Point<T> p = Point<T>(0.0, 0.0)) {
+    constexpr double eps = 1e-7;
     T r = 0.0, move = 0.5;
     Point<T> k(0.0, 0.0);
-    while (move > EPS * EPS) {
+    while (move > eps * eps) {
         r = 0.0;
-        for (auto i : ps)
-            if (chmax(r, abs(p - i))) k = i;
+        for (auto i : ps) {
+            T d = abs(p - i);
+            if (r < d) {
+                r = d;
+                k = i;
+            }
+        }
         p += (k - p) * move;
         move *= 0.999;
     }

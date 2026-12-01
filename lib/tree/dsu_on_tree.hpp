@@ -1,5 +1,4 @@
 #pragma once
-#include "template/template.hpp"
 #include <cassert>
 #include <utility>
 #include <vector>
@@ -119,7 +118,10 @@ struct dsu_on_tree {
                 stk.pop_back();
                 if (p != -1) {
                     sub[p] += sub[u];
-                    if (chmax(max_sub[p], sub[u])) heavy_path[p] = u;
+                    if (max_sub[p] < sub[u]) {
+                        max_sub[p] = sub[u];
+                        heavy_path[p] = u;
+                    }
                 }
             }
         }

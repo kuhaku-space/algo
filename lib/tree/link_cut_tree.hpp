@@ -1,5 +1,6 @@
 #pragma once
-#include "template/template.hpp"
+#include <utility>
+#include <vector>
 #include "segtree/monoid.hpp"
 
 /// @brief Link-Cut Tree
