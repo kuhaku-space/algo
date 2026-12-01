@@ -60,7 +60,7 @@ Circle3<T> min_ball(std::vector<Pos<T>> &ps, Pos<T> p = {0.0, 0.0, 0.0}) {
         }
         p.x += (k.x - p.x) * move;
         p.y += (k.y - p.y) * move;
-        p.x += (k.z - p.z) * move;
+        p.z += (k.z - p.z) * move;
         move *= 0.999;
     }
 

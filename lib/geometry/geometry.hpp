@@ -1,8 +1,8 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <limits>
-#include <numbers>
 #include <utility>
 #include <vector>
 
@@ -213,8 +213,8 @@ Point<T> cross_point(const Line<T> &a, const Line<T> &b) {
 template <class T>
 Line<T> perpendicular_bisector(Point<T> p1, Point<T> p2) {
     if (eq(p1, p2)) return LINF<T>;
-    Point<T> m = (p1 + p2) / 2.0L, d = p2 - p1;
-    return Line<T>(m, m + d * Point<T>(std::cos(std::numbers::pi / 2), std::sin(std::numbers::pi / 2)));
+    Point<T> m = (p1 + p2) / T(2), d = p2 - p1;
+    return Line<T>(m, m + Point<T>(-d.y, d.x));
 }
 
 /// @brief 点 `p` を通り直線 `l` に垂直な直線を返す
@@ -230,7 +230,8 @@ Line<T> vertical_line(Point<T> p, Line<T> l) {
 template <class T>
 Point<T> rotate(const Point<T> &p, const Point<T> &center, const double theta) {
     const Point<T> d = p - center;
-    return center + d * Point<T>(std::cos(theta), std::sin(theta));
+    T c = std::cos(theta), s = std::sin(theta);
+    return center + Point<T>(d.x * c - d.y * s, d.x * s + d.y * c);
 }
 
 /// @brief 3 点 `p1`, `p2`, `p3` が作る三角形の面積を返す
@@ -239,7 +240,7 @@ template <class T>
 T triangle_area(Point<T> p1, Point<T> p2, Point<T> p3) {
     p1 -= p3;
     p2 -= p3;
-    return std::abs(p1.x * p2.y + p1.y * p2.x) / 2;
+    return std::abs(cross(p1, p2)) / 2;
 }
 
 /// @brief 二次元の円
@@ -268,10 +269,10 @@ template <class T>
 int checker(Circle<T> c1, Circle<T> c2) {
     if (c1.r < c2.r) std::swap(c1, c2);
     T d = abs(c1.p - c2.p);
-    if (c1.r + c2.r < d) return 4;
     if (eq(c1.r + c2.r, d)) return 3;
-    if (c1.r - c2.r < d) return 2;
+    if (c1.r + c2.r < d) return 4;
     if (eq(c1.r - c2.r, d)) return 1;
+    if (c1.r - c2.r < d) return 2;
     return 0;
 }
 
@@ -292,8 +293,9 @@ Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
     Points<T> res;
     if (tmp == 3) res.push_back((c1.p * c2.r + c2.p * c1.r) / d);
     if (tmp == 2) {
-        T a = std::acos((c1.r * c1.r + d * d - c2.r * c2.r) / (2.0 * c1.r * d));
-        T t = std::atan2(c2.p.imag() - c1.p.imag(), c2.p.real() - c1.p.real());
+        T cos_a = std::clamp<T>((c1.r * c1.r + d * d - c2.r * c2.r) / (2 * c1.r * d), -1, 1);
+        T a = std::acos(cos_a);
+        T t = std::atan2(c2.p.y - c1.p.y, c2.p.x - c1.p.x);
         res.emplace_back(c1.p + Point<T>(std::cos(t + a) * c1.r, std::sin(t + a) * c1.r));
         res.emplace_back(c1.p + Point<T>(std::cos(t - a) * c1.r, std::sin(t - a) * c1.r));
     }
