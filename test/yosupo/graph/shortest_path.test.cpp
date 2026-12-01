@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/shortest_path
-#include "template/template.hpp"
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -10,6 +10,8 @@
 #include <vector>
 #include "graph/edge_input.hpp"
 #include "heap/fibonacci_heap.hpp"
+
+constexpr std::int64_t INF = 1000000000000000003;
 
 template <class T>
 std::pair<std::vector<T>, std::vector<int>> dijkstra_pq(const csr_graph<T> &g, int s = 0,
@@ -38,9 +40,10 @@ std::pair<std::vector<T>, std::vector<int>> dijkstra_pq(const csr_graph<T> &g, i
         p_que.pop();
         if (dists[node.to()] < node.dist()) continue;
         for (auto &e : g[node.to()]) {
-            if (chmin(dists[e.to()], node.dist() + e.weight())) {
+            if (node.dist() + e.weight() < dists[e.to()]) {
+                dists[e.to()] = node.dist() + e.weight();
                 v[e.to()] = node.to();
-                p_que.emplace(e.to(), node.dist() + e.weight());
+                p_que.emplace(e.to(), dists[e.to()]);
             }
         }
     }

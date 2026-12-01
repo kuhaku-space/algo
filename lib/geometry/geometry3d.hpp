@@ -1,4 +1,6 @@
-#include "template/template.hpp"
+#pragma once
+#include <cmath>
+#include <vector>
 
 /// @brief 三次元の点・球と最小包含球
 /// @details `Pos<T>` と `Circle3<T>`、点集合を覆う球を反復的に求める `min_ball` を提供する。
@@ -44,12 +46,18 @@ Circle3<T> min_ball(std::vector<Pos<T>> &ps, Pos<T> p = {0.0, 0.0, 0.0}) {
         return std::sqrt(dx * dx + dy * dy + dz * dz);
     };
 
+    constexpr double eps = 1e-7;
     T r = 0.0, move = 0.5;
     Pos<T> k = {0.0, 0.0, 0.0};
-    while (move > EPS * EPS) {
+    while (move > eps * eps) {
         r = 0.0;
-        for (Pos<T> i : ps)
-            if (chmax(r, dist(p, i))) k = i;
+        for (Pos<T> i : ps) {
+            T d = dist(p, i);
+            if (r < d) {
+                r = d;
+                k = i;
+            }
+        }
         p.x += (k.x - p.x) * move;
         p.y += (k.y - p.y) * move;
         p.x += (k.z - p.z) * move;
