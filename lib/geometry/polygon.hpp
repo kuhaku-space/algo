@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -113,6 +114,119 @@ Polygon<T> convex_cut(const Polygon<T> &poly, const Line<T> &l) {
         T c2 = cross(l.b - l.a, v - l.a);
         if (c1 >= -eps) res.push_back(u);
         if ((c1 > eps && c2 < -eps) || (c1 < -eps && c2 > eps)) res.push_back(cross_point(l, Line<T>(u, v)));
+    }
+    return res;
+}
+
+/// @brief 点 `p` が凸多角形 `poly` に含まれるかを二分探索で判定する
+/// @pre `poly` は反時計回りの凸多角形であること。
+/// @return 内部なら `2`、辺上なら `1`、外部なら `0`
+/// @complexity 頂点数を $n$ として $O(\log n)$
+template <class T>
+int convex_contains(const Polygon<T> &poly, const Point<T> &p) {
+    constexpr T eps = std::is_same_v<T, long double> ? T(1e-11L) : T(1e-7);
+    int n = poly.size();
+    if (n == 0) return 0;
+    if (n == 1) return eq(poly[0], p) ? 1 : 0;
+    if (n == 2) return intersect(Segment<T>(poly[0], poly[1]), p) ? 1 : 0;
+    const Point<T> &o = poly[0];
+    Point<T> v1 = poly[1] - o, vn = poly[n - 1] - o, vp = p - o;
+    T c1 = cross(v1, vp), cn = cross(vn, vp);
+    if (c1 < -eps || cn > eps) return 0;
+    if (std::abs(c1) <= eps) {
+        int lo = 1, hi = n;
+        while (hi - lo > 1) {
+            int m = (lo + hi) >> 1;
+            if (std::abs(cross(v1, poly[m] - o)) <= eps) lo = m;
+            else hi = m;
+        }
+        return intersect(Segment<T>(o, poly[lo]), p) ? 1 : 0;
+    }
+    if (std::abs(cn) <= eps) {
+        int lo = 0, hi = n - 1;
+        while (hi - lo > 1) {
+            int m = (lo + hi) >> 1;
+            if (std::abs(cross(vn, poly[m] - o)) <= eps) hi = m;
+            else lo = m;
+        }
+        return intersect(Segment<T>(o, poly[hi]), p) ? 1 : 0;
+    }
+    int l = 1, r = n - 1;
+    while (r - l > 1) {
+        int m = (l + r) >> 1;
+        if (cross(poly[m] - o, vp) >= 0) l = m;
+        else r = m;
+    }
+    T c = cross(poly[l + 1] - poly[l], p - poly[l]);
+    if (c < -eps) return 0;
+    if (std::abs(c) <= eps) return 1;
+    return 2;
+}
+
+/// @brief 半平面集合 `lines`（各有向直線の左側）の共通部分となる凸多角形を返す
+/// @details 共通部分が空または有界な凸多角形を成さない場合は空の `Polygon` を返す。
+/// @complexity 半平面数を $n$ として $O(n\log n)$
+template <class T>
+Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
+    constexpr T eps = std::is_same_v<T, long double> ? T(1e-12L) : T(1e-10);
+    std::sort(lines.begin(), lines.end(), [](const Line<T> &lhs, const Line<T> &rhs) {
+        Point<T> d1 = lhs.b - lhs.a, d2 = rhs.b - rhs.a;
+        if (ArgCmp{}(d1, d2)) return true;
+        if (ArgCmp{}(d2, d1)) return false;
+        return cross(d1, rhs.a - lhs.a) > 0;
+    });
+    std::vector<Line<T>> uniq;
+    uniq.reserve(lines.size());
+    for (const auto &l : lines) {
+        Point<T> d = l.b - l.a;
+        if (uniq.empty()) {
+            uniq.push_back(l);
+            continue;
+        }
+        Point<T> pd = uniq.back().b - uniq.back().a;
+        if (std::abs(cross(pd, d)) <= eps * abs(pd) * abs(d) && dot(pd, d) > 0) {
+            if (cross(pd, l.a - uniq.back().a) > 0) uniq.back() = l;
+        } else {
+            uniq.push_back(l);
+        }
+    }
+    auto on_right = [&](const Line<T> &l, const Point<T> &p) {
+        return cross(l.b - l.a, p - l.a) < -eps * abs(l.b - l.a);
+    };
+    auto is_parallel = [&](const Line<T> &a, const Line<T> &b) {
+        Point<T> da = a.b - a.a, db = b.b - b.a;
+        return std::abs(cross(da, db)) <= eps * abs(da) * abs(db);
+    };
+    auto inter = [](const Line<T> &a, const Line<T> &b) {
+        T d = cross(b.b - b.a, b.b - a.a);
+        T e = cross(b.b - b.a, a.b - a.a);
+        return a.a + (a.b - a.a) * d / e;
+    };
+    std::deque<Line<T>> dq;
+    for (const auto &l : uniq) {
+        while (dq.size() >= 2 && !is_parallel(dq[dq.size() - 2], dq.back()) &&
+               on_right(l, inter(dq[dq.size() - 2], dq.back()))) {
+            dq.pop_back();
+        }
+        while (dq.size() >= 2 && !is_parallel(dq[0], dq[1]) && on_right(l, inter(dq[0], dq[1]))) { dq.pop_front(); }
+        if (!dq.empty()) {
+            Point<T> pd = dq.back().b - dq.back().a, d = l.b - l.a;
+            if (is_parallel(dq.back(), l) && dot(pd, d) < 0 && on_right(dq.back(), l.a)) return {};
+        }
+        dq.push_back(l);
+    }
+    while (dq.size() >= 3 && !is_parallel(dq[dq.size() - 2], dq.back()) &&
+           on_right(dq[0], inter(dq[dq.size() - 2], dq.back()))) {
+        dq.pop_back();
+    }
+    while (dq.size() >= 3 && !is_parallel(dq[0], dq[1]) && on_right(dq.back(), inter(dq[0], dq[1]))) { dq.pop_front(); }
+    if (dq.size() < 3) return {};
+    int m = dq.size();
+    Polygon<T> res;
+    res.reserve(m);
+    for (int i = 0; i < m; ++i) {
+        if (is_parallel(dq[i], dq[(i + 1) % m])) return {};
+        res.push_back(inter(dq[i], dq[(i + 1) % m]));
     }
     return res;
 }

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <random>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -16,10 +17,9 @@ constexpr bool eq(T a, U b) {
     return abs(a - b) < eps;
 }
 
-/// @brief 二次元幾何の点・直線・円と基本演算
-/// @details `Point<T>` を中心に内積、外積、位置関係、交点、射影、回転などを提供する。
-/// @complexity 基本演算は $O(1)$。`min_ball` は点数を $n$ として
-/// $O(n\log(1/\mathrm{EPS}))$
+/// @brief 二次元幾何の点・直線・線分・円と基本演算
+/// @details `Point<T>` を中心に内積、外積、位置関係、交点、射影、回転、接線などを提供する。
+/// @complexity 基本演算は $O(1)$。`min_ball` は点数を $n$ として期待 $O(n)$
 template <class T>
 struct Point {
     /// @brief x 座標と y 座標
@@ -506,26 +506,44 @@ std::vector<Line<T>> common_tangent(Circle<T> c1, Circle<T> c2) {
     return res;
 }
 
-/// @brief 点集合 `ps` を覆う円を反復近似で求める
-/// @param p 中心の初期値
-/// @complexity $O(n\log(1/\mathrm{EPS}))$
+/// @brief 点集合 `ps` の最小包含円を Welzl の乱択アルゴリズムで求める
+/// @complexity 点数を $n$ として期待 $O(n)$
 template <class T>
-Circle<T> min_ball(Points<T> &ps, Point<T> p = Point<T>(0.0, 0.0)) {
-    constexpr double eps = 1e-7;
-    T r = 0.0, move = 0.5;
-    Point<T> k(0.0, 0.0);
-    while (move > eps * eps) {
-        r = 0.0;
-        for (auto i : ps) {
-            T d = abs(p - i);
-            if (r < d) {
-                r = d;
-                k = i;
+Circle<T> min_ball(Points<T> ps) {
+    if (ps.empty()) return Circle<T>(Point<T>(), T(0));
+    std::mt19937_64 rng(0x9e3779b97f4a7c15ULL);
+    std::shuffle(ps.begin(), ps.end(), rng);
+    constexpr T eps = std::is_same_v<T, long double> ? T(1e-11L) : T(1e-9);
+    auto in_circle = [&](const Circle<T> &c, const Point<T> &p) { return abs(p - c.p) <= c.r * (1 + eps) + eps; };
+    auto make2 = [](const Point<T> &a, const Point<T> &b) {
+        Point<T> p = (a + b) / T(2);
+        return Circle<T>(p, abs(a - p));
+    };
+    auto make3 = [&](const Point<T> &a, const Point<T> &b, const Point<T> &c) {
+        T A = norm(b - c), B = norm(c - a), C = norm(a - b);
+        T sa = A * (B + C - A), sb = B * (C + A - B), sc = C * (A + B - C);
+        T den = sa + sb + sc;
+        if (std::abs(den) <= T(1e-18)) {
+            if (A >= B && A >= C) return make2(b, c);
+            if (B >= C) return make2(c, a);
+            return make2(a, b);
+        }
+        Point<T> p = (a * sa + b * sb + c * sc) / den;
+        return Circle<T>(p, abs(p - a));
+    };
+    Circle<T> c(ps[0], T(0));
+    int n = ps.size();
+    for (int i = 1; i < n; ++i) {
+        if (in_circle(c, ps[i])) continue;
+        c = Circle<T>(ps[i], T(0));
+        for (int j = 0; j < i; ++j) {
+            if (in_circle(c, ps[j])) continue;
+            c = make2(ps[i], ps[j]);
+            for (int k = 0; k < j; ++k) {
+                if (in_circle(c, ps[k])) continue;
+                c = make3(ps[i], ps[j], ps[k]);
             }
         }
-        p += (k - p) * move;
-        move *= 0.999;
     }
-
-    return Circle<T>(p, r);
+    return c;
 }
