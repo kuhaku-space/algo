@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from reference.check import load_config, unformatted_math
+from reference.check import liquid_syntax, load_config, unformatted_math
 from reference.model import DocBlock, Entity, Header, Overload
 from reference.parse import (
     extract_entities,
@@ -451,6 +451,52 @@ class EscapeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiquidSyntaxTest(unittest.TestCase):
+    def scan(self, page: str, relative: str = "generated/graph/sample.md") -> list[str]:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as name:
+            docs = Path(name) / "docs"
+            path = docs / relative
+            path.parent.mkdir(parents=True)
+            path.write_text(page, encoding="utf-8")
+            (docs / "generated").mkdir(exist_ok=True)
+            return liquid_syntax(docs / "generated", docs)
+
+    def test_reports_braces_in_an_example(self) -> None:
+        page = (
+            "---\n"
+            'reference_source: "lib/graph/sample.hpp"\n'
+            "---\n"
+            "```cpp\n"
+            "std::vector<std::vector<int>> a = {{0, 1}, {1, 0}};\n"
+            "```\n"
+        )
+        errors = self.scan(page)
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("lib/graph/sample.hpp: '{{'"))
+
+    def test_reports_tags(self) -> None:
+        self.assertEqual(len(self.scan("---\n---\n{% raw %}\n")), 1)
+
+    def test_reports_handwritten_pages_with_line_numbers(self) -> None:
+        page = "---\ntitle: 手書き\n---\n\n`dir = \"{{config_root}}/workspace\"`\n"
+        errors = self.scan(page, "current/sample.md")
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith("docs/current/sample.md:5: '{{'"))
+
+    def test_ignores_front_matter(self) -> None:
+        page = '---\ndata: {"code": "a = {{0}};"}\n---\n本文\n'
+        self.assertEqual(self.scan(page), [])
+
+    def test_accepts_single_braces(self) -> None:
+        self.assertEqual(self.scan("---\n---\n`{0, 1}` と `{` `{`\n"), [])
+
+    def test_documents_are_clean(self) -> None:
+        docs = Path(__file__).resolve().parents[2] / "docs"
+        self.assertEqual(liquid_syntax(docs / "generated", docs), [])
 
 
 class UnformattedMathTest(unittest.TestCase):

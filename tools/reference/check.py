@@ -30,6 +30,9 @@ _UNFORMATTED_MATH = re.compile(
     r"|\^[0-9A-Za-z(]"  # 2^24 のような冪
     r"|[\u03a3\u03a0\u221a\u03b1\u222b\u230a\u230b\u2261\u2264\u2265\u2260]"
 )
+# Jekyll はページ本文を Liquid テンプレートとして読むので、`{{` と `{%` は書けない。
+_LIQUID = re.compile(r"\{\{|\{%")
+_SOURCE = re.compile(r'^reference_source: "(.*)"$')
 
 
 @dataclass(frozen=True)
@@ -136,6 +139,43 @@ def broken_links(destination: Path) -> list[str]:
             if not (path.parent / target).resolve().is_file():
                 relative = path.relative_to(destination).as_posix()
                 errors.append(f"{relative}: リンク切れ {target}")
+    return errors
+
+
+def liquid_syntax(destination: Path, docs_root: Path = ROOT / "docs") -> list[str]:
+    """サイトに載るページの本文から、Jekyll の Liquid が解釈する `{{` / `{%` を拾う。
+
+    生成ページ（`destination`）と、`docs_root` 以下の手書きページ（生成ページを除く）を見る。
+    Liquid はコードブロックやコードスパンの中も解釈するので、例の入れ子の初期化子も
+    サイトのビルドを止める。front matter は Liquid を通らないので見ない。
+    """
+    generated = sorted(destination.glob("**/*.md"))
+    handwritten = sorted(
+        path for path in docs_root.glob("**/*.md") if not path.is_relative_to(destination)
+    )
+    errors: list[str] = []
+    for path in [*generated, *handwritten]:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        body, source = 0, None
+        if lines and lines[0] == "---" and "---" in lines[1:]:
+            body = lines.index("---", 1) + 1
+            for line in lines[1 : body - 1]:
+                if match := _SOURCE.match(line):
+                    source = match.group(1)
+        for number, line in enumerate(lines[body:], body + 1):
+            found = _LIQUID.search(line)
+            if not found:
+                continue
+            if source is None:
+                # 手書きページはそのファイル自体を直すので行番号を付ける
+                base = docs_root.parent if path in handwritten else destination
+                location = f"{path.relative_to(base).as_posix()}:{number}"
+            else:
+                location = source
+            errors.append(
+                f"{location}: {found.group(0)!r} は Jekyll の Liquid が解釈するので"
+                f"サイトのビルドが失敗するか表示が崩れます（{line.strip()}）"
+            )
     return errors
 
 
