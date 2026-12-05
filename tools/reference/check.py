@@ -30,6 +30,9 @@ _UNFORMATTED_MATH = re.compile(
     r"|\^[0-9A-Za-z(]"  # 2^24 のような冪
     r"|[\u03a3\u03a0\u221a\u03b1\u222b\u230a\u230b\u2261\u2264\u2265\u2260]"
 )
+# Jekyll はページ本文を Liquid テンプレートとして読むので、`{{` と `{%` は書けない。
+_LIQUID = re.compile(r"\{\{|\{%")
+_SOURCE = re.compile(r'^reference_source: "(.*)"$')
 
 
 @dataclass(frozen=True)
@@ -136,6 +139,31 @@ def broken_links(destination: Path) -> list[str]:
             if not (path.parent / target).resolve().is_file():
                 relative = path.relative_to(destination).as_posix()
                 errors.append(f"{relative}: リンク切れ {target}")
+    return errors
+
+
+def liquid_syntax(destination: Path) -> list[str]:
+    """生成ページの本文から、Jekyll の Liquid が解釈する `{{` / `{%` を拾う。
+
+    Liquid はコードブロックの中も解釈するので、例の `{{0, 1}}` のような初期化子も
+    サイトのビルドを止める。front matter は Liquid を通らないので見ない。
+    """
+    errors: list[str] = []
+    for path in sorted(destination.glob("**/*.md")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        body, source = 0, path.relative_to(destination).as_posix()
+        if lines and lines[0] == "---" and "---" in lines[1:]:
+            body = lines.index("---", 1) + 1
+            for line in lines[1 : body - 1]:
+                if match := _SOURCE.match(line):
+                    source = match.group(1)
+        for line in lines[body:]:
+            found = _LIQUID.search(line)
+            if found:
+                errors.append(
+                    f"{source}: {found.group(0)!r} は Jekyll の Liquid が解釈するので"
+                    f"サイトのビルドが失敗します（{line.strip()}）"
+                )
     return errors
 
 

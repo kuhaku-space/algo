@@ -22,6 +22,7 @@ from reference.check import (
     broken_links,
     documented_complexities,
     is_public,
+    liquid_syntax,
     load_config,
     missing_complexities,
     run_example,
@@ -130,6 +131,7 @@ def check(destination: Path = DESTINATION) -> int:
             )
 
     errors.extend(broken_links(destination))
+    errors.extend(liquid_syntax(destination))
     errors.extend(unformatted_math())
 
     undocumented = sum(len(undocumented_entities(header)) for header in public)
