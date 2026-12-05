@@ -36,9 +36,9 @@
 ///     GridGraph maze(3, 3, [&](int, int, int ni, int nj) { return s[ni][nj] != '#'; });
 ///     std::cout << shortest_path(maze, maze.index(0, 0))[maze.index(1, 2)] << '\n';  // 5
 ///
-///     // 重み付き: 入るマスの値をコストにする。shortest_path は Dijkstra 法になる。
-///     std::vector<std::vector<long long>> a = {{0, 9, 1}, {1, 9, 1}, {1, 1, 1}};
-///     GridGraph g(3, 3, [&](int, int, int ni, int nj) { return std::optional<long long>(a[ni][nj]); });
+///     // 重み付き: 入るマスの数字をコストにする。shortest_path は Dijkstra 法になる。
+///     std::vector<std::string> a = {"091", "191", "111"};
+///     GridGraph g(3, 3, [&](int, int, int ni, int nj) { return std::optional<long long>(a[ni][nj] - '0'); });
 ///     std::cout << shortest_path(g, g.index(0, 0))[g.index(0, 2)] << '\n';  // 6
 /// }
 /// @endcode
