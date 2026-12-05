@@ -77,7 +77,8 @@ setup がやることは 4 つ。
 - **正名は動詞**（`download` / `new` / `build` / `test` / `submit` / `test-clip` / `random-check` /
   `clean` / `gen-tests`。名詞の `pch` は例外）。旧エイリアス互換の短縮名（`ojd` 等）は `alias` で併設し、shim は短縮名で作る。
 - mise タスクはタスク定義位置ではなく **`dir` で指定したディレクトリ**で実行される。
-  `oj` 系は `workspace/` で動かす前提なので、各タスクに `dir = "{{config_root}}/workspace"` を置く。
+  `oj` 系は `workspace/` で動かす前提なので、各タスクの `dir` に mise の `config_root` 変数を使って
+  `workspace/` を指定する（書き方は `mise.toml` を参照）。
 - `build` / `pch` / `random-check` の中身は **`tools/oj.py`** に置き、タスクはそれを呼ぶだけにする。
   pragma の解釈や PCH を使うかの判定はシェルだと壊れやすいので、Python にして ruff・ty・unittest
   （`tools/tests/test_oj.py`）の対象にする。`download` / `new` / `clean` などコマンドを呼ぶだけの短い

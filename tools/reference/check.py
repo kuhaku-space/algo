@@ -142,28 +142,40 @@ def broken_links(destination: Path) -> list[str]:
     return errors
 
 
-def liquid_syntax(destination: Path) -> list[str]:
-    """生成ページの本文から、Jekyll の Liquid が解釈する `{{` / `{%` を拾う。
+def liquid_syntax(destination: Path, docs_root: Path = ROOT / "docs") -> list[str]:
+    """サイトに載るページの本文から、Jekyll の Liquid が解釈する `{{` / `{%` を拾う。
 
-    Liquid はコードブロックの中も解釈するので、例の `{{0, 1}}` のような初期化子も
+    生成ページ（`destination`）と、`docs_root` 以下の手書きページ（生成ページを除く）を見る。
+    Liquid はコードブロックやコードスパンの中も解釈するので、例の入れ子の初期化子も
     サイトのビルドを止める。front matter は Liquid を通らないので見ない。
     """
+    generated = sorted(destination.glob("**/*.md"))
+    handwritten = sorted(
+        path for path in docs_root.glob("**/*.md") if not path.is_relative_to(destination)
+    )
     errors: list[str] = []
-    for path in sorted(destination.glob("**/*.md")):
+    for path in [*generated, *handwritten]:
         lines = path.read_text(encoding="utf-8").splitlines()
-        body, source = 0, path.relative_to(destination).as_posix()
+        body, source = 0, None
         if lines and lines[0] == "---" and "---" in lines[1:]:
             body = lines.index("---", 1) + 1
             for line in lines[1 : body - 1]:
                 if match := _SOURCE.match(line):
                     source = match.group(1)
-        for line in lines[body:]:
+        for number, line in enumerate(lines[body:], body + 1):
             found = _LIQUID.search(line)
-            if found:
-                errors.append(
-                    f"{source}: {found.group(0)!r} は Jekyll の Liquid が解釈するので"
-                    f"サイトのビルドが失敗します（{line.strip()}）"
-                )
+            if not found:
+                continue
+            if source is None:
+                # 手書きページはそのファイル自体を直すので行番号を付ける
+                base = docs_root.parent if path in handwritten else destination
+                location = f"{path.relative_to(base).as_posix()}:{number}"
+            else:
+                location = source
+            errors.append(
+                f"{location}: {found.group(0)!r} は Jekyll の Liquid が解釈するので"
+                f"サイトのビルドが失敗するか表示が崩れます（{line.strip()}）"
+            )
     return errors
 
 
