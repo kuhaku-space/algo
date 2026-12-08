@@ -6,7 +6,7 @@
 clang-format = "23"                  # .githooks/pre-commit が使う
 jq = "1.8"
 ruff = "0.17"                        # 設定は ruff.toml
-ty = "0.0.97"                        # 設定は ty.toml
+ty = "1.2"                           # 設定は ty.toml
 uv = "0.13"                          # pipx バックエンドの実体
 # 以下は pipx（実体は uv）で入れる Python CLI。
 "pipx:git+https://github.com/kuhaku-space/daily-problems-cli.git" = "0.2.1"  # daily
