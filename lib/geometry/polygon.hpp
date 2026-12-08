@@ -42,7 +42,8 @@ auto area(const Polygon<T> &poly) {
 }
 
 /// @brief 多角形 `poly` が凸多角形なら true を返す
-/// @details 内角が $180^\circ$ の頂点は許容し、折り返しは非凸とみなす。
+/// @details 連続する 3 頂点の回転方向に時計回りと反時計回りの両方が現れないときに true を返す（内角 $180^\circ$
+/// や退化多角形も許容する）。
 /// @complexity 頂点数を $n$ として $O(n)$
 template <class T>
 bool is_convex(const Polygon<T> &poly) {
@@ -51,11 +52,11 @@ bool is_convex(const Polygon<T> &poly) {
     bool has_ccw = false, has_cw = false;
     for (int i = 0; i < n; ++i) {
         int d = ccw(poly[i], poly[(i + 1) % n], poly[(i + 2) % n]);
-        if (d == 0 || d == 2) return false;
         if (d == 1) has_ccw = true;
         else if (d == -1) has_cw = true;
+        if (has_ccw && has_cw) return false;
     }
-    return has_ccw != has_cw;
+    return true;
 }
 
 /// @brief 点 `p` が多角形 `poly` に含まれるかを判定する

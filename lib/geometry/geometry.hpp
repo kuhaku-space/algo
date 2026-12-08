@@ -455,10 +455,16 @@ Circle<T> incircle(Point<T> a, Point<T> b, Point<T> c) {
 /// @complexity $O(1)$
 template <class T>
 Circle<T> circumcircle(Point<T> a, Point<T> b, Point<T> c) {
-    T A = norm(b - c), B = norm(c - a), C = norm(a - b);
-    T sa = A * (B + C - A), sb = B * (C + A - B), sc = C * (A + B - C);
-    Point<T> p = (a * sa + b * sb + c * sc) / (sa + sb + sc);
-    return Circle<T>(p, abs(p - a));
+    using LD = std::conditional_t<(sizeof(T) > sizeof(long double)), T, long double>;
+    LD ux = static_cast<LD>(b.x) - a.x, uy = static_cast<LD>(b.y) - a.y;
+    LD vx = static_cast<LD>(c.x) - a.x, vy = static_cast<LD>(c.y) - a.y;
+    LD u2 = ux * ux + uy * uy;
+    LD v2 = vx * vx + vy * vy;
+    LD d = 2 * (ux * vy - uy * vx);
+    LD dx = (vy * u2 - uy * v2) / d;
+    LD dy = (ux * v2 - vx * u2) / d;
+    Point<T> p(static_cast<T>(a.x + dx), static_cast<T>(a.y + dy));
+    return Circle<T>(p, static_cast<T>(std::hypot(dx, dy)));
 }
 
 /// @brief 点 `p` から円 `c` へ引いた接線の接点を返す

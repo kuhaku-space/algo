@@ -26,11 +26,14 @@ std::pair<int, int> closest_pair(const Points<T> &ps) {
     for (int i = 0; i < n; ++i) a[i] = {ps[i], i};
     std::sort(a.begin(), a.end(), [](const Item &l, const Item &r) { return l.p < r.p; });
 
-    auto sq = [](T v) -> Dist2 { return static_cast<Dist2>(v) * v; };
-    auto dist2 = [&](const Point<T> &u, const Point<T> &v) -> Dist2 { return sq(u.x - v.x) + sq(u.y - v.y); };
+    auto sq = [](Dist2 v) -> Dist2 { return v * v; };
+    auto dist2 = [&](const Point<T> &u, const Point<T> &v) -> Dist2 {
+        return sq(static_cast<Dist2>(u.x) - v.x) + sq(static_cast<Dist2>(u.y) - v.y);
+    };
 
     Dist2 best = dist2(a[0].p, a[1].p);
     std::pair<int, int> ans = {a[0].id, a[1].id};
+    std::vector<Item> strip;
 
     auto rec = [&](auto &self, int l, int r) -> void {
         if (r - l <= 1) return;
@@ -42,11 +45,11 @@ std::pair<int, int> closest_pair(const Points<T> &ps) {
                    [](const Item &u, const Item &v) { return u.p.y < v.p.y; });
         std::copy(tmp.begin(), tmp.begin() + (r - l), a.begin() + l);
 
-        std::vector<Item> strip;
+        strip.clear();
         for (int i = l; i < r; ++i) {
-            if (sq(a[i].p.x - xm) >= best) continue;
+            if (sq(static_cast<Dist2>(a[i].p.x) - xm) >= best) continue;
             for (int j = (int)strip.size() - 1; j >= 0; --j) {
-                if (sq(a[i].p.y - strip[j].p.y) >= best) break;
+                if (sq(static_cast<Dist2>(a[i].p.y) - strip[j].p.y) >= best) break;
                 Dist2 d = dist2(a[i].p, strip[j].p);
                 if (d < best) {
                     best = d;
