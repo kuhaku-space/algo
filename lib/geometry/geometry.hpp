@@ -3,6 +3,8 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <random>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -15,10 +17,9 @@ constexpr bool eq(T a, U b) {
     return abs(a - b) < eps;
 }
 
-/// @brief 二次元幾何の点・直線・円と基本演算
-/// @details `Point<T>` を中心に内積、外積、位置関係、交点、射影、回転などを提供する。
-/// @complexity 基本演算は $O(1)$。`min_ball` は点数を $n$ として
-/// $O(n\log(1/\mathrm{EPS}))$
+/// @brief 二次元幾何の点・直線・線分・円と基本演算
+/// @details `Point<T>` を中心に内積、外積、位置関係、交点、射影、回転、接線などを提供する。
+/// @complexity 基本演算は $O(1)$。`min_ball` は点数を $n$ として期待 $O(n)$
 template <class T>
 struct Point {
     /// @brief x 座標と y 座標
@@ -55,6 +56,12 @@ struct Point {
         this->x /= rhs, this->y /= rhs;
         return *this;
     }
+    /// @brief 自身をそのまま返す
+    /// @complexity $O(1)$
+    constexpr Point operator+() const { return *this; }
+    /// @brief 各座標の符号を反転したベクトルを返す
+    /// @complexity $O(1)$
+    constexpr Point operator-() const { return Point(-this->x, -this->y); }
     /// @brief ベクトル和を返す
     /// @complexity $O(1)$
     constexpr Point operator+(const Point &rhs) const { return Point(*this) += rhs; }
@@ -67,6 +74,15 @@ struct Point {
     /// @brief スカラー除算を返す
     /// @complexity $O(1)$
     constexpr Point operator/(T rhs) const { return Point(*this) /= rhs; }
+    /// @brief 座標が完全一致するなら true を返す
+    /// @complexity $O(1)$
+    constexpr bool operator==(const Point &rhs) const { return this->x == rhs.x && this->y == rhs.y; }
+    /// @brief 座標が一致しないなら true を返す
+    /// @complexity $O(1)$
+    constexpr bool operator!=(const Point &rhs) const { return !(*this == rhs); }
+    /// @brief x 座標優先の辞書順比較を行う
+    /// @complexity $O(1)$
+    constexpr bool operator<(const Point &rhs) const { return this->x != rhs.x ? this->x < rhs.x : this->y < rhs.y; }
 
     /// @brief 原点からの距離の二乗を返す
     /// @complexity $O(1)$
@@ -123,6 +139,36 @@ template <class T>
 constexpr T cross(Point<T> a, Point<T> b) {
     return a.x * b.y - a.y * b.x;
 }
+/// @brief ベクトル `p` を反時計回りに 90 度回転したベクトルを返す
+/// @complexity $O(1)$
+template <class T>
+constexpr Point<T> perp(Point<T> p) {
+    return Point<T>(-p.y, p.x);
+}
+
+/// @brief 偏角 $(-\pi, \pi]$ による比較器（原点は偏角 $0$ として扱う）
+/// @details 整数型では `__int128` を用いて誤差なく比較する。
+/// @complexity $O(1)$
+struct ArgCmp {
+    /// @brief 点 `a` の偏角が点 `b` の偏角より小さければ true を返す
+    /// @complexity $O(1)$
+    template <class T>
+    constexpr bool operator()(const Point<T> &a, const Point<T> &b) const {
+        auto half = [](const Point<T> &p) -> int {
+            if (p.y < 0) return 0;
+            if (p.y == 0 && p.x >= 0) return 1;
+            return 2;
+        };
+        int ha = half(a), hb = half(b);
+        if (ha != hb) return ha < hb;
+        if (ha == 1) return false;
+        if constexpr (std::is_integral_v<T>) {
+            return static_cast<__int128>(a.x) * b.y > static_cast<__int128>(a.y) * b.x;
+        } else {
+            return cross(a, b) > 0;
+        }
+    }
+};
 
 /// @brief 有向線分 `a -> b` に対する点 `c` の位置関係を返す
 /// @details 反時計回りは 1、時計回りは -1、後方は 2、前方は -2、線分上は 0。
@@ -166,7 +212,27 @@ struct Line {
 
     /// @brief 点 `p` と直線の距離を返す
     /// @complexity $O(1)$
-    T dist(Point<T> p) { return abs(p - this->proj(p)); }
+    T dist(Point<T> p) const { return abs(p - this->proj(p)); }
+};
+
+/// @brief 2 点を結ぶ線分
+/// @complexity 各操作は $O(1)$
+template <class T>
+struct Segment {
+    /// @brief 線分の両端点
+    /// @complexity $O(1)$ で参照可能
+    Point<T> a, b;
+
+    /// @brief 既定値で線分を作る
+    /// @complexity $O(1)$
+    constexpr Segment() : a(), b() {}
+    /// @brief 2 点 `_a`, `_b` を結ぶ線分を作る
+    /// @complexity $O(1)$
+    constexpr Segment(const Point<T> &_a, const Point<T> &_b) : a(_a), b(_b) {}
+
+    /// @brief この線分を含む直線を返す
+    /// @complexity $O(1)$
+    constexpr Line<T> line() const { return Line<T>(a, b); }
 };
 
 /// @brief 無効な点を表す番兵値
@@ -190,10 +256,16 @@ template <class T>
 bool orthogonal(const Line<T> &a, const Line<T> &b) {
     return eq(dot(a.a - a.b, b.a - b.b), 0.0);
 }
+/// @brief 点 `p` が線分 `s` 上にあれば true を返す
+/// @complexity $O(1)$
+template <class T>
+bool intersect(const Segment<T> &s, const Point<T> &p) {
+    return ccw(s.a, s.b, p) == 0;
+}
 /// @brief 線分 `a`, `b` が交差するなら true を返す
 /// @complexity $O(1)$
 template <class T>
-bool intersection(const Line<T> &a, const Line<T> &b) {
+bool intersect(const Segment<T> &a, const Segment<T> &b) {
     return ccw(a.a, a.b, b.a) * ccw(a.a, a.b, b.b) <= 0 && ccw(b.a, b.b, a.a) * ccw(b.a, b.b, a.b) <= 0;
 }
 /// @brief 2 直線 `a`, `b` の交点を返す
@@ -206,6 +278,42 @@ Point<T> cross_point(const Line<T> &a, const Line<T> &b) {
     if (eq(d, 0) && eq(e, 0)) return a.a;
     if (eq(e, 0)) return PINF<T>;
     return a.a + (a.b - a.a) * d / e;
+}
+/// @brief 2 線分 `a`, `b` の交点を返す
+/// @pre `intersect(a, b)` が true であること。平行重複時は端点を返す。
+/// @complexity $O(1)$
+template <class T>
+Point<T> cross_point(const Segment<T> &a, const Segment<T> &b) {
+    return cross_point(a.line(), b.line());
+}
+
+/// @brief 2 点 `a`, `b` 間のユークリッド距離を返す
+/// @complexity $O(1)$
+template <class T>
+T distance(const Point<T> &a, const Point<T> &b) {
+    return abs(a - b);
+}
+/// @brief 直線 `l` と点 `p` の距離を返す
+/// @complexity $O(1)$
+template <class T>
+T distance(const Line<T> &l, const Point<T> &p) {
+    return l.dist(p);
+}
+/// @brief 線分 `s` と点 `p` の距離を返す
+/// @complexity $O(1)$
+template <class T>
+T distance(const Segment<T> &s, const Point<T> &p) {
+    if (dot(s.b - s.a, p - s.a) < 0) return abs(p - s.a);
+    if (dot(s.a - s.b, p - s.b) < 0) return abs(p - s.b);
+    if (eq(s.a, s.b)) return abs(p - s.a);
+    return s.line().dist(p);
+}
+/// @brief 2 線分 `a`, `b` 間の距離を返す
+/// @complexity $O(1)$
+template <class T>
+T distance(const Segment<T> &a, const Segment<T> &b) {
+    if (intersect(a, b)) return T(0);
+    return std::min({distance(a, b.a), distance(a, b.b), distance(b, a.a), distance(b, a.b)});
 }
 
 /// @brief 2 点 `p1`, `p2` の垂直二等分線を返す
@@ -283,6 +391,28 @@ bool intersect(Circle<T> c1, Circle<T> c2) {
     int tmp = checker(c1, c2);
     return tmp >= 1 && tmp <= 3;
 }
+/// @brief 円 `c` と直線 `l` が 1 点以上で交わるなら true を返す
+/// @pre `l.a != l.b`
+/// @complexity $O(1)$
+template <class T>
+bool intersect(const Circle<T> &c, const Line<T> &l) {
+    T d = distance(l, c.p);
+    return d < c.r || eq(d, c.r);
+}
+
+/// @brief 円 `c` と直線 `l` の交点を返す
+/// @pre `l.a != l.b`
+/// @complexity $O(1)$
+template <class T>
+Points<T> cross_point(const Circle<T> &c, const Line<T> &l) {
+    Point<T> pr = l.proj(c.p);
+    T d = abs(pr - c.p);
+    if (eq(d, c.r)) return {pr};
+    if (d > c.r) return {};
+    Point<T> e = (l.b - l.a) / abs(l.b - l.a);
+    T len = std::sqrt(std::max<T>(0, c.r * c.r - d * d));
+    return {pr - e * len, pr + e * len};
+}
 
 /// @brief 2 円の交点を返す
 /// @complexity $O(1)$
@@ -292,6 +422,12 @@ Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
     int tmp = checker(c1, c2);
     Points<T> res;
     if (tmp == 3) res.push_back((c1.p * c2.r + c2.p * c1.r) / d);
+    if (tmp == 1) {
+        if (!eq(d, 0)) {
+            if (c1.r >= c2.r) res.push_back(c1.p + (c2.p - c1.p) * (c1.r / d));
+            else res.push_back(c2.p + (c1.p - c2.p) * (c2.r / d));
+        }
+    }
     if (tmp == 2) {
         T cos_a = std::clamp<T>((c1.r * c1.r + d * d - c2.r * c2.r) / (2 * c1.r * d), -1, 1);
         T a = std::acos(cos_a);
@@ -302,26 +438,118 @@ Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
     return res;
 }
 
-/// @brief 点集合 `ps` を覆う円を反復近似で求める
-/// @param p 中心の初期値
-/// @complexity $O(n\log(1/\mathrm{EPS}))$
+/// @brief 3 点 `a`, `b`, `c` が作る三角形の内接円を返す
+/// @pre 3 点が同一直線上にないこと。
+/// @complexity $O(1)$
 template <class T>
-Circle<T> min_ball(Points<T> &ps, Point<T> p = Point<T>(0.0, 0.0)) {
-    constexpr double eps = 1e-7;
-    T r = 0.0, move = 0.5;
-    Point<T> k(0.0, 0.0);
-    while (move > eps * eps) {
-        r = 0.0;
-        for (auto i : ps) {
-            T d = abs(p - i);
-            if (r < d) {
-                r = d;
-                k = i;
+Circle<T> incircle(Point<T> a, Point<T> b, Point<T> c) {
+    T la = abs(b - c), lb = abs(c - a), lc = abs(a - b);
+    T s = la + lb + lc;
+    Point<T> p = (a * la + b * lb + c * lc) / s;
+    T r = std::abs(cross(b - a, c - a)) / s;
+    return Circle<T>(p, r);
+}
+
+/// @brief 3 点 `a`, `b`, `c` が作る三角形の外接円を返す
+/// @pre 3 点が同一直線上にないこと。
+/// @complexity $O(1)$
+template <class T>
+Circle<T> circumcircle(Point<T> a, Point<T> b, Point<T> c) {
+    using LD = std::conditional_t<(sizeof(T) > sizeof(long double)), T, long double>;
+    LD ux = static_cast<LD>(b.x) - a.x, uy = static_cast<LD>(b.y) - a.y;
+    LD vx = static_cast<LD>(c.x) - a.x, vy = static_cast<LD>(c.y) - a.y;
+    LD u2 = ux * ux + uy * uy;
+    LD v2 = vx * vx + vy * vy;
+    LD d = 2 * (ux * vy - uy * vx);
+    LD dx = (vy * u2 - uy * v2) / d;
+    LD dy = (ux * v2 - vx * u2) / d;
+    Point<T> p(static_cast<T>(a.x + dx), static_cast<T>(a.y + dy));
+    return Circle<T>(p, static_cast<T>(std::hypot(dx, dy)));
+}
+
+/// @brief 点 `p` から円 `c` へ引いた接線の接点を返す
+/// @complexity $O(1)$
+template <class T>
+Points<T> tangent(const Circle<T> &c, const Point<T> &p) {
+    Point<T> v = p - c.p;
+    T d2 = norm(v), r2 = c.r * c.r;
+    if (eq(std::sqrt(d2), c.r)) return {p};
+    if (d2 < r2) return {};
+    T t = r2 / d2;
+    T h = c.r * std::sqrt(std::max<T>(0, d2 - r2)) / d2;
+    return {c.p + v * t + perp(v) * h, c.p + v * t - perp(v) * h};
+}
+
+/// @brief 2 円 `c1`, `c2` の共通接線を返す
+/// @details 各直線の始点 `a` は円 `c1` 上の接点とする。
+/// @complexity $O(1)$
+template <class T>
+std::vector<Line<T>> common_tangent(Circle<T> c1, Circle<T> c2) {
+    std::vector<Line<T>> res;
+    T d = abs(c1.p - c2.p);
+    if (eq(d, 0)) return res;
+    Point<T> e = (c2.p - c1.p) / d;
+    auto add = [&](const Point<T> &n) {
+        Point<T> p = c1.p + n * c1.r;
+        res.emplace_back(p, p + perp(n));
+    };
+    if (eq(std::abs(c1.r - c2.r), d)) {
+        add(c1.r >= c2.r ? e : -e);
+    } else if (std::abs(c1.r - c2.r) < d) {
+        T cos_a = std::clamp<T>((c1.r - c2.r) / d, -1, 1);
+        T sin_a = std::sqrt(std::max<T>(0, 1 - cos_a * cos_a));
+        add(e * cos_a + perp(e) * sin_a);
+        add(e * cos_a - perp(e) * sin_a);
+    }
+    if (eq(c1.r + c2.r, d)) {
+        add(e);
+    } else if (c1.r + c2.r < d) {
+        T cos_a = std::clamp<T>((c1.r + c2.r) / d, -1, 1);
+        T sin_a = std::sqrt(std::max<T>(0, 1 - cos_a * cos_a));
+        add(e * cos_a + perp(e) * sin_a);
+        add(e * cos_a - perp(e) * sin_a);
+    }
+    return res;
+}
+
+/// @brief 点集合 `ps` の最小包含円を Welzl の乱択アルゴリズムで求める
+/// @complexity 点数を $n$ として期待 $O(n)$
+template <class T>
+Circle<T> min_ball(Points<T> ps) {
+    if (ps.empty()) return Circle<T>(Point<T>(), T(0));
+    std::mt19937_64 rng(0x9e3779b97f4a7c15ULL);
+    std::shuffle(ps.begin(), ps.end(), rng);
+    constexpr T eps = std::is_same_v<T, long double> ? T(1e-11L) : T(1e-9);
+    auto in_circle = [&](const Circle<T> &c, const Point<T> &p) { return abs(p - c.p) <= c.r * (1 + eps) + eps; };
+    auto make2 = [](const Point<T> &a, const Point<T> &b) {
+        Point<T> p = (a + b) / T(2);
+        return Circle<T>(p, abs(a - p));
+    };
+    auto make3 = [&](const Point<T> &a, const Point<T> &b, const Point<T> &c) {
+        T A = norm(b - c), B = norm(c - a), C = norm(a - b);
+        T sa = A * (B + C - A), sb = B * (C + A - B), sc = C * (A + B - C);
+        T den = sa + sb + sc;
+        if (std::abs(den) <= T(1e-18)) {
+            if (A >= B && A >= C) return make2(b, c);
+            if (B >= C) return make2(c, a);
+            return make2(a, b);
+        }
+        Point<T> p = (a * sa + b * sb + c * sc) / den;
+        return Circle<T>(p, abs(p - a));
+    };
+    Circle<T> c(ps[0], T(0));
+    int n = ps.size();
+    for (int i = 1; i < n; ++i) {
+        if (in_circle(c, ps[i])) continue;
+        c = Circle<T>(ps[i], T(0));
+        for (int j = 0; j < i; ++j) {
+            if (in_circle(c, ps[j])) continue;
+            c = make2(ps[i], ps[j]);
+            for (int k = 0; k < j; ++k) {
+                if (in_circle(c, ps[k])) continue;
+                c = make3(ps[i], ps[j], ps[k]);
             }
         }
-        p += (k - p) * move;
-        move *= 0.999;
     }
-
-    return Circle<T>(p, r);
+    return c;
 }

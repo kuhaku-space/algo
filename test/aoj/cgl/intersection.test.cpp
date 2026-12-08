@@ -8,8 +8,8 @@ int main(void) {
     while (q--) {
         Point<double> a, b, c, d;
         std::cin >> a >> b >> c >> d;
-        Line l(a, b), r(c, d);
-        std::cout << intersection(l, r) << '\n';
+        Segment<double> s1(a, b), s2(c, d);
+        std::cout << intersect(s1, s2) << '\n';
     }
 
     return 0;
