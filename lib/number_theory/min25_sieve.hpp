@@ -106,7 +106,9 @@ struct Min25Sieve {
         std::vector<T> pk(m), psub(m);
         std::vector<char> nomul(m);
         for (int t = 0; t < m; ++t) nomul[t] = (terms[t].pw == 0);
-        for (long long p : primes) {
+        std::vector<T> delta(m);
+        for (std::size_t k = 0; k < primes.size(); ++k) {
+            const long long p = primes[k];
             const long long p2 = p * p;
             if (p2 > N) break;
             const long long lim = std::min(N / p2, sq);  // 値 N/i >= p^2 となる i の上限
@@ -116,23 +118,32 @@ struct Min25Sieve {
                 pk[t] = v;
                 psub[t] = gs[(p - 1) * m + t];  // 素数 < p の p^pw 和
             }
-            // 大きい値側（N/i > sq になりうる）を i 昇順 = 値 降順 で更新
-            for (long long i = 1; i <= lim; ++i) {
-                const long long d = quot[i] / p;
-                const T *src = (d <= sq) ? &gs[d * m] : &gl[(N / d) * m];
-                T *dst = &gl[i * m];
+            auto sub = [&](T *dst, const T *src) {
                 for (int t = 0; t < m; ++t) {
                     const T diff = src[t] - psub[t];
                     dst[t] -= nomul[t] ? diff : pk[t] * diff;
                 }
+            };
+            // 大きい値側（N/i > sq になりうる）を i 昇順 = 値 降順 で更新。
+            // i*p <= sq なら ⌊N/(i*p)⌋ は gl[i*p] にあり除算が要らない。
+            const long long mid = std::min(lim, sq / p);
+            for (long long i = 1; i <= mid; ++i) sub(&gl[i * m], &gl[i * p * m]);
+            const std::uint64_t M = inv_p[k];
+            for (long long i = mid + 1; i <= lim; ++i) {
+                // i*p > sq より ⌊N/(i*p)⌋ <= sq
+                sub(&gl[i * m], &gs[internal::fast_div(quot[i], p, M) * m]);
             }
-            // 小さい値側を v 降順で更新（v/p < v は未更新の状態を読む）
-            for (long long v = sq; v >= p2; --v) {
-                const T *src = &gs[(v / p) * m];
-                T *dst = &gs[v * m];
+            // 小さい値側。⌊v/p⌋ = q が等しい v は差分も等しいので、q ごとにまとめて引く。
+            // q < v なので gs[q] はこの素数での更新前の値のまま読める。
+            for (long long q = sq / p; q >= p; --q) {
                 for (int t = 0; t < m; ++t) {
-                    const T diff = src[t] - psub[t];
-                    dst[t] -= nomul[t] ? diff : pk[t] * diff;
+                    const T diff = gs[q * m + t] - psub[t];
+                    delta[t] = nomul[t] ? diff : pk[t] * diff;
+                }
+                const long long hi = std::min(sq, q * p + p - 1);
+                for (long long v = q * p; v <= hi; ++v) {
+                    T *dst = &gs[v * m];
+                    for (int t = 0; t < m; ++t) dst[t] -= delta[t];
                 }
             }
         }
