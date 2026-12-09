@@ -17,7 +17,8 @@ title: テストと verify
 3. AOJ
 
 この順で探す。素直に対応する問題がなければ **verify は保留**する
-（competitive-verifier の UNIT_TEST は使わない）。
+（competitive-verifier の UNIT_TEST は使わない）。各ジャッジでの探し方とテストデータの取得方法は
+[verify-problems.md](verify-problems.md)。
 
 ## ヘッダを変更したとき
 
