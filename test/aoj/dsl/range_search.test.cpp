@@ -1,12 +1,12 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/DSL_2_C
 #include <algorithm>
 #include <iostream>
-#include "geometry/kdtree.hpp"
+#include "geometry/kd_tree.hpp"
 
 int main(void) {
     int n;
     std::cin >> n;
-    kdtree kd;
+    KdTree kd;
     while (n--) {
         int x, y;
         std::cin >> x >> y;
