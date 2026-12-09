@@ -49,7 +49,7 @@ g++ -std=c++23 -I lib your_solution.cpp
 | [`lib/flow/`](lib/flow/)                     | 最大流・下限付き最大流・最小費用流・Hopcroft-Karp                                         |
 | [`lib/tree/`](lib/tree/)                     | HLD・LCA・重心分解・Euler Tour・Link-Cut Tree・全方位木 DP・Static Top Tree など          |
 | [`lib/string/`](lib/string/)                 | Suffix Array・Z-algorithm・KMP・Aho-Corasick・Rolling Hash（ハッシュ用整数）・回文木 など |
-| [`lib/geometry/`](lib/geometry/)             | 2D / 3D 幾何・凸包・kd-tree                                                               |
+| [`lib/geometry/`](lib/geometry/)             | 2D 幾何（点・線分・円）・多角形・凸包・半平面交差・最近点対・最小包含円/球・マンハッタン MST・長方形和集合の面積・kd-tree など |
 | [`lib/random/`](lib/random/)                 | xorshift128・xoroshiro128・xoshiro128・SplitMix64                                            |
 | [`lib/internal/`](lib/internal/)             | 他ヘッダから利用する内部ユーティリティ（bit vector・CSR・型特性 など）                    |
 | [`lib/template/`](lib/template/)             | 提出用テンプレート（マクロ・高速入出力 など）                                             |
