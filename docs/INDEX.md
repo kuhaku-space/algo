@@ -19,6 +19,7 @@ title: ドキュメント索引
 | 置き場所・全体像を知る | [current/overview.md](current/overview.md) |
 | ヘッダを書く・直す | [current/coding-style.md](current/coding-style.md) |
 | テストや verify を足す | [current/testing.md](current/testing.md) |
+| verify 用の問題を探す・AOJ の API を使う | [current/verify-problems.md](current/verify-problems.md) |
 | 公開リファレンスの文章を直す | [current/documentation.md](current/documentation.md) → [current/reference-style.md](current/reference-style.md) |
 | API を壊す変更をする | [current/change-policy.md](current/change-policy.md) |
 | コミット・PR を作る | [current/git-workflow.md](current/git-workflow.md) |
@@ -34,6 +35,7 @@ title: ドキュメント索引
 | [overview.md](current/overview.md) | ディレクトリ構成、include ルール、データ構造の置き場所 |
 | [coding-style.md](current/coding-style.md) | 命名（型は PascalCase）、C++20/23 の使い方、グラフ・ヒープ・`void` の規約、フォーマット |
 | [testing.md](current/testing.md) | ランダムテストでの突き合わせ、verify 用問題の選び方、ヘッダ変更時の逆依存チェック |
+| [verify-problems.md](current/verify-problems.md) | 各ジャッジでの問題の探し方、AOJ の API（judgeapi からの移行）とテストデータの取得 |
 | [documentation.md](current/documentation.md) | リファレンスをヘッダの `///` だけから生成する運用 |
 | [reference-style.md](current/reference-style.md) | リファレンス執筆ガイド（タグ・書き方・ページ構成） |
 | [change-policy.md](current/change-policy.md) | 破壊的変更の進め方、計算量を悪化させない制約 |
