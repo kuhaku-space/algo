@@ -10,37 +10,44 @@
 /// @complexity 出力長を $N=2^n$ として $O(n^2N)$
 template <class T>
 std::vector<T> subset_convolution(const std::vector<T> &a, const std::vector<T> &b) {
-    int n = std::bit_ceil(std::max(a.size(), b.size()));
-    int k = std::countr_zero<unsigned>(n);
-    std::vector c(n, 0);
-    for (int i = 0; i < n; ++i) c[i] = std::popcount((unsigned)i);
-    std::vector u(n, std::vector(k + 1, T())), v(n, std::vector(k + 1, T()));
-    for (int i = 0; i < (int)a.size(); ++i) u[i][c[i]] = a[i];
-    for (int i = 0; i < (int)b.size(); ++i) v[i][c[i]] = b[i];
+    const int n = std::bit_ceil(std::max(a.size(), b.size()));
+    const int k = std::countr_zero<unsigned>(n), w = k + 1;
+    // f[i * w + j] は |T| = j の T ⊆ i についての和（ランク付きゼータ変換）。
+    // i の部分集合しか足さないので j <= popcount(i) の成分だけが非零になる。
+    std::vector<T> f(n * w, T()), g(n * w, T());
+    for (int i = 0; i < (int)a.size(); ++i) f[i * w + std::popcount((unsigned)i)] = a[i];
+    for (int i = 0; i < (int)b.size(); ++i) g[i * w + std::popcount((unsigned)i)] = b[i];
     for (int p = 1; p < n; p <<= 1) {
         for (int i = 0; i < n; ++i) {
-            if ((i & p) == 0) {
-                for (int j = 0; j <= k; ++j) {
-                    u[i | p][j] += u[i][j];
-                    v[i | p][j] += v[i][j];
-                }
-            }
+            if (i & p) continue;
+            const int c = std::popcount((unsigned)i);
+            T *fs = &f[i * w], *fd = &f[(i | p) * w], *gs = &g[i * w], *gd = &g[(i | p) * w];
+            for (int j = 0; j <= c; ++j) fd[j] += fs[j], gd[j] += gs[j];
         }
     }
-    std::vector w(n, std::vector(k + 1, T()));
+    // 各点の積。最後に読むのは h[S][|S|] だけで、メビウス変換は上位集合へしか流れないので
+    // h[i][r] は r >= popcount(i) の成分だけ求めればよい。結果は f に上書きする。
+    std::vector<T> h(w);
     for (int i = 0; i < n; ++i) {
-        for (int p = 0; p <= k; ++p) {
-            for (int q = 0; q <= k - p; ++q) w[i][p + q] += u[i][p] * v[i][q];
+        const int c = std::popcount((unsigned)i);
+        T *fi = &f[i * w], *gi = &g[i * w];
+        for (int r = c; r <= k; ++r) {
+            T sum = T();
+            for (int q = std::max(0, r - c); q <= std::min(r, c); ++q) sum += fi[r - q] * gi[q];
+            h[r] = sum;
         }
+        for (int r = c; r <= k; ++r) fi[r] = h[r];
     }
+    // ランク付きメビウス変換。行き先 i | p で必要なのは r >= popcount(i) + 1 の成分だけ。
     for (int p = 1; p < n; p <<= 1) {
         for (int i = 0; i < n; ++i) {
-            if ((i & p) == 0) {
-                for (int j = 0; j <= k; ++j) w[i | p][j] -= w[i][j];
-            }
+            if (i & p) continue;
+            const int c = std::popcount((unsigned)i);
+            T *fs = &f[i * w], *fd = &f[(i | p) * w];
+            for (int j = c + 1; j <= k; ++j) fd[j] -= fs[j];
         }
     }
-    std::vector res(n, T());
-    for (int i = 0; i < n; ++i) res[i] = w[i][c[i]];
+    std::vector<T> res(n);
+    for (int i = 0; i < n; ++i) res[i] = f[i * w + std::popcount((unsigned)i)];
     return res;
 }
