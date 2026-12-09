@@ -1,10 +1,12 @@
 #pragma once
+#include <algorithm>
+#include <cstdint>
 #include <vector>
 #include "internal/dynamic_bit_vector.hpp"
 #include "internal/wavelet_matrix_base.hpp"
 
 /// @brief 要素の挿入・削除が可能な動的ウェーブレット行列
-/// @complexity 構築は期待 $O(nL\log n)$、各操作は期待 $O(L\log n)$
+/// @complexity 構築は $O(nL)$、各操作は期待 $O(L\log n)$
 template <class T, int L = 20>
 struct DynamicWaveletMatrix : internal::WaveletMatrixCore<internal::dynamic_bit_vector, T, L> {
     /// @brief 共通実装の基底型
@@ -24,21 +26,23 @@ struct DynamicWaveletMatrix : internal::WaveletMatrixCore<internal::dynamic_bit_
     /// @complexity $O(1)$
     DynamicWaveletMatrix() = default;
     /// @brief 列 `v` から動的ウェーブレット行列を構築する
-    /// @complexity 期待 $O(nL\log n)$
+    /// @complexity $O(nL)$
     DynamicWaveletMatrix(std::vector<T> v) {
         length = v.size();
         std::vector<T> l(length), r(length);
+        std::vector<std::uint64_t> words((length + 63) / 64);
         for (int level = L - 1; level >= 0; --level) {
+            std::fill(words.begin(), words.end(), 0);
             int left = 0, right = 0;
             for (int i = 0; i < length; ++i) {
                 if (v[i] >> level & 1) {
-                    matrix[level].insert(i, 1);
+                    words[i / 64] |= std::uint64_t(1) << (i % 64);
                     r[right++] = v[i];
                 } else {
-                    matrix[level].insert(i, 0);
                     l[left++] = v[i];
                 }
             }
+            matrix[level].build(words, length);
             mid[level] = left;
             v.swap(l);
             for (int i = 0; i < right; ++i) v[left + i] = r[i];
@@ -50,10 +54,9 @@ struct DynamicWaveletMatrix : internal::WaveletMatrixCore<internal::dynamic_bit_
     void insert(int k, T val) {
         for (int level = L - 1; level >= 0; --level) {
             const bool f = val >> level & 1;
-            matrix[level].insert(k, f);
-            k = matrix[level].rank(f, k);
-            if (f) k += mid[level];
-            else ++mid[level];
+            const int ones = matrix[level].insert(k, f);
+            if (f) k = ones + mid[level];
+            else k -= ones, ++mid[level];
         }
     }
 
@@ -61,12 +64,9 @@ struct DynamicWaveletMatrix : internal::WaveletMatrixCore<internal::dynamic_bit_
     /// @complexity 期待 $O(L\log n)$
     void erase(int k) {
         for (int level = L - 1; level >= 0; --level) {
-            bool f = matrix[level][k];
-            int p = matrix[level].rank(f, k);
-            matrix[level].erase(k);
-            if (f) p += mid[level];
-            else --mid[level];
-            k = p;
+            const auto [f, ones] = matrix[level].erase(k);
+            if (f) k = ones + mid[level];
+            else k -= ones, --mid[level];
         }
     }
 

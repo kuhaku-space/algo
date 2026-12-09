@@ -27,20 +27,25 @@ struct WaveletMatrixCore {
     }
 
     /// count i s.t. `(l <= i < r) && v[i] == x`
-    int rank(int l, int r, T x) const { return rank(r, x) - rank(l, x); }
+    int rank(int l, int r, T x) const {
+        for (int level = L - 1; level >= 0; --level) std::tie(l, r) = succ((x >> level) & 1, l, r, level);
+        return r - l;
+    }
 
     /// k-th smallest number in v[l ... r-1]
     T kth_smallest(int l, int r, int k) const {
         assert(0 <= k && k < r - l);
         T res = 0;
         for (int level = L - 1; level >= 0; --level) {
-            int cnt = matrix[level].rank(false, r) - matrix[level].rank(false, l);
-            bool f = cnt <= k;
-            if (f) {
+            const int zl = matrix[level].rank(false, l), zr = matrix[level].rank(false, r);
+            const int cnt = zr - zl;
+            if (cnt <= k) {
                 res |= T(1) << level;
                 k -= cnt;
+                l += mid[level] - zl, r += mid[level] - zr;
+            } else {
+                l = zl, r = zr;
             }
-            std::tie(l, r) = succ(f, l, r, level);
         }
         return res;
     }
@@ -52,9 +57,13 @@ struct WaveletMatrixCore {
     int range_freq(int l, int r, T upper) const {
         int res = 0;
         for (int level = L - 1; level >= 0; --level) {
-            bool f = ((upper >> level) & 1);
-            if (f) res += matrix[level].rank(false, r) - matrix[level].rank(false, l);
-            std::tie(l, r) = succ(f, l, r, level);
+            const int zl = matrix[level].rank(false, l), zr = matrix[level].rank(false, r);
+            if ((upper >> level) & 1) {
+                res += zr - zl;
+                l += mid[level] - zl, r += mid[level] - zr;
+            } else {
+                l = zl, r = zr;
+            }
         }
         return res;
     }
