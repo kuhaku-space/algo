@@ -134,24 +134,34 @@ int convex_contains(const Polygon<T> &poly, const Point<T> &p) {
     Point<T> v1 = poly[1] - o, vn = poly[n - 1] - o, vp = p - o;
     T c1 = cross(v1, vp), cn = cross(vn, vp);
     if (c1 < -eps || cn > eps) return 0;
-    if (std::abs(c1) <= eps) {
+    // 頂点 poly[m] が o から見て v と同じ向きの半直線上にあるか
+    auto on_ray = [&](const Point<T> &v, int m) {
+        Point<T> w = poly[m] - o;
+        return std::abs(cross(v, w)) <= eps && dot(v, w) > 0;
+    };
+    // 辺 o -> poly[1] を含む直線は支持直線なので、その上の点は境界上か外部にある。
+    // poly[0] の内角が 180° のときは辺 poly[n-1] -> o も同じ直線に乗るので、向きで区別する。
+    if (std::abs(c1) <= eps && dot(v1, vp) >= 0) {
+        // 半直線 o -> poly[1] 上に並ぶ頂点の最後を探す
         int lo = 1, hi = n;
         while (hi - lo > 1) {
             int m = (lo + hi) >> 1;
-            if (std::abs(cross(v1, poly[m] - o)) <= eps) lo = m;
+            if (on_ray(v1, m)) lo = m;
             else hi = m;
         }
         return intersect(Segment<T>(o, poly[lo]), p) ? 1 : 0;
     }
-    if (std::abs(cn) <= eps) {
+    if (std::abs(cn) <= eps && dot(vn, vp) >= 0) {
+        // 半直線 o -> poly[n-1] 上に並ぶ頂点の最初を探す
         int lo = 0, hi = n - 1;
         while (hi - lo > 1) {
             int m = (lo + hi) >> 1;
-            if (std::abs(cross(vn, poly[m] - o)) <= eps) hi = m;
+            if (on_ray(vn, m)) hi = m;
             else lo = m;
         }
         return intersect(Segment<T>(o, poly[hi]), p) ? 1 : 0;
     }
+    if (std::abs(c1) <= eps || std::abs(cn) <= eps) return 0;
     int l = 1, r = n - 1;
     while (r - l > 1) {
         int m = (l + r) >> 1;
@@ -165,7 +175,8 @@ int convex_contains(const Polygon<T> &poly, const Point<T> &p) {
 }
 
 /// @brief 半平面集合 `lines`（各有向直線の左側）の共通部分となる凸多角形を返す
-/// @details 共通部分が空または有界な凸多角形を成さない場合は空の `Polygon` を返す。
+/// @details 頂点は反時計回りに並ぶ。共通部分が空または非有界なら空の `Polygon` を返す。
+/// 共通部分が面積 0 に退化したときは、空か面積 0 の点列を返す。
 /// @complexity 半平面数を $n$ として $O(n\log n)$
 template <class T>
 Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
@@ -194,40 +205,36 @@ Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
     auto on_right = [&](const Line<T> &l, const Point<T> &p) {
         return cross(l.b - l.a, p - l.a) < -eps * abs(l.b - l.a);
     };
-    auto is_parallel = [&](const Line<T> &a, const Line<T> &b) {
+    // a の方向から b の方向へ反時計回りに測った角度が (0, π) に入るなら true
+    auto turns_left = [&](const Line<T> &a, const Line<T> &b) {
         Point<T> da = a.b - a.a, db = b.b - b.a;
-        return std::abs(cross(da, db)) <= eps * abs(da) * abs(db);
+        return cross(da, db) > eps * abs(da) * abs(db);
     };
     auto inter = [](const Line<T> &a, const Line<T> &b) {
         T d = cross(b.b - b.a, b.b - a.a);
         T e = cross(b.b - b.a, a.b - a.a);
         return a.a + (a.b - a.a) * d / e;
     };
+    // 偏角順に隣り合う方向の間に π 以上の隙間があると、共通部分は空か非有界になる
+    int k = uniq.size();
+    if (k < 3) return {};
+    for (int i = 0; i < k; ++i) {
+        if (!turns_left(uniq[i], uniq[(i + 1) % k])) return {};
+    }
+    // 以降、deque 内で隣り合う直線は常に turns_left を満たすので交点が定まる
     std::deque<Line<T>> dq;
     for (const auto &l : uniq) {
-        while (dq.size() >= 2 && !is_parallel(dq[dq.size() - 2], dq.back()) &&
-               on_right(l, inter(dq[dq.size() - 2], dq.back()))) {
-            dq.pop_back();
-        }
-        while (dq.size() >= 2 && !is_parallel(dq[0], dq[1]) && on_right(l, inter(dq[0], dq[1]))) { dq.pop_front(); }
-        if (!dq.empty()) {
-            Point<T> pd = dq.back().b - dq.back().a, d = l.b - l.a;
-            if (is_parallel(dq.back(), l) && dot(pd, d) < 0 && on_right(dq.back(), l.a)) return {};
-        }
+        while (dq.size() >= 2 && on_right(l, inter(dq[dq.size() - 2], dq.back()))) dq.pop_back();
+        while (dq.size() >= 2 && on_right(l, inter(dq[0], dq[1]))) dq.pop_front();
+        if (!dq.empty() && !turns_left(dq.back(), l)) return {};
         dq.push_back(l);
     }
-    while (dq.size() >= 3 && !is_parallel(dq[dq.size() - 2], dq.back()) &&
-           on_right(dq[0], inter(dq[dq.size() - 2], dq.back()))) {
-        dq.pop_back();
-    }
-    while (dq.size() >= 3 && !is_parallel(dq[0], dq[1]) && on_right(dq.back(), inter(dq[0], dq[1]))) { dq.pop_front(); }
-    if (dq.size() < 3) return {};
+    while (dq.size() >= 3 && on_right(dq[0], inter(dq[dq.size() - 2], dq.back()))) dq.pop_back();
+    while (dq.size() >= 3 && on_right(dq.back(), inter(dq[0], dq[1]))) dq.pop_front();
     int m = dq.size();
+    if (m < 3 || !turns_left(dq.back(), dq[0])) return {};
     Polygon<T> res;
     res.reserve(m);
-    for (int i = 0; i < m; ++i) {
-        if (is_parallel(dq[i], dq[(i + 1) % m])) return {};
-        res.push_back(inter(dq[i], dq[(i + 1) % m]));
-    }
+    for (int i = 0; i < m; ++i) res.push_back(inter(dq[i], dq[(i + 1) % m]));
     return res;
 }
