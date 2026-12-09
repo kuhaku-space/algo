@@ -16,6 +16,7 @@ title: ドキュメント索引
 | やること | 読む文書 |
 | --- | --- |
 | 検査コマンドを走らせる | [commands.md](commands.md) |
+| プロファイルを取る（perf） | [commands.md](commands.md#プロファイル) |
 | 置き場所・全体像を知る | [current/overview.md](current/overview.md) |
 | ヘッダを書く・直す | [current/coding-style.md](current/coding-style.md) |
 | テストや verify を足す | [current/testing.md](current/testing.md) |
@@ -24,7 +25,7 @@ title: ドキュメント索引
 | API を壊す変更をする | [current/change-policy.md](current/change-policy.md) |
 | コミット・PR を作る | [current/git-workflow.md](current/git-workflow.md) |
 | CI の失敗を追う | [current/ci.md](current/ci.md) |
-| ツールの設定を触る（mise・clang-format・ruff・ty・フック・Actions の lockfile） | [current/toolchain.md](current/toolchain.md) |
+| ツールの設定を触る（mise・clang-format・ruff・ty・perf・フック・Actions の lockfile） | [current/toolchain.md](current/toolchain.md) |
 | `tools/` のリファレンス生成を直す | [current/reference-pipeline.md](current/reference-pipeline.md) |
 | `.github/workflows/verify.yml` を直す | [current/verify-workflow.md](current/verify-workflow.md) |
 

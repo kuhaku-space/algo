@@ -43,6 +43,10 @@ run = [
   # CLI でしか入らないシステムパッケージ。
   "which xclip > /dev/null || (sudo apt update -qq && sudo apt install -qq xclip)",
   "which g++-15 > /dev/null || (sudo apt update -qq && sudo apt install -qq g++-15)",
+  # プロファイラ。linux-tools-common の perf はカーネル版ごとの実体を探すラッパーで WSL では動かないので、
+  # 実体を確かめてから linux-perf を入れる。-g（コールグラフ）に要る perf_event_paranoid=1 も永続化する。
+  "perf --version > /dev/null 2>&1 || (sudo apt update -qq && sudo apt install -qq linux-perf)",
+  '[ "$(cat /proc/sys/kernel/perf_event_paranoid)" -le 1 ] || (echo kernel.perf_event_paranoid=1 | sudo tee /etc/sysctl.d/60-perf.conf > /dev/null && sudo sysctl -q -p /etc/sysctl.d/60-perf.conf)',
   "git config core.hooksPath .githooks",
   "mise run install-shims",
 ]

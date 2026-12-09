@@ -10,12 +10,13 @@ title: 開発ツールの構成
 ## mise が単一の入口
 
 必要なツールは `mise.toml` の `[tools]` にまとめ、`mise run setup` で一括導入する。
-setup がやることは 4 つ。
+setup がやることは 5 つ。
 
 1. `mise install`（`[tools]` の宣言をすべて導入）
 2. CLI でしか入らないシステムパッケージ（`xclip`・`g++-15`）を apt で導入
-3. `git config core.hooksPath .githooks`（pre-commit フックの有効化。リポジトリ毎のローカル設定）
-4. `mise run install-shims`
+3. プロファイラ `perf` の導入と設定（[下記](#プロファイラperf)）
+4. `git config core.hooksPath .githooks`（pre-commit フックの有効化。リポジトリ毎のローカル設定）
+5. `mise run install-shims`
 
 ## バージョンは固定する
 
@@ -41,6 +42,21 @@ setup がやることは 4 つ。
   `mise.toml` を書き換えて `mise install` する。clang-format を上げたら `lib`・`test` に当てて
   差分が出ないかを確かめ（出たら同じコミットで整形し直す）、ruff・ty を上げたら `mise run lint` を通す。
 - `daily-problems-cli` は git+ でインストールしているが、GitHub Release のタグ名（`0.2.1` など）で固定できる。
+
+## プロファイラ（perf）
+
+ライブラリの高速化でホットスポットを探すために `perf` を入れる。使い方は [commands.md](../commands.md#プロファイル)。
+
+- **パッケージは `linux-perf`**。`linux-tools-common` の `/usr/bin/perf` は
+  `/usr/lib/linux-tools/$(uname -r)/perf` を探すラッパーで、WSL のカーネル（`*-microsoft-standard-WSL2`）向けの
+  実体は配布されないので動かない。`linux-perf`（Ubuntu 26.04〜）は実体を `/usr/bin/perf` に置くので
+  カーネル版に依存しない。ラッパーだけ入っている環境でも導入されるよう、`which` ではなく
+  `perf --version` が通るかで判定する。
+- **`kernel.perf_event_paranoid=1`** を `/etc/sysctl.d/60-perf.conf` に書いて永続化する。
+  既定の 2 では自プロセスの平坦なプロファイルは取れるが、`-g`（コールグラフ）がイベントを開けずに失敗する。
+  WSL でも systemd が動いていれば起動時に適用される。
+- **WSL2 ではハードウェアカウンタ（`cycles`）が使えない**。既定イベントのままだと
+  `Failure to open any events` で止まるので、ソフトウェアイベント `-e cpu-clock` を指定する。
 
 ## Python CLI は pipx（実体は uv）で入れる
 

@@ -40,6 +40,19 @@ mise run docs-site   # 検証結果なしでサイトのソースを _jekyll/ �
 mise run lint        # tools/ の Python を ruff と ty で検査する（設定は ruff.toml・ty.toml）
 ```
 
+## プロファイル
+
+```sh
+g++ -std=gnu++23 -O2 -march=native -g -fno-omit-frame-pointer -I lib bench.cpp -o bench
+perf record -e cpu-clock -g ./bench < input.txt   # perf.data に記録する
+perf report --no-children                          # 関数ごとの自己時間を見る
+```
+
+- WSL2 では `-e cpu-clock` が必須（ハードウェアカウンタが無い）。導入と設定の理由は
+  [current/toolchain.md](current/toolchain.md#プロファイラperf)。
+- 実行時間は WSL では揺れが大きい。改善を比べるときは同じ回で新旧を交互に測り、
+  `/usr/bin/time -f '%U+%S'` の CPU 時間を見る（壁時計は時刻補正で飛ぶことがある）。
+
 ## セットアップ
 
 ```sh
