@@ -1,20 +1,36 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <iostream>
-#include <limits>
 #include <random>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
-/// @brief `a` と `b` の差が `EPS` 未満なら true を返す
+/// @brief 幾何の判定に使う許容誤差
+/// @details `long double` は $10^{-11}$、そのほかの浮動小数点数型は $10^{-7}$、整数型は $0$（厳密に判定する）。
+/// 座標の大きさによらない絶対誤差として使う。`half_plane_intersection` と `min_ball` は
+/// 入力の大きさに合わせて別の許容誤差を使う。
+/// @complexity 変数テンプレートのため呼び出しコストなし
+template <class T>
+constexpr T geometry_eps = std::is_same_v<T, long double> ? T(1e-11L)
+                           : std::is_floating_point_v<T>  ? T(1e-7)
+                                                          : T(0);
+
+/// @brief 座標型 `T` で距離などを表す実数型（浮動小数点数型ならそのまま、整数型なら `double`）
+/// @complexity 型エイリアスのため実行時コストなし
+template <class T>
+using GeometryReal = std::conditional_t<std::is_floating_point_v<T>, T, double>;
+
+/// @brief `a` と `b` の差の絶対値が `geometry_eps` 以下なら true を返す
+/// @details 点どうしなら距離で比べる。
 /// @complexity $O(1)$
 template <class T, class U>
 constexpr bool eq(T a, U b) {
-    constexpr double eps = 1e-7;
     using std::abs;
-    return abs(a - b) < eps;
+    auto d = abs(a - b);
+    return d <= geometry_eps<decltype(d)>;
 }
 
 /// @brief 二次元幾何の点・直線・線分・円と基本演算
@@ -89,7 +105,7 @@ struct Point {
     constexpr T norm() const { return this->x * this->x + this->y * this->y; }
     /// @brief 原点からの距離を返す
     /// @complexity $O(1)$
-    T abs() const { return std::sqrt(this->norm()); }
+    GeometryReal<T> abs() const { return std::sqrt(static_cast<GeometryReal<T>>(this->norm())); }
     /// @brief `p` との内積を返す
     /// @complexity $O(1)$
     constexpr T dot(const Point<T> &p) const { return this->x * p.x + this->y * p.y; }
@@ -124,8 +140,8 @@ constexpr T norm(Point<T> p) {
 /// @brief 点 `p` の原点からの距離を返す
 /// @complexity $O(1)$
 template <class T>
-T abs(Point<T> p) {
-    return std::sqrt(norm(p));
+GeometryReal<T> abs(Point<T> p) {
+    return std::sqrt(static_cast<GeometryReal<T>>(norm(p)));
 }
 /// @brief ベクトル `a`, `b` の内積を返す
 /// @complexity $O(1)$
@@ -175,7 +191,7 @@ struct ArgCmp {
 /// @complexity $O(1)$
 template <class T>
 int ccw(const Point<T> &a, Point<T> b, Point<T> c) {
-    constexpr double eps = 1e-7;
+    constexpr T eps = geometry_eps<T>;
     b -= a, c -= a;
     if (cross(b, c) > eps) return +1;   // "COUNTER_CLOCKWISE"
     if (cross(b, c) < -eps) return -1;  // "CLOCKWISE"
@@ -204,15 +220,30 @@ struct Line {
     constexpr bool in_line(Point<T> p) const { return eq(cross(p - a, p - b), 0); }
 
     /// @brief 点 `p` の直線への射影を返す
+    /// @pre `T` は浮動小数点数型で、`a != b` であること。
     /// @complexity $O(1)$
-    constexpr Point<T> proj(const Point<T> &p) const { return a + (b - a) * dot(b - a, p - a) / norm(b - a); }
+    constexpr Point<T> proj(const Point<T> &p) const
+    requires std::floating_point<T>
+    {
+        return a + (b - a) * dot(b - a, p - a) / norm(b - a);
+    }
     /// @brief 点 `p` を直線に関して反転した点を返す
+    /// @pre `T` は浮動小数点数型で、`a != b` であること。
     /// @complexity $O(1)$
-    constexpr Point<T> refl(const Point<T> &p) const { return this->proj(p) * 2 - p; }
+    constexpr Point<T> refl(const Point<T> &p) const
+    requires std::floating_point<T>
+    {
+        return this->proj(p) * 2 - p;
+    }
 
     /// @brief 点 `p` と直線の距離を返す
+    /// @pre `T` は浮動小数点数型で、`a != b` であること。
     /// @complexity $O(1)$
-    T dist(Point<T> p) const { return abs(p - this->proj(p)); }
+    T dist(Point<T> p) const
+    requires std::floating_point<T>
+    {
+        return abs(p - this->proj(p));
+    }
 };
 
 /// @brief 2 点を結ぶ線分
@@ -235,15 +266,6 @@ struct Segment {
     constexpr Line<T> line() const { return Line<T>(a, b); }
 };
 
-/// @brief 無効な点を表す番兵値
-/// @complexity 変数テンプレートのため呼び出しコストなし
-template <class T>
-constexpr Point<T> PINF = Point<T>(std::numeric_limits<T>::max(), std::numeric_limits<T>::max());
-/// @brief 無効な直線を表す番兵値
-/// @complexity 変数テンプレートのため呼び出しコストなし
-template <class T>
-constexpr Line<T> LINF = Line<T>(PINF<T>, PINF<T>);
-
 /// @brief 2 直線 `a`, `b` が平行なら true を返す
 /// @complexity $O(1)$
 template <class T>
@@ -263,45 +285,56 @@ bool intersect(const Segment<T> &s, const Point<T> &p) {
     return ccw(s.a, s.b, p) == 0;
 }
 /// @brief 線分 `a`, `b` が交差するなら true を返す
+/// @details 端点が一致して点になった線分も扱う。
 /// @complexity $O(1)$
 template <class T>
 bool intersect(const Segment<T> &a, const Segment<T> &b) {
+    if (a.a == a.b) return intersect(b, a.a);
+    if (b.a == b.b) return intersect(a, b.a);
     return ccw(a.a, a.b, b.a) * ccw(a.a, a.b, b.b) <= 0 && ccw(b.a, b.b, a.a) * ccw(b.a, b.b, a.b) <= 0;
 }
 /// @brief 2 直線 `a`, `b` の交点を返す
-/// @details 平行なら `PINF<T>`、一致するなら `a.a` を返す。
+/// @pre `T` は浮動小数点数型で、`a` と `b` が平行でないこと。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Point<T> cross_point(const Line<T> &a, const Line<T> &b) {
     T d = cross(b.b - b.a, b.b - a.a);
     T e = cross(b.b - b.a, a.b - a.a);
-    if (eq(d, 0) && eq(e, 0)) return a.a;
-    if (eq(e, 0)) return PINF<T>;
     return a.a + (a.b - a.a) * d / e;
 }
 /// @brief 2 線分 `a`, `b` の交点を返す
-/// @pre `intersect(a, b)` が true であること。平行重複時は端点を返す。
+/// @details 平行に重なるときは、共通部分の端点を 1 つ返す。
+/// @pre `T` は浮動小数点数型で、`intersect(a, b)` が true であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Point<T> cross_point(const Segment<T> &a, const Segment<T> &b) {
+    if (a.a == a.b) return a.a;
+    if (b.a == b.b) return b.a;
+    if (parallel(a.line(), b.line())) {
+        if (intersect(b, a.a)) return a.a;
+        if (intersect(b, a.b)) return a.b;
+        return b.a;
+    }
     return cross_point(a.line(), b.line());
 }
 
 /// @brief 2 点 `a`, `b` 間のユークリッド距離を返す
 /// @complexity $O(1)$
 template <class T>
-T distance(const Point<T> &a, const Point<T> &b) {
+GeometryReal<T> distance(const Point<T> &a, const Point<T> &b) {
     return abs(a - b);
 }
 /// @brief 直線 `l` と点 `p` の距離を返す
+/// @pre `T` は浮動小数点数型で、`l.a != l.b` であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 T distance(const Line<T> &l, const Point<T> &p) {
     return l.dist(p);
 }
 /// @brief 線分 `s` と点 `p` の距離を返す
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 T distance(const Segment<T> &s, const Point<T> &p) {
     if (dot(s.b - s.a, p - s.a) < 0) return abs(p - s.a);
     if (dot(s.a - s.b, p - s.b) < 0) return abs(p - s.b);
@@ -309,33 +342,36 @@ T distance(const Segment<T> &s, const Point<T> &p) {
     return s.line().dist(p);
 }
 /// @brief 2 線分 `a`, `b` 間の距離を返す
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 T distance(const Segment<T> &a, const Segment<T> &b) {
     if (intersect(a, b)) return T(0);
     return std::min({distance(a, b.a), distance(a, b.b), distance(b, a.a), distance(b, a.b)});
 }
 
 /// @brief 2 点 `p1`, `p2` の垂直二等分線を返す
+/// @pre `T` は浮動小数点数型で、`p1 != p2` であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Line<T> perpendicular_bisector(Point<T> p1, Point<T> p2) {
-    if (eq(p1, p2)) return LINF<T>;
-    Point<T> m = (p1 + p2) / T(2), d = p2 - p1;
-    return Line<T>(m, m + Point<T>(-d.y, d.x));
+    Point<T> m = (p1 + p2) / T(2);
+    return Line<T>(m, m + perp(p2 - p1));
 }
 
 /// @brief 点 `p` を通り直線 `l` に垂直な直線を返す
+/// @details `p` が `l` 上にあってもよい。
+/// @pre `l.a != l.b`
 /// @complexity $O(1)$
 template <class T>
-Line<T> vertical_line(Point<T> p, Line<T> l) {
-    if (l.in_line(p)) return LINF<T>;
-    return Line<T>(p, l.proj(p));
+Line<T> perpendicular_line(const Line<T> &l, const Point<T> &p) {
+    return Line<T>(p, p + perp(l.b - l.a));
 }
 
 /// @brief 点 `p` を `center` の周りに `theta` ラジアン回転する
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Point<T> rotate(const Point<T> &p, const Point<T> &center, const double theta) {
     const Point<T> d = p - center;
     T c = std::cos(theta), s = std::sin(theta);
@@ -345,10 +381,8 @@ Point<T> rotate(const Point<T> &p, const Point<T> &center, const double theta) {
 /// @brief 3 点 `p1`, `p2`, `p3` が作る三角形の面積を返す
 /// @complexity $O(1)$
 template <class T>
-T triangle_area(Point<T> p1, Point<T> p2, Point<T> p3) {
-    p1 -= p3;
-    p2 -= p3;
-    return std::abs(cross(p1, p2)) / 2;
+GeometryReal<T> triangle_area(Point<T> p1, Point<T> p2, Point<T> p3) {
+    return std::abs(static_cast<GeometryReal<T>>(cross(p1 - p3, p2 - p3))) / 2;
 }
 
 /// @brief 二次元の円
@@ -370,13 +404,13 @@ struct Circle {
     constexpr Circle(Point<T> _p, T _r) : p(_p), r(_r) {}
 };
 
-/// @brief 2 円の位置関係を 0 から 4 の整数で返す
+/// @brief 2 円の共通接線の本数を返す（2 円の位置関係を表す）
 /// @details 内包は 0、内接は 1、2 交点は 2、外接は 3、離れていれば 4。
 /// @complexity $O(1)$
 template <class T>
-int checker(Circle<T> c1, Circle<T> c2) {
+int count_common_tangents(Circle<T> c1, Circle<T> c2) {
     if (c1.r < c2.r) std::swap(c1, c2);
-    T d = abs(c1.p - c2.p);
+    GeometryReal<T> d = abs(c1.p - c2.p);
     if (eq(c1.r + c2.r, d)) return 3;
     if (c1.r + c2.r < d) return 4;
     if (eq(c1.r - c2.r, d)) return 1;
@@ -388,22 +422,22 @@ int checker(Circle<T> c1, Circle<T> c2) {
 /// @complexity $O(1)$
 template <class T>
 bool intersect(Circle<T> c1, Circle<T> c2) {
-    int tmp = checker(c1, c2);
+    int tmp = count_common_tangents(c1, c2);
     return tmp >= 1 && tmp <= 3;
 }
 /// @brief 円 `c` と直線 `l` が 1 点以上で交わるなら true を返す
-/// @pre `l.a != l.b`
+/// @pre `T` は浮動小数点数型で、`l.a != l.b` であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 bool intersect(const Circle<T> &c, const Line<T> &l) {
     T d = distance(l, c.p);
     return d < c.r || eq(d, c.r);
 }
 
 /// @brief 円 `c` と直線 `l` の交点を返す
-/// @pre `l.a != l.b`
+/// @pre `T` は浮動小数点数型で、`l.a != l.b` であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Points<T> cross_point(const Circle<T> &c, const Line<T> &l) {
     Point<T> pr = l.proj(c.p);
     T d = abs(pr - c.p);
@@ -415,11 +449,12 @@ Points<T> cross_point(const Circle<T> &c, const Line<T> &l) {
 }
 
 /// @brief 2 円の交点を返す
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
     T d = abs(c1.p - c2.p);
-    int tmp = checker(c1, c2);
+    int tmp = count_common_tangents(c1, c2);
     Points<T> res;
     if (tmp == 3) res.push_back((c1.p * c2.r + c2.p * c1.r) / d);
     if (tmp == 1) {
@@ -439,9 +474,9 @@ Points<T> cross_point(const Circle<T> c1, const Circle<T> c2) {
 }
 
 /// @brief 3 点 `a`, `b`, `c` が作る三角形の内接円を返す
-/// @pre 3 点が同一直線上にないこと。
+/// @pre `T` は浮動小数点数型で、3 点が同一直線上にないこと。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Circle<T> incircle(Point<T> a, Point<T> b, Point<T> c) {
     T la = abs(b - c), lb = abs(c - a), lc = abs(a - b);
     T s = la + lb + lc;
@@ -451,9 +486,9 @@ Circle<T> incircle(Point<T> a, Point<T> b, Point<T> c) {
 }
 
 /// @brief 3 点 `a`, `b`, `c` が作る三角形の外接円を返す
-/// @pre 3 点が同一直線上にないこと。
+/// @pre `T` は浮動小数点数型で、3 点が同一直線上にないこと。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Circle<T> circumcircle(Point<T> a, Point<T> b, Point<T> c) {
     using LD = std::conditional_t<(sizeof(T) > sizeof(long double)), T, long double>;
     LD ux = static_cast<LD>(b.x) - a.x, uy = static_cast<LD>(b.y) - a.y;
@@ -468,8 +503,9 @@ Circle<T> circumcircle(Point<T> a, Point<T> b, Point<T> c) {
 }
 
 /// @brief 点 `p` から円 `c` へ引いた接線の接点を返す
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 Points<T> tangent(const Circle<T> &c, const Point<T> &p) {
     Point<T> v = p - c.p;
     T d2 = norm(v), r2 = c.r * c.r;
@@ -482,8 +518,9 @@ Points<T> tangent(const Circle<T> &c, const Point<T> &p) {
 
 /// @brief 2 円 `c1`, `c2` の共通接線を返す
 /// @details 各直線の始点 `a` は円 `c1` 上の接点とする。
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
-template <class T>
+template <std::floating_point T>
 std::vector<Line<T>> common_tangent(Circle<T> c1, Circle<T> c2) {
     std::vector<Line<T>> res;
     T d = abs(c1.p - c2.p);
@@ -513,8 +550,9 @@ std::vector<Line<T>> common_tangent(Circle<T> c1, Circle<T> c2) {
 }
 
 /// @brief 点集合 `ps` の最小包含円を Welzl の乱択アルゴリズムで求める
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity 点数を $n$ として期待 $O(n)$
-template <class T>
+template <std::floating_point T>
 Circle<T> min_ball(Points<T> ps) {
     if (ps.empty()) return Circle<T>(Point<T>(), T(0));
     std::mt19937_64 rng(0x9e3779b97f4a7c15ULL);

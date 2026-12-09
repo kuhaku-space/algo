@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <deque>
 #include <type_traits>
 #include <utility>
@@ -102,11 +103,11 @@ auto convex_diameter(const Polygon<T> &poly) {
 }
 
 /// @brief 凸多角形 `poly` を直線 `l` の左側で切断した多角形を返す
-/// @pre `poly` は反時計回りの凸多角形で、`l.a != l.b` であること。
+/// @pre `T` は浮動小数点数型で、`poly` は反時計回りの凸多角形、`l.a != l.b` であること。
 /// @complexity 頂点数を $n$ として $O(n)$
-template <class T>
+template <std::floating_point T>
 Polygon<T> convex_cut(const Polygon<T> &poly, const Line<T> &l) {
-    constexpr double eps = 1e-7;
+    constexpr T eps = geometry_eps<T>;
     int n = poly.size();
     Polygon<T> res;
     for (int i = 0; i < n; ++i) {
@@ -125,7 +126,7 @@ Polygon<T> convex_cut(const Polygon<T> &poly, const Line<T> &l) {
 /// @complexity 頂点数を $n$ として $O(\log n)$
 template <class T>
 int convex_contains(const Polygon<T> &poly, const Point<T> &p) {
-    constexpr T eps = std::is_same_v<T, long double> ? T(1e-11L) : T(1e-7);
+    constexpr T eps = geometry_eps<T>;
     int n = poly.size();
     if (n == 0) return 0;
     if (n == 1) return eq(poly[0], p) ? 1 : 0;
@@ -177,8 +178,9 @@ int convex_contains(const Polygon<T> &poly, const Point<T> &p) {
 /// @brief 半平面集合 `lines`（各有向直線の左側）の共通部分となる凸多角形を返す
 /// @details 頂点は反時計回りに並ぶ。共通部分が空または非有界なら空の `Polygon` を返す。
 /// 共通部分が面積 0 に退化したときは、空か面積 0 の点列を返す。
+/// @pre `T` は浮動小数点数型であること。
 /// @complexity 半平面数を $n$ として $O(n\log n)$
-template <class T>
+template <std::floating_point T>
 Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
     constexpr T eps = std::is_same_v<T, long double> ? T(1e-12L) : T(1e-10);
     std::sort(lines.begin(), lines.end(), [](const Line<T> &lhs, const Line<T> &rhs) {
