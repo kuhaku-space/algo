@@ -37,14 +37,15 @@ struct Min25Term {
     std::function<T(long long)> prefix;
 };
 
-/// @brief Min_25 篩：乗法的関数の累積和を $O(N^{3/4} / \log N)$ で計算する
+/// @brief Min_25 篩：乗法的関数の累積和を計算する
 ///
 /// 素数 $p$ での値 $f(p)$ が $p$ の多項式 $\sum \mathrm{coef} \cdot p^{\mathrm{pw}}$ で表せる
 /// 乗法的関数 $f$ について、$S(N) = \sum_{i=1}^{N} f(i)$ を求める。素数冪での値 $f(p^e)$ は
 /// `fpe` で与える。
 /// @tparam T 値の型（modint 等）
 /// @tparam Fpe `(long long p, int e, long long pe) -> T`。`pe` $= p^e$ で $f(p^e)$ を返す。
-/// @complexity 構築は $O(N^{3/4}/\log N)$、`sum` は同じ前計算を利用して計算する
+/// @complexity 構築は $O(N^{3/4}/\log N)$。`sum` は再帰で、理論上の上界は $O(N^{1-\epsilon})$ だが
+/// $N \le 10^{13}$ 程度では構築と同程度（実測で $N^{3/4}/\log N$ に比例）
 template <class T, class Fpe>
 struct Min25Sieve {
     /// @brief 上限 `n`、素数項 `terms`、素数冪関数 `fpe` から構築する
@@ -52,7 +53,7 @@ struct Min25Sieve {
     Min25Sieve(long long n, std::vector<Min25Term<T>> terms, Fpe fpe) : N(n), fpe(std::move(fpe)) { build(terms); }
 
     /// @brief $S(N) = \sum_{i=1}^{N} f(i)$
-    /// @complexity $O(N^{3/4}/\log N)$
+    /// @complexity $O(N^{1-\epsilon})$。$N \le 10^{13}$ 程度では実用上 $O(N^{3/4}/\log N)$ と同程度
     T sum() { return N <= 0 ? T(0) : N == 1 ? T(1) : T(1) + rec(N, 1, 0); }
 
   private:
@@ -254,7 +255,7 @@ struct Min25Sieve {
 };
 
 /// @brief Min_25 篩で $S(N) = \sum_{i=1}^{N} f(i)$ を計算する（型推論用ヘルパ）
-/// @complexity $O(N^{3/4}/\log N)$
+/// @complexity 構築 $O(N^{3/4}/\log N)$ と `sum` $O(N^{1-\epsilon})$ の和
 template <class T, class Fpe>
 T min25_sum(long long n, std::vector<Min25Term<T>> terms, Fpe fpe) {
     return Min25Sieve<T, Fpe>(n, std::move(terms), std::move(fpe)).sum();
