@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <cassert>
+#include <concepts>
 #include <cstdint>
 #include <iostream>
 #include <utility>
@@ -69,9 +71,33 @@ struct Matrix {
         assert(v[0].size() == rhs.v.size());
         int x = v.size(), y = rhs.v[0].size(), z = rhs.v.size();
         std::vector<std::vector<T>> tmp(x, std::vector<T>(y));
-        for (int i = 0; i < x; ++i) {
-            for (int k = 0; k < z; ++k) {
-                for (int j = 0; j < y; ++j) tmp[i][j] += v[i][k] * rhs.v[k][j];
+        if constexpr (requires(const T &a) {
+                          { T::mod() } -> std::convertible_to<int>;
+                          { a.val() } -> std::same_as<unsigned int>;
+                          T::raw(0);
+                      }) {
+            // 32 ビットの modint は積を 64 ビットで溜め、溢れる前にだけ剰余を取る
+            const std::uint64_t m = T::mod(), sq = (m - 1) * (m - 1);
+            const int chunk = sq == 0 ? z : (int)std::min<std::uint64_t>(z, (~std::uint64_t(0) - m) / sq);
+            std::vector<std::uint64_t> acc(y);
+            for (int i = 0; i < x; ++i) {
+                std::fill(acc.begin(), acc.end(), 0);
+                for (int k0 = 0; k0 < z; k0 += chunk) {
+                    const int k1 = std::min(z, k0 + chunk);
+                    for (int k = k0; k < k1; ++k) {
+                        const std::uint64_t a = v[i][k].val();
+                        const T *row = rhs.v[k].data();
+                        for (int j = 0; j < y; ++j) acc[j] += a * row[j].val();
+                    }
+                    for (int j = 0; j < y; ++j) acc[j] %= m;
+                }
+                for (int j = 0; j < y; ++j) tmp[i][j] = T::raw(acc[j]);
+            }
+        } else {
+            for (int i = 0; i < x; ++i) {
+                for (int k = 0; k < z; ++k) {
+                    for (int j = 0; j < y; ++j) tmp[i][j] += v[i][k] * rhs.v[k][j];
+                }
             }
         }
         std::swap(v, tmp);

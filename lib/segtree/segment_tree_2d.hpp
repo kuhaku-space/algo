@@ -53,12 +53,13 @@ struct SegmentTree2D {
     void set(std::int64_t x, std::int64_t y, T val) {
         assert(0 <= x && x < h);
         assert(0 <= y && y < w);
-        node_ptr node = root;
-        std::vector<node_ptr> nodes;
+        // 1 段ごとに区間が半分になるので経路長は 64 以下
+        node_ptr node = root, nodes[64];
+        int depth = 0;
         std::int64_t l = 0, r = h;
         while (r - l > 1) {
             std::int64_t m = (l + r) >> 1;
-            nodes.emplace_back(node);
+            nodes[depth++] = node;
             if (x < m) {
                 if (!node->left) node->left = new Node(w);
                 r = m, node = node->left;
@@ -69,10 +70,13 @@ struct SegmentTree2D {
         }
         node->segtree.set(y, val);
 
-        std::reverse(std::begin(nodes), std::end(nodes));
-        for (auto node : nodes) {
-            node->segtree.set(y, M::op(node->left ? node->left->segtree.get(y) : M::id(),
-                                       node->right ? node->right->segtree.get(y) : M::id()));
+        // 経路上の子の列 y の値は直前に書いた val なので、兄弟だけ読めばよい
+        while (depth) {
+            node_ptr child = node;
+            node = nodes[--depth];
+            if (child == node->left) val = M::op(val, node->right ? node->right->segtree.get(y) : M::id());
+            else val = M::op(node->left ? node->left->segtree.get(y) : M::id(), val);
+            node->segtree.set(y, val);
         }
     }
 

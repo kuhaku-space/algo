@@ -1,5 +1,8 @@
 #pragma once
 #include <cassert>
+#include <concepts>
+#include <cstddef>
+#include <new>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -9,9 +12,10 @@
 /// @brief 永続セグメント木
 /// @tparam S データのモノイド
 /// @tparam F 作用素モノイド（op が作用素の合成、f が値への作用）。`void` なら遅延伝播なし
-///           （`apply`/`copy` は提供せず、`prod`/`get` は push を伴わない const な読み取りになる）。
-/// @note `void` は内部で `std::monostate` に正規化し、本体を 1 つに保つ。遅延伝播ありの場合、
-///       `prod` は経路上の push 結果を `root` にキャッシュするため非 const になる。
+///           （`apply`/`copy` は提供しない）。
+/// @note `void` は内部で `std::monostate` に正規化し、本体を 1 つに保つ。
+///       `prod`/`get` は遅延伝播の有無によらず、ノードを作らない const な読み取り。
+///       ノードはまとめて確保した領域から切り出し、解放しない。
 /// @complexity 構築は $O(n)$、更新・作用・区間積・区間copyは $O(\log n)$
 template <class S, class F = void>
 requires monoid<S> && (std::is_void_v<F> || (monoid<F> && acts_on<F, typename S::value_type>))
@@ -57,53 +61,17 @@ struct PersistentSegmentTree {
     template <class V>
     PersistentSegmentTree(const std::vector<V> &v) : n(v.size()), root(build(0, v.size(), v)) {}
 
-    /// @brief 遅延なしの木でi番目の値を返す
+    /// @brief i番目の値を返す
     /// @complexity $O(\log n)$
-    T operator[](int i) const
-    requires(!use_lazy)
-    {
-        return prod(i, i + 1);
-    }
+    T operator[](int i) const { return prod(i, i + 1); }
 
-    /// @brief 遅延ありの木でi番目の値を返す
+    /// @brief k番目の値を返す
     /// @complexity $O(\log n)$
-    T operator[](int i)
-    requires use_lazy
-    {
-        return prod(i, i + 1);
-    }
+    T at(int k) const { return operator[](k); }
 
-    /// @brief 遅延なしの木でk番目の値を返す
+    /// @brief k番目の値を返す
     /// @complexity $O(\log n)$
-    T at(int k) const
-    requires(!use_lazy)
-    {
-        return operator[](k);
-    }
-
-    /// @brief 遅延ありの木でk番目の値を返す
-    /// @complexity $O(\log n)$
-    T at(int k)
-    requires use_lazy
-    {
-        return operator[](k);
-    }
-
-    /// @brief 遅延なしの木でk番目の値を返す
-    /// @complexity $O(\log n)$
-    T get(int k) const
-    requires(!use_lazy)
-    {
-        return operator[](k);
-    }
-
-    /// @brief 遅延ありの木でk番目の値を返す
-    /// @complexity $O(\log n)$
-    T get(int k)
-    requires use_lazy
-    {
-        return operator[](k);
-    }
+    T get(int k) const { return operator[](k); }
 
     /// @brief k番目をvalへ変更した新しいversionを返す
     /// @complexity $O(\log n)$
@@ -143,29 +111,31 @@ struct PersistentSegmentTree {
     /// @complexity $O(1)$
     T all_prod() const { return root->val; }
 
-    /// @brief 遅延なしの木で半開区間[a,b)の積を返す
+    /// @brief 半開区間[a,b)の積を返す
     /// @complexity $O(\log n)$
-    T prod(int a, int b) const
-    requires(!use_lazy)
-    {
+    T prod(int a, int b) const {
         assert(0 <= a && b <= n);
-        return prod_readonly(0, n, a, b, root);
-    }
-
-    /// @brief 遅延ありの木で半開区間[a,b)の積を返す
-    /// @complexity $O(\log n)$
-    T prod(int a, int b)
-    requires use_lazy
-    {
-        assert(0 <= a && b <= n);
-        auto [val, node] = prod_and_push(0, n, a, b, root);
-        root = node;
-        return val;
+        if constexpr (use_lazy) return prod(0, n, a, b, root, F::id());
+        else return prod(0, n, a, b, root, std::monostate());
     }
 
   private:
     int n;
     node_ptr root;
+
+    // ノードは解放しないので、まとめて確保した領域から順に切り出す
+    template <class... Args>
+    static node_ptr make_node(Args &&...args) {
+        constexpr std::size_t block = std::size_t(1) << 12;
+        static Node *cur = nullptr;
+        static std::size_t rest = 0;
+        if (rest == 0) {
+            cur = static_cast<Node *>(::operator new(sizeof(Node) * block));
+            rest = block;
+        }
+        --rest;
+        return ::new (cur++) Node(std::forward<Args>(args)...);
+    }
 
     PersistentSegmentTree with_root(node_ptr _root) const {
         PersistentSegmentTree res = *this;
@@ -176,27 +146,27 @@ struct PersistentSegmentTree {
     static node_ptr merge(node_ptr left, node_ptr right) {
         if (left == nullptr) return right;
         if (right == nullptr) return left;
-        return new Node(S::op(left->val, right->val), left, right);
+        return make_node(S::op(left->val, right->val), left, right);
     }
 
     node_ptr build(int l, int r, T val) const {
-        if (l + 1 == r) return new Node(val);
+        if (l + 1 == r) return make_node(val);
         int m = (l + r) >> 1;
         return merge(build(l, m, val), build(m, r, val));
     }
     template <class V>
     node_ptr build(int l, int r, const std::vector<V> &v) const {
-        if (l + 1 == r) return new Node(v[l]);
+        if (l + 1 == r) return make_node(v[l]);
         int m = (l + r) >> 1;
         return merge(build(l, m, v), build(m, r, v));
     }
 
     node_ptr set(int l, int r, int k, T val, node_ptr node) const {
-        if (l + 1 == r) return new Node(val);
-        if constexpr (use_lazy) node = push(node);
+        if (l + 1 == r) return make_node(val);
+        auto [left, right] = children(node);
         int m = (l + r) >> 1;
-        if (k < m) return merge(set(l, m, k, val, node->left), node->right);
-        else return merge(node->left, set(m, r, k, val, node->right));
+        if (k < m) return merge(set(l, m, k, val, left), right);
+        else return merge(left, set(m, r, k, val, right));
     }
 
     node_ptr apply(int l, int r, int a, int b, U f, node_ptr node) const
@@ -204,9 +174,9 @@ struct PersistentSegmentTree {
     {
         if (a <= l && r <= b) return all_apply(node, f);
         if (b <= l || r <= a) return node;
-        node = push(node);
+        auto [left, right] = children(node);
         int m = (l + r) >> 1;
-        return merge(apply(l, m, a, b, f, node->left), apply(m, r, a, b, f, node->right));
+        return merge(apply(l, m, a, b, f, left), apply(m, r, a, b, f, right));
     }
 
     node_ptr copy(int l, int r, int a, int b, node_ptr node_cp, node_ptr node) const
@@ -214,42 +184,40 @@ struct PersistentSegmentTree {
     {
         if (a <= l && r <= b) return node_cp;
         if (b <= l || r <= a) return node;
-        node = push(node);
-        node_cp = push(node_cp);
+        auto [left, right] = children(node);
+        auto [left_cp, right_cp] = children(node_cp);
         int m = (l + r) >> 1;
-        return merge(copy(l, m, a, b, node_cp->left, node->left), copy(m, r, a, b, node_cp->right, node->right));
+        return merge(copy(l, m, a, b, left_cp, left), copy(m, r, a, b, right_cp, right));
     }
 
-    T prod_readonly(int l, int r, int a, int b, node_ptr node) const {
-        if (a <= l && r <= b) return node->val;
+    // 祖先から降りてきた作用 f をかけた区間積。作用は積に対して準同型なので、ノードを作らずに求まる
+    T prod(int l, int r, int a, int b, node_ptr node, U f) const {
         if (b <= l || r <= a) return S::id();
+        if (a <= l && r <= b) {
+            if constexpr (use_lazy) return F::f(f, node->val);
+            else return node->val;
+        }
+        if constexpr (use_lazy) f = F::op(f, node->lazy);
         int m = (l + r) >> 1;
-        return S::op(prod_readonly(l, m, a, b, node->left), prod_readonly(m, r, a, b, node->right));
-    }
-
-    std::pair<T, node_ptr> prod_and_push(int l, int r, int a, int b, node_ptr node) const
-    requires use_lazy
-    {
-        if (a <= l && r <= b) return {node->val, node};
-        if (b <= l || r <= a) return {S::id(), node};
-        node = push(node);
-        int m = (l + r) >> 1;
-        auto [vl, pl] = prod_and_push(l, m, a, b, node->left);
-        auto [vr, pr] = prod_and_push(m, r, a, b, node->right);
-        return {S::op(vl, vr), new Node(node->val, node->lazy, pl, pr)};
+        return S::op(prod(l, m, a, b, node->left, f), prod(m, r, a, b, node->right, f));
     }
 
     node_ptr all_apply(node_ptr node, U f) const
     requires use_lazy
     {
         if (node == nullptr) return nullptr;
-        return new Node(F::f(f, node->val), F::op(f, node->lazy), node->left, node->right);
+        return make_node(F::f(f, node->val), F::op(f, node->lazy), node->left, node->right);
     }
 
-    node_ptr push(node_ptr node) const
-    requires use_lazy
-    {
-        if (node == nullptr) return nullptr;
-        return new Node(node->val, F::id(), all_apply(node->left, node->lazy), all_apply(node->right, node->lazy));
+    // 遅延を子に伝播させた左右の子を返す。node 自身は作り直さない（呼び出し側が merge で親を作る）
+    std::pair<node_ptr, node_ptr> children(node_ptr node) const {
+        if constexpr (use_lazy) {
+            if constexpr (std::equality_comparable<U>) {
+                if (node->lazy == F::id()) return {node->left, node->right};
+            }
+            return {all_apply(node->left, node->lazy), all_apply(node->right, node->lazy)};
+        } else {
+            return {node->left, node->right};
+        }
     }
 };
