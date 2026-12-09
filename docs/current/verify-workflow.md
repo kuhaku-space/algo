@@ -31,6 +31,17 @@ setup ──> verify (10 shard) ──> docs-and-check ──> deploy（main の
   competitive-verifier の Check は欠損 shard を検知しないので、ジョブ結論への失敗伝播はこのガードに依存する。
 - `SPLIT_SIZE` は **matrix の index 数と必ず一致**させる。
 
+## 同時実行（concurrency）
+
+- **workflow 全体は ref ごとのグループ**（`verify-<ref>`）にする。グループを全ブランチで
+  共有すると、別 PR の CI が始まっただけで実行中の CI がキャンセルされ、`docs-and-check` が
+  欠損 shard のガードで落ちる（2 つの PR を続けて出したときに実際に起きた）。
+- **PR だけ `cancel-in-progress`**。同じ PR への push で古い実行を止めるのは無駄を省くだけで害が無い。
+  `main` は push と `schedule` が同じグループに入るので、キャンセルせず順番待ちにする
+  （待ちが 2 つ以上溜まったら古い待ちだけが捨てられる）。
+- **`deploy` ジョブだけ全体で 1 つの `pages` グループ**にし、実行中のデプロイはキャンセルしない
+  （途中で止めると Pages が中途半端な状態になりうる）。
+
 ## キャッシュ
 
 ### 検証結果（`merged-result.json`）

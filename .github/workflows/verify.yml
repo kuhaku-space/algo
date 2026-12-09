@@ -24,10 +24,11 @@ permissions:
   id-token: write
   actions: read
 
-# Allow one concurrent deployment
+# Per-ref group so runs on different branches never cancel each other.
+# PRs cancel the superseded run on a new push; main (push/schedule) queues instead.
 concurrency:
-  group: "pages"
-  cancel-in-progress: true
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   setup:
@@ -300,6 +301,10 @@ jobs:
   deploy:
     if: (success() || failure()) && github.ref == 'refs/heads/main' && needs.docs-and-check.outputs.upload-pages == 'true'
     needs: docs-and-check
+    # Allow one concurrent deployment; never cancel one that is in progress.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
