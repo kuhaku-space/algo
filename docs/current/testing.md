@@ -36,6 +36,10 @@ title: テストと verify
 `<問題 ID>.<区別するライブラリ名>.test.cpp` にする（例: `shortest_path.traced.test.cpp`）。
 区切りを `.` にするのは、`_` を含む問題 ID と見分けるため。
 
+Library Checker のカテゴリは、library-checker-problems の `categories.toml` にある分類名を
+snake_case にしたもの（`Linear Algebra` なら `linear_algebra`）。`categories.toml` に
+載っていない問題は、問題が置かれているリポジトリのディレクトリに合わせる。
+
 ## ヘッダを変更したとき
 
 まずローカルで構文チェックする。CI ログを取りに行くより速く、失敗の大半はここで再現できる。
