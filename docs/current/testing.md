@@ -29,7 +29,7 @@ title: テストと verify
 | --- | --- | --- |
 | Library Checker | `test/yosupo/<カテゴリ>/`（Library Checker の分類） | `graph/scc.test.cpp` |
 | AOJ のコース問題 | `test/aoj/course/` | `CGL_1_C.test.cpp` |
-| AOJ のそれ以外 | `test/aoj/{challenge,jag,joi}/`（出典） | `joi/0558.test.cpp` |
+| AOJ のそれ以外 | `test/aoj/challenge/` | `0558.test.cpp` |
 | yukicoder | `test/yukicoder/` | `263.test.cpp` |
 
 同じ問題で複数のライブラリを verify するときは、2 本目以降を
