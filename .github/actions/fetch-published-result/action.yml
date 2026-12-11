@@ -1,0 +1,38 @@
+name: Fetch published verify result
+description: >-
+  Download the merged-result.json that the last main deploy published on
+  GitHub Pages into the workspace, for when the Actions cache has none.
+  Only run steps here: actions used inside a ./ action can't be covered by
+  actions.lock (see docs/current/toolchain.md).
+
+inputs:
+  url:
+    description: URL of the published merged-result.json
+    required: true
+
+outputs:
+  found:
+    description: '"true" if merged-result.json in the workspace was fetched; empty otherwise'
+    value: ${{ steps.fetch.outputs.found }}
+
+runs:
+  using: composite
+  steps:
+    # A stale result only makes more tests re-verify, never fewer, so the
+    # published copy is safe to use even if it lags behind the cache.
+    - name: Fetch published result
+      id: fetch
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        DEST: ${{ github.workspace }}/merged-result.json
+      run: |
+        tmp="$(mktemp)"
+        if curl -fsSL --retry 3 --max-time 60 -o "$tmp" "$URL" &&
+          python3 -c 'import json, sys; assert "files" in json.load(open(sys.argv[1]))' "$tmp"; then
+          mv "$tmp" "$DEST"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        else
+          rm -f "$tmp"
+          echo "::warning::verify result not found in the cache or at $URL"
+        fi

@@ -49,7 +49,7 @@ setup ──> verify (10 shard) ──> docs-and-check ──> deploy（main の
 キーはブランチ名 + SHA。`restore-keys` で「自分のブランチの最新 → `main` → 任意のブランチ」の順に
 フォールバックする。ブランチ毎のキーにしてあるのは、失敗している PR が他ブランチの基準を汚さないため。
 
-**Pages にも公開し、キャッシュに無ければそこから取る**（`.github/actions/restore-verify-result`）。
+**Pages にも公開し、キャッシュに無ければそこから取る**（`.github/actions/fetch-published-result`）。
 `docs-and-check` が `verify-result.json` としてサイトに含め、`main` の deploy で公開する。
 Actions のキャッシュは**アクセスが無いまま 7 日**で退避されるので、これが無いと放置後の run で
 全 test を検証し直し、テストケースも全部取り直すことになる。

@@ -114,16 +114,22 @@ jobs:
 
       # Prefer this branch's own latest result, then main, then any branch,
       # then the copy published on Pages.
-      - name: Restore previous result
+      - name: Restore cached results
         if: ${{ ! inputs.ignore_prev_result }}
-        id: restore-result
-        uses: ./.github/actions/restore-verify-result
+        uses: actions/cache/restore@v6
+        id: restore-cached-results
         with:
+          path: ${{github.workspace}}/merged-result.json
           key: ${{ runner.os }}-verify-result-${{ github.ref_name }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-verify-result-${{ github.ref_name }}-
             ${{ runner.os }}-verify-result-main-
             ${{ runner.os }}-verify-result-
+      - name: Fall back to the published result
+        if: ${{ ! inputs.ignore_prev_result && steps.restore-cached-results.outputs.cache-matched-key == '' }}
+        id: published-result
+        uses: ./.github/actions/fetch-published-result
+        with:
           url: ${{ env.PUBLISHED_RESULT_URL }}
 
       # Downloaded test cases. Per-shard key + content hash (see "Hash problem
@@ -160,7 +166,9 @@ jobs:
           split-size: ${{ env.SPLIT_SIZE }}
           split-index: ${{ matrix.index }}
           timeout: 1800
-          prev-result: ${{ steps.restore-result.outputs.source != '' && 'merged-result.json' || '' }}
+          prev-result: >-
+            ${{ (steps.restore-cached-results.outputs.cache-matched-key != '' ||
+            steps.published-result.outputs.found == 'true') && 'merged-result.json' || '' }}
         env:
           YUKICODER_TOKEN: ${{secrets.YUKICODER_TOKEN}}
 
@@ -217,15 +225,23 @@ jobs:
       # 実行時間サマリーの比較対象。Merge results が書く merged-result.json と
       # 衝突しないよう、復元したあと baseline-result.json へ退避する。
       - name: Restore baseline result (main)
+        uses: actions/cache/restore@v6
         id: restore-baseline
-        uses: ./.github/actions/restore-verify-result
         with:
+          path: ${{github.workspace}}/merged-result.json
           key: ${{ runner.os }}-verify-result-main-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-verify-result-main-
+      - name: Fall back to the published baseline
+        if: steps.restore-baseline.outputs.cache-matched-key == ''
+        id: published-baseline
+        uses: ./.github/actions/fetch-published-result
+        with:
           url: ${{ env.PUBLISHED_RESULT_URL }}
       - name: Set aside baseline result
-        if: steps.restore-baseline.outputs.source != ''
+        if: >-
+          steps.restore-baseline.outputs.cache-matched-key != '' ||
+          steps.published-baseline.outputs.found == 'true'
         run: mv merged-result.json baseline-result.json
 
       - name: Download verify_files.json and all artifacts
