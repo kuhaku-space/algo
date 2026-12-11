@@ -18,7 +18,7 @@ inputs:
 
 outputs:
   source:
-    description: Where ${{ github.workspace }}/merged-result.json came from ("cache" or "pages"); empty if not found
+    description: Where merged-result.json in the workspace came from ("cache" or "pages"); empty if not found
     value: ${{ steps.cache.outputs.cache-matched-key != '' && 'cache' || steps.fallback.outputs.source }}
 
 runs:
