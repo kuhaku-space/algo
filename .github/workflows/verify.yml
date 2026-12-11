@@ -228,7 +228,7 @@ jobs:
           result-files: ${{ steps.all-artifacts.outputs.artifacts-root }}/Result-*/result.json
           output-path: ${{github.workspace}}/merged-result.json
       # 書き換えは各 shard の result.json にも反映する（Check はそちらを読む）。
-      - name: Reclassify transient AOJ timeouts as skipped
+      - name: Reclassify transient AOJ failures as skipped
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGED: ${{github.workspace}}/merged-result.json
