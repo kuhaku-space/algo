@@ -1,4 +1,4 @@
-# ジョブ構成・キャッシュ設計・AOJ タイムアウトの読み替えなど、この workflow の設計意図は
+# ジョブ構成・キャッシュ設計・AOJ ダウンロードの patch・タイムアウトの読み替えなど、この workflow の設計意図は
 # docs/current/verify-workflow.md にまとめてある。
 name: verify
 on:
@@ -30,6 +30,11 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Pinned: tools/patches/competitive-verifier-aoj.patch is made against this
+  # version. Update both together (see docs/current/verify-workflow.md).
+  COMPETITIVE_VERIFIER_PACKAGE: competitive-verifier==4.3.1
+
 jobs:
   setup:
     runs-on: ubuntu-26.04
@@ -51,6 +56,7 @@ jobs:
       - name: Set up competitive-verifier
         uses: competitive-verifier/actions/setup@v2.2.0
         with:
+          package: ${{ env.COMPETITIVE_VERIFIER_PACKAGE }}
           cache-pip: true
 
       # Initialize your own environment for resolving.
@@ -136,7 +142,15 @@ jobs:
       - name: Set up competitive-verifier
         uses: competitive-verifier/actions/setup@v2.2.0
         with:
+          package: ${{ env.COMPETITIVE_VERIFIER_PACKAGE }}
           cache-pip: true
+
+      # Keep-alive and retry for AOJ downloads. Fails loudly if the patch no
+      # longer applies, rather than silently running the unpatched code.
+      - name: Patch competitive-verifier AOJ download
+        run: |
+          dir="$(python3 -c 'import competitive_verifier, pathlib; print(pathlib.Path(competitive_verifier.__file__).parent)')"
+          patch -d "$dir" -p1 --forward < tools/patches/competitive-verifier-aoj.patch
 
       - name: Verify
         uses: competitive-verifier/actions/verify@v2.2.0
@@ -220,6 +234,7 @@ jobs:
       - name: Set up competitive-verifier
         uses: competitive-verifier/actions/setup@v2.2.0
         with:
+          package: ${{ env.COMPETITIVE_VERIFIER_PACKAGE }}
           cache-pip: true
 
       - name: Merge results
