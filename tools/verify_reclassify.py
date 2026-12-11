@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Reclassify transient AOJ timeout failures as skipped in verify results.
+"""Reclassify transient AOJ connection failures as skipped in verify results.
 
 Reads the logs of this run's verify jobs, rewrites download failures caused by
-AOJ timeouts from ``failure`` to ``skipped`` in the merged result, and copies
+AOJ timeouts or refused connections from ``failure`` to ``skipped`` in the
+merged result, and copies
 the merged entries back into every shard's result.json so that the final
 Check step sees the same statuses.  Why only AOJ, and why the log is fetched
 the way it is, is documented in docs/current/verify-workflow.md.
@@ -24,13 +25,14 @@ SKIPPED = "skipped"
 
 # AOJ only, on purpose: generalizing to unobserved patterns would risk
 # silently skipping real failures.
-TIMEOUT_PATTERN = re.compile(
+TRANSIENT_PATTERN = re.compile(
     r"judgedat\.u-aizu\.ac\.jp.*(?:Read timed out|"
-    r"timed out\. \(connect timeout=\d+\))|"
+    r"timed out\. \(connect timeout=\d+\)|"
+    r"\[Errno 111\] Connection refused)|"
     r"handshake operation timed out"
 )
 DOWNLOAD_FAILURE_PATTERN = re.compile(r"Failed to download:.*'(test/[^']+\.test\.cpp)'")
-# "Failed to download" follows the timeout line within a few lines.
+# "Failed to download" follows the transient failure line within a few lines.
 DOWNLOAD_FAILURE_WINDOW = 30
 
 VERIFY_JOB_PREFIX = "verify ("
@@ -57,12 +59,12 @@ def failed_paths(result: Result) -> set[str]:
     }
 
 
-def timeout_paths(log: str) -> set[str]:
-    """Test files whose download failed right after an AOJ timeout in ``log``."""
+def transient_paths(log: str) -> set[str]:
+    """Test files whose download failed right after a transient AOJ failure in ``log``."""
     lines = log.splitlines()
     paths: set[str] = set()
     for i, line in enumerate(lines):
-        if not TIMEOUT_PATTERN.search(line):
+        if not TRANSIENT_PATTERN.search(line):
             continue
         for following in lines[i : i + DOWNLOAD_FAILURE_WINDOW]:
             if m := DOWNLOAD_FAILURE_PATTERN.search(following):
@@ -117,16 +119,16 @@ def fetch_job_log(repo: str, job_id: int) -> str | None:
         if proc.returncode == 0:
             return proc.stdout
         stderr = proc.stderr.strip().replace("\n", " ")
-    # 握り潰すと transient なタイムアウトを判別できないので可視化する。
+    # 握り潰すと一時的な接続失敗を判別できないので可視化する。
     print(f"::warning::Failed to fetch log of job {job_id}: {stderr}")
     return None
 
 
-def collect_timeout_paths(logs: Iterable[str | None]) -> set[str]:
+def collect_transient_paths(logs: Iterable[str | None]) -> set[str]:
     paths: set[str] = set()
     for log in logs:
         if log is not None:
-            paths |= timeout_paths(log)
+            paths |= transient_paths(log)
     return paths
 
 
@@ -150,9 +152,9 @@ def run(
         print("No failures; nothing to reclassify.")
         return []
 
-    changed = reclassify(merged, failed & collect_timeout_paths(fetch_logs()))
+    changed = reclassify(merged, failed & collect_transient_paths(fetch_logs()))
     if not changed:
-        print("No transient AOJ timeouts detected.")
+        print("No transient AOJ failures detected.")
         return []
 
     dump(merged_path, merged)
@@ -160,7 +162,7 @@ def run(
         shard = load(shard_path)
         propagate(merged, shard)
         dump(shard_path, shard)
-    print(f"Reclassified {len(changed)} timeout failures as skipped:")
+    print(f"Reclassified {len(changed)} transient AOJ failures as skipped:")
     for path in changed:
         print(f"  - {path}")
     return changed

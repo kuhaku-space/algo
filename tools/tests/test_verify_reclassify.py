@@ -17,7 +17,7 @@ from verify_reclassify import (
     propagate,
     reclassify,
     run,
-    timeout_paths,
+    transient_paths,
 )
 
 AOJ_READ_TIMEOUT = (
@@ -30,6 +30,10 @@ AOJ_CONNECT_TIMEOUT = (
     "(connect timeout=10)'))"
 )
 HANDSHAKE_TIMEOUT = "ssl.SSLError: _ssl.c:983: The handshake operation timed out"
+AOJ_CONNECTION_REFUSED = (
+    "urllib3.exceptions.NewConnectionError: HTTPSConnection(host='judgedat.u-aizu.ac.jp', "
+    "port=443): Failed to establish a new connection: [Errno 111] Connection refused"
+)
 
 
 def download_failure(path: str) -> str:
@@ -66,31 +70,41 @@ class FailedPathsTest(unittest.TestCase):
         self.assertEqual(failed_paths({}), set())
 
 
-class TimeoutPathsTest(unittest.TestCase):
-    def test_each_timeout_kind(self) -> None:
-        for timeout in (AOJ_READ_TIMEOUT, AOJ_CONNECT_TIMEOUT, HANDSHAKE_TIMEOUT):
+class TransientPathsTest(unittest.TestCase):
+    def test_each_failure_kind(self) -> None:
+        for timeout in (
+            AOJ_READ_TIMEOUT,
+            AOJ_CONNECT_TIMEOUT,
+            HANDSHAKE_TIMEOUT,
+            AOJ_CONNECTION_REFUSED,
+        ):
             with self.subTest(timeout=timeout):
                 log = "\n".join([timeout, "retrying", download_failure("test/a.test.cpp")])
-                self.assertEqual(timeout_paths(log), {"test/a.test.cpp"})
+                self.assertEqual(transient_paths(log), {"test/a.test.cpp"})
 
     def test_failure_without_timeout_is_ignored(self) -> None:
         log = "\n".join(["Wrong Answer", download_failure("test/a.test.cpp")])
-        self.assertEqual(timeout_paths(log), set())
+        self.assertEqual(transient_paths(log), set())
 
     def test_non_aoj_read_timeout_is_ignored(self) -> None:
         timeout = "HTTPSConnectionPool(host='judge.yosupo.jp', port=443): Read timed out."
         log = "\n".join([timeout, download_failure("test/a.test.cpp")])
-        self.assertEqual(timeout_paths(log), set())
+        self.assertEqual(transient_paths(log), set())
+
+    def test_non_aoj_connection_refused_is_ignored(self) -> None:
+        refused = AOJ_CONNECTION_REFUSED.replace("judgedat.u-aizu.ac.jp", "judge.yosupo.jp")
+        log = "\n".join([refused, download_failure("test/a.test.cpp")])
+        self.assertEqual(transient_paths(log), set())
 
     def test_failure_outside_the_window_is_ignored(self) -> None:
         filler = ["noise"] * (DOWNLOAD_FAILURE_WINDOW - 1)
         log = "\n".join([AOJ_READ_TIMEOUT, *filler, download_failure("test/a.test.cpp")])
-        self.assertEqual(timeout_paths(log), set())
+        self.assertEqual(transient_paths(log), set())
 
     def test_last_line_of_the_window(self) -> None:
         filler = ["noise"] * (DOWNLOAD_FAILURE_WINDOW - 2)
         log = "\n".join([AOJ_READ_TIMEOUT, *filler, download_failure("test/a.test.cpp")])
-        self.assertEqual(timeout_paths(log), {"test/a.test.cpp"})
+        self.assertEqual(transient_paths(log), {"test/a.test.cpp"})
 
 
 class ReclassifyTest(unittest.TestCase):

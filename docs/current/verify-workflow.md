@@ -80,18 +80,23 @@ Actions のキャッシュは**アクセスが無いまま 7 日**で退避さ�
 - **毎時 0 分を避ける**（`35` 分にしてある）。毎時 0 分は最も混み、遅延が大きくなる。
 - キャッシュが温かい定期実行は 3〜4 分で終わるので、回数を増やすコストはほぼ無い。
 
-## AOJ の一時的なタイムアウトを skipped に読み替える
+## AOJ の一時的な接続失敗を skipped に読み替える
 
-`Reclassify transient AOJ timeouts as skipped` ステップ（`tools/verify_reclassify.py`）が、
-verify ジョブのログを読み、タイムアウト由来のダウンロード失敗を `failure` から `skipped` に書き換える。
+`Reclassify transient AOJ failures as skipped` ステップ（`tools/verify_reclassify.py`）が、
+verify ジョブのログを読み、一時的な接続失敗によるダウンロード失敗を `failure` から `skipped` に書き換える。
 
-- 対象は **AOJ（`judgedat.u-aizu.ac.jp`）だけ**。read/connect timeout が実際に観測されたのはここだけで、
+- 対象は **AOJ（`judgedat.u-aizu.ac.jp`）だけ**、パターンは**実際に観測したものだけ**にする。
   観測していないパターンまで一般化すると、本物の失敗を黙って握り潰す危険がある。
-- `Failed to download` の行はタイムアウト行の数行あとに続くので、タイムアウト行の後ろ 30 行だけを走査する。
+  - read/connect timeout と TLS ハンドシェイクのタイムアウト。
+  - 接続拒否（`[Errno 111] Connection refused`）。多数の AOJ の test をまとめて取得したとき
+    （test の改名で全件を verify し直した run など）に、途中から接続を拒否されたことがある。
+    AOJ の URL が恒久的に変わった場合もこの形で落ちうるので、同じ test が何度も skipped に
+    なり続けるなら疑う。
+- `Failed to download` の行は失敗を示す行の数行あとに続くので、その行の後ろ 30 行だけを走査する。
 - ログ取得は `gh api` で行う。verify のログは ANSI 色付きで、新しい `gh` は `--allow-escape-sequences`
   なしだとエスケープを含むレスポンスの出力を拒否する。古い `gh` にはこのフラグが無いので、
   **付きで試して失敗したら無しで再試行**する。
-- 取得できないと一時的なタイムアウトを判別できず Check が落ちるので、失敗は握り潰さず
+- 取得できないと一時的な接続失敗を判別できず Check が落ちるので、失敗は握り潰さず
   `::warning::` で必ず可視化する。
 
 書き換えた結果は各 shard の `result.json` にも反映する（Check は merged ではなく shard 側を読む）。
