@@ -1,4 +1,4 @@
-// competitive-verifier: PROBLEM https://yukicoder.me/problems/no/0263
+// competitive-verifier: PROBLEM https://yukicoder.me/problems/no/263
 #include <cstdint>
 #include <iostream>
 #include <string>
