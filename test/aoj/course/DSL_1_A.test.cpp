@@ -5,7 +5,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    union_find uf(n);
+    UnionFind uf(n);
     while (q--) {
         int com, x, y;
         std::cin >> com >> x >> y;

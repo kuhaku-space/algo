@@ -19,7 +19,7 @@ int main(void) {
     }
     int ansX = m - mf.matching();
 
-    union_find uf(n * 2 + m);
+    UnionFind uf(n * 2 + m);
     for (int i = 0; i < m; ++i) {
         auto [x, y] = a[i];
         uf.unite(i, m + x);

@@ -10,7 +10,7 @@
 template <weighted_graph_type G>
 std::vector<graph_edge_t<G>> kruskal(const G &g) {
     using _edge = graph_edge_t<G>;
-    union_find uf(g.size());
+    UnionFind uf(g.size());
     std::vector<_edge> res;
     std::vector<_edge> edge_list;
     edge_list.reserve(g.edge_count());

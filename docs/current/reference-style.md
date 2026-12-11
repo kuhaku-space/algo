@@ -70,7 +70,7 @@ public な基底（CRTP の基底を含む）の public メンバは、派生型
 /// #include "data_structure/union_find.hpp"
 ///
 /// int main() {
-///     union_find uf(5);
+///     UnionFind uf(5);
 ///     uf.unite(0, 1);
 ///     std::cout << uf.same(0, 1) << '\n';
 /// }
@@ -78,7 +78,7 @@ public な基底（CRTP の基底を含む）の public メンバは、派生型
 
 /// @brief 素集合データ構造
 /// @complexity 構築は $O(n)$、併合は償却 $O(\alpha(n))$
-struct union_find {
+struct UnionFind {
 ```
 
 `@code` の中身は `g++ -std=c++23 -I lib` でコンパイルして実際に実行され、標準出力が

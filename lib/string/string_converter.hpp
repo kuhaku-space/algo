@@ -7,7 +7,7 @@
 /// @details 文字種の先頭または指定したアルファベット内の位置を整数値として返す。
 /// @complexity 文字種による1文字変換は $O(1)$、指定文字列による変換は
 /// アルファベット長を $\sigma$ として $O(\sigma)$。列全体は要素数倍
-struct string_converter {
+struct StringConverter {
     /// @brief 文字種の先頭文字を返す
     /// @complexity $O(1)$
     char type(const char &c) const {
