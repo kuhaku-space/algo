@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/2270
 #include <iostream>
 #include <vector>
-#include "algorithm/binary_search.hpp"
+#include "algorithm/binary_search_boundary.hpp"
 #include "algorithm/coordinate_compression.hpp"
 #include "data_structure/wavelet_matrix_rectangle_sum.hpp"
 #include "graph/edge_input.hpp"

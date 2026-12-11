@@ -18,7 +18,7 @@
 /// #include "data_structure/union_find.hpp"
 ///
 /// int main() {
-///     union_find uf(5);
+///     UnionFind uf(5);
 ///     uf.unite(0, 1);
 ///     uf.unite(1, 3);
 ///
@@ -32,13 +32,13 @@
 /// @details Implement (union by size) + (path compression)
 /// @complexity 構築は $O(n)$、代表・連結判定・サイズ取得・併合は償却 $O(\alpha(n))$
 /// @see https://github.com/atcoder/ac-library/blob/master/atcoder/dsu.hpp
-struct union_find {
+struct UnionFind {
     /// @brief 空の Union-Find を作る
     /// @complexity $O(1)$
-    union_find() = default;
+    UnionFind() = default;
     /// @brief `n` 個の単集合を作る
     /// @complexity $O(n)$
-    explicit union_find(int _n) : _rank(_n), data(_n, -1) {}
+    explicit UnionFind(int _n) : _rank(_n), data(_n, -1) {}
 
     /// @brief 頂点 `x` の内部表現を読み取り専用で返す
     /// @complexity $O(1)$

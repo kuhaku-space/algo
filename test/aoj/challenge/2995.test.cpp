@@ -9,12 +9,12 @@
 #include "graph/edge_input.hpp"
 #include "tree/dsu_on_tree.hpp"
 
-// 固定サイズ union_find を使う版。
+// 固定サイズ UnionFind を使う版。
 template <class G>
 std::vector<int> solve_static(dsu_on_tree<G> &dsu, int n, int k, const std::vector<std::pair<int, int>> &a) {
     std::vector<int> ans(n);
     int sum = 0;
-    union_find uf(k);
+    UnionFind uf(k);
     std::vector<bool> flag(k);
     std::vector<int> history;
     auto rem = [&](int x) { ans[x] = sum; };
@@ -47,7 +47,7 @@ std::vector<int> solve_static(dsu_on_tree<G> &dsu, int n, int k, const std::vect
     return ans;
 }
 
-// unordered_map ベースの動的 union_find を使う版。
+// unordered_map ベースの動的 UnionFind を使う版。
 template <class G>
 std::vector<int> solve_dynamic(dsu_on_tree<G> &dsu, int n, const std::vector<std::pair<int, int>> &a) {
     std::vector<int> ans(n);

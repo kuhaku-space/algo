@@ -27,7 +27,7 @@ std::vector<std::int64_t> solve(int n, int m, const std::vector<std::tuple<int, 
     for (int i = 0; i < m; ++i) {
         if (!used[i]) ans[i] = sum;
     }
-    union_find uf(n);
+    UnionFind uf(n);
     auto dfs = [&](auto self, int x, int p) -> void {
         for (auto e : g[x]) {
             if (e.to() == p) continue;
@@ -54,7 +54,7 @@ int main(void) {
     std::iota(ord.begin(), ord.end(), 0);
     std::sort(ord.begin(), ord.end(), [&](int x, int y) { return std::get<2>(edges[x]) < std::get<2>(edges[y]); });
     std::int64_t sum = 0;
-    union_find uf(n);
+    UnionFind uf(n);
     list_graph<int> g(n);
     std::vector<bool> used(m);
     for (auto x : ord) {

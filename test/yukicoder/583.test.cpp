@@ -9,7 +9,7 @@ int main(void) {
     std::cin >> n >> m;
     flip_set<int> fs;
     std::set<int> st;
-    union_find uf(n);
+    UnionFind uf(n);
     while (m--) {
         int a, b;
         std::cin >> a >> b;

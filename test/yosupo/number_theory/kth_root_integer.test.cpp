@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/kth_root_integer
 #include <cmath>
 #include <iostream>
-#include "algorithm/binary_search.hpp"
+#include "algorithm/binary_search_boundary.hpp"
 
 int main(void) {
     int q;

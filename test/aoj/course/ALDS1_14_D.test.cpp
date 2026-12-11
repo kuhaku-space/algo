@@ -3,7 +3,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "algorithm/binary_search.hpp"
+#include "algorithm/binary_search_boundary.hpp"
 #include "data_structure/linear_sparse_table.hpp"
 #include "segtree/monoid.hpp"
 #include "string/suffix_array.hpp"

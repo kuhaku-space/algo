@@ -72,7 +72,7 @@ auto manhattan_mst(const Points<T> &ps) {
         }
     }
     std::sort(cand.begin(), cand.end());
-    union_find uf(n);
+    UnionFind uf(n);
     std::vector<std::tuple<int, int, Cost>> res;
     res.reserve(n - 1);
     for (const auto &e : cand) {

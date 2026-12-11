@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/2891
 #include <iostream>
+#include "graph/cycle_detection_on_namori_graph.hpp"
 #include "graph/edge_input.hpp"
-#include "graph/namori_graph.hpp"
 
 int main(void) {
     int n;
