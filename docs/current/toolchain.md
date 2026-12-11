@@ -175,6 +175,10 @@ workflow が使う action は `.github/workflows/actions.lock` で commit に固
 - workflow を足したり `uses:` を変えたりしたら `gh actions-lock` を再実行し、`actions.lock` も一緒にコミットする
   （拡張は `gh extension install github/gh-actions-lock`）。
 - 鮮度は `verify-lockfile.yml` が `gh actions-lock --verify` で検査する。
+- **ローカルの action（`uses: ./.github/actions/...`）には `run:` のステップだけを書く。** 中で別の action を
+  `uses:` すると lockfile がそれを固定できず、`--verify` がエラーにする。`gh actions-lock` が勧める
+  `$/` 参照への移行（`--migrate-local-actions`）は、actionlint 1.7.12 が `$/` を解釈できないので使わない。
+  action が必要なステップは workflow 側に書く。
 - Dependabot の更新 PR は lockfile も同時に更新する。
 
 ## actionlint の設定
