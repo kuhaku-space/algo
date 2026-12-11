@@ -23,6 +23,15 @@ grep -rl <header_basename> lib test | grep '\.test\.cpp$' \
 
 transitive な依存の確認には `oj-bundle <test>` を使う。
 
+## test の名前
+
+```sh
+mise run test-names  # test のファイル名と置き場所を検査する
+```
+
+test を足したり名前を変えたりしたら走らせる。規則は
+[current/testing.md](current/testing.md#test-ファイルの置き場所と名前)。
+
 ## ドキュメント
 
 ```sh

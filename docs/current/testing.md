@@ -40,6 +40,10 @@ Library Checker のカテゴリは、library-checker-problems の `categories.to
 snake_case にしたもの（`Linear Algebra` なら `linear_algebra`）。`categories.toml` に
 載っていない問題は、問題が置かれているリポジトリのディレクトリに合わせる。
 
+これらは `mise run test-names`（`tools/check_test_names.py`）と CI が検査する。ただし
+Library Checker の問題がそのカテゴリに属するかはネットワークが要るので検査しない。
+カテゴリ名の一覧はスクリプトに持たせているので、`categories.toml` に分類が増えたら追随させる。
+
 ## ヘッダを変更したとき
 
 まずローカルで構文チェックする。CI ログを取りに行くより速く、失敗の大半はここで再現できる。

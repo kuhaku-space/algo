@@ -15,7 +15,7 @@ setup ──> verify (10 shard) ──> docs-and-check ──> deploy（main の
 
 | ジョブ | 役割 |
 | --- | --- |
-| `setup` | リファレンス生成・ツールのテスト・`docs-check`、`oj-resolve` で `verify_files.json` を作る |
+| `setup` | リファレンス生成・ツールのテスト・`docs-check`・test の名前の検査、`oj-resolve` で `verify_files.json` を作る |
 | `verify` | 10 分割して検証を走らせ、shard ごとに `result.json` を上げる |
 | `docs-and-check` | 結果をマージし、サイトを組み立て、最終的な合否を出す |
 | `deploy` | `main` のときだけ GitHub Pages に公開する |
