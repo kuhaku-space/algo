@@ -1,0 +1,81 @@
+--- a/oj/problem.py
++++ b/oj/problem.py
+@@ -7,6 +7,7 @@
+ import re
+ import subprocess
+ import sys
++import time
+ import urllib.parse
+ import zipfile
+ from abc import abstractmethod
+@@ -305,6 +306,47 @@
+         return True
+ 
+ 
++# Patched by kuhaku-space/algo (tools/patches/competitive-verifier-aoj.patch).
++# Reuse one keep-alive session for AOJ and retry transient failures with
++# exponential backoff. Retry warnings carry only the exception class name so
++# that tools/verify_reclassify.py matches the final error only.
++_AOJ_SESSION = requests.Session()
++_AOJ_TIMEOUT = (10, 30)  # (connect, read)
++_AOJ_ATTEMPTS = 6
++_AOJ_BACKOFF_SECONDS = 5
++_AOJ_RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
++
++
++def _aoj_get(url: str) -> requests.Response:
++    for attempt in range(1, _AOJ_ATTEMPTS + 1):
++        try:
++            resp = _AOJ_SESSION.get(url, allow_redirects=True, timeout=_AOJ_TIMEOUT)
++        except (
++            requests.ConnectionError,
++            requests.Timeout,
++            requests.exceptions.ChunkedEncodingError,
++        ) as e:
++            if attempt == _AOJ_ATTEMPTS:
++                raise
++            reason = type(e).__name__
++        else:
++            if resp.status_code not in _AOJ_RETRY_STATUS or attempt == _AOJ_ATTEMPTS:
++                resp.raise_for_status()
++                return resp
++            reason = f"HTTP {resp.status_code}"
++        delay = _AOJ_BACKOFF_SECONDS * 2 ** (attempt - 1)
++        logger.warning(
++            "AOJ retry %d/%d in %ds (%s): %s",
++            attempt,
++            _AOJ_ATTEMPTS - 1,
++            delay,
++            reason,
++            url,
++        )
++        time.sleep(delay)
++    raise AssertionError("unreachable")
++
++
+ class AOJProblem(_BaseProblem):
+     def __init__(self, *, problem_id: str):
+         self.problem_id = problem_id
+@@ -317,8 +359,7 @@
+         # get header
+         # reference: http://developers.u-aizu.ac.jp/api?key=judgedat%2Ftestcases%2F%7BproblemId%7D%2Fheader_GET
+         url = f"https://judgedat.u-aizu.ac.jp/testcases/{problem_id}/header"
+-        resp = requests.get(url, allow_redirects=True, timeout=10)
+-        resp.raise_for_status()
++        resp = _aoj_get(url)
+         header_res = json.loads(resp.text)
+ 
+         # get testcases via the official API
+@@ -328,10 +369,8 @@
+             serial = header["serial"]
+             url = f"https://judgedat.u-aizu.ac.jp/testcases/{problem_id}/{serial}"
+ 
+-            resp_in = requests.get(url + "/in", allow_redirects=True, timeout=10)
+-            resp_in.raise_for_status()
+-            resp_out = requests.get(url + "/out", allow_redirects=True, timeout=10)
+-            resp_out.raise_for_status()
++            resp_in = _aoj_get(url + "/in")
++            resp_out = _aoj_get(url + "/out")
+ 
+             yield TestCaseData(
+                 header["name"],

@@ -44,7 +44,7 @@ title: ドキュメント索引
 | [ci.md](current/ci.md) | CI の失敗をローカルで再現する手順、ログを狭く取る方法 |
 | [toolchain.md](current/toolchain.md) | `mise.toml`・`.clang-format`・`ruff.toml`・`ty.toml`・pre-commit フックの設定意図 |
 | [reference-pipeline.md](current/reference-pipeline.md) | `tools/` のリファレンス生成・検査・サイト組み立ての設計 |
-| [verify-workflow.md](current/verify-workflow.md) | `verify.yml` のジョブ構成・キャッシュ・AOJ タイムアウトの扱い |
+| [verify-workflow.md](current/verify-workflow.md) | `verify.yml` のジョブ構成・キャッシュ・AOJ ダウンロードの patch とタイムアウトの扱い |
 
 ## docs/decisions/ — 決定の記録
 

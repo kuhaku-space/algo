@@ -80,10 +80,36 @@ Actions のキャッシュは**アクセスが無いまま 7 日**で退避さ�
 - **毎時 0 分を避ける**（`35` 分にしてある）。毎時 0 分は最も混み、遅延が大きくなる。
 - キャッシュが温かい定期実行は 3〜4 分で終わるので、回数を増やすコストはほぼ無い。
 
+## AOJ のダウンロードに patch を当てる
+
+verify ジョブは competitive-verifier を入れた直後に `tools/patches/competitive-verifier-aoj.patch` を当て、
+AOJ のテストケース取得（`oj/problem.py` の `AOJProblem.download_cases`）を次のように変える。
+
+- **1 つの `requests.Session` を使い回す**（keep-alive）。元の実装は 1 リクエストごとに
+  TCP・TLS 1.2 の接続を張り直す。
+- **一時的な失敗は 5 秒から倍々で待って最大 5 回再試行する**（接続失敗・タイムアウト・429/5xx）。
+  read timeout は 10 秒から 30 秒に延ばす。
+
+理由は、runner（米国の Azure）と AOJ（日本）の往復時間が長いこと。接続を毎回張り直すと
+1 リクエストに約 5 往復かかり、CI では 1 リクエストあたり 0.55〜0.74 秒かかっていた（日本からは 0.08 秒）。
+competitive-verifier は AOJ の test を全部 shard 00 に入れて順に取得するので、キャッシュが空だと
+全 122 問・約 6,700 リクエスト・約 1.9 GiB を 1 つの IP から取ることになる。このとき連続取得の
+約 20 分後から数分間、接続タイムアウトや接続拒否が続いたことがある。
+
+- **バージョンを固定している**。setup action は既定でバージョンを指定せずに入れるので、
+  `verify.yml` の `COMPETITIVE_VERIFIER_PACKAGE` で固定し、3 つのジョブすべてで同じものを入れる。
+  上げるときは新しいバージョンの `oj/problem.py` に対して patch を作り直す。
+- **patch が当たらなければステップごと失敗する**。黙って patch なしで走らせない。
+- 再試行時の警告は**例外のクラス名だけ**を出す（例: `AOJ retry 1/5 in 5s (ReadTimeout)`）。
+  メッセージ本文を出すと、次節の読み替えが再試行で回復した失敗にまで反応しうる。
+- 手元で確かめるには、使い捨ての venv に固定バージョンを入れ、`patch -d <site-packages>/competitive_verifier -p1`
+  で当てて `AOJProblem.download_cases("<問題 ID>")` を呼ぶ。
+
 ## AOJ の一時的な接続失敗を skipped に読み替える
 
 `Reclassify transient AOJ failures as skipped` ステップ（`tools/verify_reclassify.py`）が、
 verify ジョブのログを読み、一時的な接続失敗によるダウンロード失敗を `failure` から `skipped` に書き換える。
+前節の再試行をすべて使い切っても失敗したときのための安全網。
 
 - 対象は **AOJ（`judgedat.u-aizu.ac.jp`）だけ**、パターンは**実際に観測したものだけ**にする。
   観測していないパターンまで一般化すると、本物の失敗を黙って握り潰す危険がある。
