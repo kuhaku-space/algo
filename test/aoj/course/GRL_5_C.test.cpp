@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/GRL_5_C
 #include <iostream>
 #include "graph/graph.hpp"
-#include "tree/hld.hpp"
+#include "tree/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n;
@@ -17,7 +17,7 @@ int main(void) {
         }
     }
 
-    heavy_light_decomposition hld(g);
+    HeavyLightDecomposition hld(g);
     int q;
     std::cin >> q;
     while (q--) {

@@ -3,14 +3,14 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "string/kmp.hpp"
+#include "string/knuth_morris_pratt.hpp"
 #include "string/rolling_hash.hpp"
 
 int main(void) {
     std::string s, t;
     std::cin >> s >> t;
 
-    knuth_morris_pratt kmp(t);
+    KnuthMorrisPratt kmp(t);
     auto match = kmp.search(s);
     std::vector<int> pos_kmp;
     for (int i = 0; i < (int)s.size(); ++i) {

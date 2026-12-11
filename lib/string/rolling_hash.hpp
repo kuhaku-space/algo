@@ -4,7 +4,7 @@
 #include <limits>
 #include <string>
 #include <vector>
-#include "string/hashint.hpp"
+#include "string/hash_int.hpp"
 
 /// @brief ローリングハッシュ
 /// @details 法 $2^{61}-1$ の Horner 法で prefix hash を持つ。

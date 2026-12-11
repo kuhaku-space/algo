@@ -4,7 +4,7 @@
 #include <vector>
 #include "data_structure/fenwick_tree.hpp"
 #include "graph/edge_input.hpp"
-#include "tree/hld.hpp"
+#include "tree/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n, q;
@@ -13,7 +13,7 @@ int main(void) {
     for (auto &e : a) std::cin >> e;
     edge_input<void> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
-    heavy_light_decomposition hld(g);
+    HeavyLightDecomposition hld(g);
     FenwickTree<std::int64_t> ft(n);
     for (int i = 0; i < n; ++i) ft.add(hld.get(i), a[i]);
 

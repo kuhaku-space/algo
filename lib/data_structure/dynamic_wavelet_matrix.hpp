@@ -2,16 +2,16 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
-#include "internal/dynamic_bit_vector.hpp"
-#include "internal/wavelet_matrix_base.hpp"
+#include "internal/internal_dynamic_bit_vector.hpp"
+#include "internal/internal_wavelet_matrix_core.hpp"
 
 /// @brief 要素の挿入・削除が可能な動的ウェーブレット行列
 /// @complexity 構築は $O(nL)$、各操作は期待 $O(L\log n)$
 template <class T, int L = 20>
-struct DynamicWaveletMatrix : internal::WaveletMatrixCore<internal::dynamic_bit_vector, T, L> {
+struct DynamicWaveletMatrix : internal::WaveletMatrixCore<internal::DynamicBitVector, T, L> {
     /// @brief 共通実装の基底型
     /// @complexity 型エイリアスのため実行時コストなし
-    using Base = internal::WaveletMatrixCore<internal::dynamic_bit_vector, T, L>;
+    using Base = internal::WaveletMatrixCore<internal::DynamicBitVector, T, L>;
     /// @brief 要素数を保持する基底クラスのメンバ
     /// @complexity $O(1)$ で参照可能
     using Base::length;

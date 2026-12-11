@@ -1,8 +1,8 @@
 #pragma once
 #include <vector>
 #include "combinatorics/combinatorics.hpp"
+#include "convolution/convolution.hpp"
 #include "convolution/formal_power_series.hpp"
-#include "convolution/ntt.hpp"
 
 /// @brief 第1種スターリング数（符号付き）s(n, 0), s(n, 1), ..., s(n, n) を求める（行）
 /// @details 下降階乗 $x(x-1)\cdots(x-n+1)=\sum_k s(n,k)x^k$ を

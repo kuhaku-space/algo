@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/edge_input.hpp"
-#include "tree/hld.hpp"
+#include "tree/heavy_light_decomposition.hpp"
 #include "tree/linear_lca.hpp"
 
 int main(void) {
@@ -15,7 +15,7 @@ int main(void) {
     for (int i = 0; i < n - 1; ++i) ei.emplace(p[i], i + 1);
     auto g = ei.to_undirected(n);
 
-    heavy_light_decomposition hld(g);
+    HeavyLightDecomposition hld(g);
     linear_lca tr(g);
     while (q--) {
         int u, v;

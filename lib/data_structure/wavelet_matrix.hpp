@@ -2,7 +2,7 @@
 #include <vector>
 #include "algorithm/coordinate_compression.hpp"
 #include "internal/internal_bit_vector.hpp"
-#include "internal/wavelet_matrix_base.hpp"
+#include "internal/internal_wavelet_matrix_core.hpp"
 
 /// @brief ウェーブレット行列
 /// @complexity 構築は $O(nL)$、各問い合わせは $O(L)$

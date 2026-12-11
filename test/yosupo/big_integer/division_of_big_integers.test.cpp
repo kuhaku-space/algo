@@ -1,6 +1,6 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/division_of_big_integers
 #include <iostream>
-#include "number_theory/bigint.hpp"
+#include "number_theory/big_int.hpp"
 
 int main(void) {
     int t;

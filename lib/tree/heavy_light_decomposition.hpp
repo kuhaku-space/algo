@@ -6,15 +6,15 @@
 /// @brief HL分解
 /// @see https://beet-aizu.github.io/library/tree/heavylightdecomposition.cpp
 /// @complexity 構築は $O(n)$、経路問合せは $O(\log n)$、部分木区間は $O(1)$
-struct heavy_light_decomposition {
+struct HeavyLightDecomposition {
     /// @brief 空のHL分解を構築する
     /// @complexity $O(1)$
-    heavy_light_decomposition() = default;
+    HeavyLightDecomposition() = default;
 
     /// @brief 木gを根rとしてHL分解する
     /// @complexity $O(n)$
     template <graph_type G>
-    heavy_light_decomposition(const G &g, int r = 0) : heavy_light_decomposition(g.size()) {
+    HeavyLightDecomposition(const G &g, int r = 0) : HeavyLightDecomposition(g.size()) {
         std::vector<int> heavy_path(_size, -1);
         std::vector<int> stk;
         stk.reserve(_size);
@@ -60,7 +60,7 @@ struct heavy_light_decomposition {
 
     /// @brief internal CSR木を根rとしてHL分解する
     /// @complexity $O(n)$
-    heavy_light_decomposition(const internal::Csr<int> &g, int r = 0) : heavy_light_decomposition(g.size()) {
+    HeavyLightDecomposition(const internal::Csr<int> &g, int r = 0) : HeavyLightDecomposition(g.size()) {
         std::vector<int> heavy_path(_size, -1);
         std::vector<int> stk;
         stk.reserve(_size);
@@ -210,5 +210,5 @@ struct heavy_light_decomposition {
     int _size;
     std::vector<int> vid, nxt, par, dep, inv, sub;
 
-    heavy_light_decomposition(int n) : _size(n), vid(n, -1), nxt(n), par(n, -1), dep(n), inv(n), sub(n, 1) {}
+    HeavyLightDecomposition(int n) : _size(n), vid(n, -1), nxt(n), par(n, -1), dep(n), inv(n), sub(n, 1) {}
 };
