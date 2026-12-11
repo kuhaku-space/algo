@@ -45,6 +45,9 @@ jobs:
       - name: Check reference docs
         run: python3 tools/reference_docs.py check
 
+      - name: Check test file names
+        run: python3 tools/check_test_names.py
+
       - name: Set up competitive-verifier
         uses: competitive-verifier/actions/setup@v2.2.0
         with:
