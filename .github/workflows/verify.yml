@@ -6,11 +6,8 @@ on:
     branches:
       - main
   pull_request:
-  schedule:
-    # Twice weekly re-verification; also keeps the caches warm. A 7-day interval
-    # has no slack against the 7-day cache eviction window, and scheduled runs
-    # are delayed by up to a few hours. Off the top of the hour to reduce delay.
-    - cron: "35 18 * * 0,3"
+  # No schedule: nothing needs keeping warm, since the result outlives the
+  # Actions cache on GitHub Pages (see docs/current/verify-workflow.md).
   workflow_dispatch:
     inputs:
       ignore_prev_result:
@@ -25,7 +22,7 @@ permissions:
   actions: read
 
 # Per-ref group so runs on different branches never cancel each other.
-# PRs cancel the superseded run on a new push; main (push/schedule) queues instead.
+# PRs cancel the superseded run on a new push; main queues instead.
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,6 +31,9 @@ env:
   # Pinned: tools/patches/competitive-verifier-aoj.patch is made against this
   # version. Update both together (see docs/current/verify-workflow.md).
   COMPETITIVE_VERIFIER_PACKAGE: competitive-verifier==4.3.1
+  # merged-result.json as published by the last main deploy; the fallback
+  # when the Actions cache has none.
+  PUBLISHED_RESULT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/verify-result.json
 
 jobs:
   setup:
@@ -112,27 +112,28 @@ jobs:
         with:
           fetch-depth: 2147483647
 
-      # Prefer this branch's own latest result, then main, then any branch.
-      - name: Restore cached results
+      # Prefer this branch's own latest result, then main, then any branch,
+      # then the copy published on Pages.
+      - name: Restore previous result
         if: ${{ ! inputs.ignore_prev_result }}
-        uses: actions/cache/restore@v6
-        id: restore-cached-results
+        id: restore-result
+        uses: ./.github/actions/restore-verify-result
         with:
-          path: ${{github.workspace}}/merged-result.json
           key: ${{ runner.os }}-verify-result-${{ github.ref_name }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-verify-result-${{ github.ref_name }}-
             ${{ runner.os }}-verify-result-main-
             ${{ runner.os }}-verify-result-
+          url: ${{ env.PUBLISHED_RESULT_URL }}
 
-      # Downloaded test cases. Per-shard key + run_id; entries accumulate on
-      # purpose and are retired by GitHub's per-repo LRU eviction.
+      # Downloaded test cases. Per-shard key + content hash (see "Hash problem
+      # cache"); the newest entry of this shard is restored.
       - name: Restore problem cache
         uses: actions/cache/restore@v6
         id: restore-problem-cache
         with:
           path: ${{github.workspace}}/.competitive-verifier/cache
-          key: ${{ runner.os }}-verify-problems-${{ matrix.index }}-${{ github.run_id }}
+          key: ${{ runner.os }}-verify-problems-${{ matrix.index }}-latest
           restore-keys: |
             ${{ runner.os }}-verify-problems-${{ matrix.index }}-
 
@@ -159,17 +160,33 @@ jobs:
           split-size: ${{ env.SPLIT_SIZE }}
           split-index: ${{ matrix.index }}
           timeout: 1800
-          prev-result: ${{ steps.restore-cached-results.outputs.cache-hit && 'merged-result.json' || ''}}
+          prev-result: ${{ steps.restore-result.outputs.source != '' && 'merged-result.json' || '' }}
         env:
           YUKICODER_TOKEN: ${{secrets.YUKICODER_TOKEN}}
 
+      # Key by content so an unchanged cache is not uploaded again: file names
+      # and sizes, without the a.out binaries rebuilt on every verification.
+      - name: Hash problem cache
+        if: always()
+        id: problem-cache-hash
+        env:
+          KEY_PREFIX: ${{ runner.os }}-verify-problems-${{ matrix.index }}-
+        run: |
+          dir=.competitive-verifier/cache
+          if [ -d "$dir" ]; then
+            hash="$(find "$dir" -type f ! -name a.out -printf '%P\t%s\n' | LC_ALL=C sort | sha256sum | cut -c1-16)"
+            echo "key=$KEY_PREFIX$hash" >> "$GITHUB_OUTPUT"
+          fi
+
       # Save even if Verify failed, so a partial download cache carries forward.
       - name: Save problem cache
-        if: always()
+        if: >-
+          always() && steps.problem-cache-hash.outputs.key != '' &&
+          steps.problem-cache-hash.outputs.key != steps.restore-problem-cache.outputs.cache-matched-key
         uses: actions/cache/save@v6
         with:
           path: ${{github.workspace}}/.competitive-verifier/cache
-          key: ${{ runner.os }}-verify-problems-${{ matrix.index }}-${{ github.run_id }}
+          key: ${{ steps.problem-cache-hash.outputs.key }}
 
       - name: Upload result artifact
         uses: actions/upload-artifact@v7
@@ -200,15 +217,15 @@ jobs:
       # 実行時間サマリーの比較対象。Merge results が書く merged-result.json と
       # 衝突しないよう、復元したあと baseline-result.json へ退避する。
       - name: Restore baseline result (main)
-        uses: actions/cache/restore@v6
         id: restore-baseline
+        uses: ./.github/actions/restore-verify-result
         with:
-          path: ${{github.workspace}}/merged-result.json
           key: ${{ runner.os }}-verify-result-main-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-verify-result-main-
+          url: ${{ env.PUBLISHED_RESULT_URL }}
       - name: Set aside baseline result
-        if: steps.restore-baseline.outputs.cache-matched-key != ''
+        if: steps.restore-baseline.outputs.source != ''
         run: mv merged-result.json baseline-result.json
 
       - name: Download verify_files.json and all artifacts
@@ -263,6 +280,10 @@ jobs:
           verify-files: ${{ steps.all-artifacts.outputs.json-path }}
           verify-result: ${{github.workspace}}/merged-result.json
           destination: _jekyll
+      # The next run's fallback once the Actions cache is evicted; only main
+      # deploys, so Pages always holds main's latest result.
+      - name: Publish verify result
+        run: cp merged-result.json _jekyll/verify-result.json
       # Informational only; the pass/fail gate is the final "Check" step.
       - name: Report merged result summary
         run: |
