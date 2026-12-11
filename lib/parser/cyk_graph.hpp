@@ -21,7 +21,7 @@
 /// @note `num_sym` 個の $n \times \lceil n/64 \rceil$ ワードのビット行列を確保する。
 /// @code
 /// #include <iostream>
-/// #include "parser/cfg_graph.hpp"
+/// #include "parser/cyk_graph.hpp"
 ///
 /// // 対応の取れた括弧列 S -> ( ) | ( S ) | S S を CNF 化して適用する。
 /// // 記号 id: S(開始), T(補助 = S の後に ')'), 終端 L='(', R=')'

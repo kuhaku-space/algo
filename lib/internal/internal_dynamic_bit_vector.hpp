@@ -14,7 +14,7 @@ namespace internal {
 /// @details 各ノードが最大 `CAP` ビットを持つ treap。挿入・削除は根から 1 回たどるだけで
 ///          その場で行い、ノードが満杯のときだけ半分に分けて新しいノードを木に挿入する。
 ///          ノードが疎になったら全体を作り直すので、ノード数は常に $O(n / \mathrm{CAP} + 1)$。
-struct dynamic_bit_vector {
+struct DynamicBitVector {
   private:
     static constexpr unsigned int W = 16;          // 1 ノードの語数
     static constexpr unsigned int CAP = 64 * W;    // 1 ノードのビット数の上限
@@ -33,17 +33,17 @@ struct dynamic_bit_vector {
     static unsigned int ones(node_ptr t) { return t ? t->sum : 0; }
 
   public:
-    dynamic_bit_vector() = default;
-    dynamic_bit_vector(const dynamic_bit_vector &rhs) : root(clone(rhs.root)), nodes(rhs.nodes), gen(rhs.gen) {}
-    dynamic_bit_vector(dynamic_bit_vector &&rhs) noexcept
+    DynamicBitVector() = default;
+    DynamicBitVector(const DynamicBitVector &rhs) : root(clone(rhs.root)), nodes(rhs.nodes), gen(rhs.gen) {}
+    DynamicBitVector(DynamicBitVector &&rhs) noexcept
         : root(std::exchange(rhs.root, nullptr)), nodes(std::exchange(rhs.nodes, 0)), gen(rhs.gen) {}
-    dynamic_bit_vector &operator=(dynamic_bit_vector rhs) noexcept {
+    DynamicBitVector &operator=(DynamicBitVector rhs) noexcept {
         std::swap(root, rhs.root);
         std::swap(nodes, rhs.nodes);
         std::swap(gen, rhs.gen);
         return *this;
     }
-    ~dynamic_bit_vector() { destroy(root); }
+    ~DynamicBitVector() { destroy(root); }
 
     /// 先頭 n ビットが words で与えられる列で作り直す
     void build(const std::vector<std::uint64_t> &words, unsigned int n) {

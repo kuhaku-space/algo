@@ -3,7 +3,7 @@
 #include <utility>
 #include <vector>
 #include "internal/internal_csr.hpp"
-#include "tree/hld.hpp"
+#include "tree/heavy_light_decomposition.hpp"
 
 /// @brief 各頂点の出次数が1のfunctional graph
 /// @complexity 構築は $O(V)$、単一頂点の遷移・距離問合せは $O(\log V)$
@@ -35,7 +35,7 @@ struct functional_graph {
             else edges.emplace_back(to[i], i);
         }
         g = internal::Csr<int>(_size + 1, edges);
-        hld = heavy_light_decomposition(g, _size);
+        hld = HeavyLightDecomposition(g, _size);
     }
 
     /// @brief 頂点数を返す
@@ -144,7 +144,7 @@ struct functional_graph {
     const std::vector<int> &to;
     std::vector<int> _root;
     internal::Csr<int> g;
-    heavy_light_decomposition hld;
+    HeavyLightDecomposition hld;
 
     functional_graph(int n, const std::vector<int> &_to) : _size(n), to(_to), _root(n, -1), g(), hld() {}
 

@@ -6,7 +6,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
-#include "convolution/ntt.hpp"
+#include "convolution/convolution.hpp"
 
 /// @brief 多倍長整数
 /// @details 内部は基数 $\mathrm{BASE} = 10^6$ のリトルエンディアン配列で保持する。

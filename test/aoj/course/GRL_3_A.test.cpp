@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/edge_input.hpp"
-#include "graph/lowlink.hpp"
+#include "graph/low_link.hpp"
 
 int main(void) {
     int n, m;
@@ -11,7 +11,7 @@ int main(void) {
     edge_input<void> ei(m, 0);
     auto g = ei.to_undirected(n);
 
-    low_link llink(g);
+    LowLink llink(g);
     auto ans = llink.get_articulation_points();
     std::sort(ans.begin(), ans.end());
     for (auto e : ans) std::cout << e << '\n';

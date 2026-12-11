@@ -5,14 +5,14 @@
 #include "graph/edge_input.hpp"
 #include "segtree/segment_tree.hpp"
 #include "tree/auxiliary_tree.hpp"
-#include "tree/hld.hpp"
+#include "tree/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n;
     std::cin >> n;
     edge_input<std::int64_t> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
-    heavy_light_decomposition hld(g);
+    HeavyLightDecomposition hld(g);
     SegmentTree<Add<std::int64_t>> st(n);
     auto f = [&](auto self, int x, int p) -> void {
         for (auto e : g[x]) {

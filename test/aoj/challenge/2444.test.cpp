@@ -2,7 +2,7 @@
 #include <iostream>
 #include <string>
 #include <unordered_set>
-#include "string/hashint.hpp"
+#include "string/hash_int.hpp"
 #include "string/rolling_hash.hpp"
 
 int main(void) {

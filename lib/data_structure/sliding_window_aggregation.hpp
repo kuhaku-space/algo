@@ -4,14 +4,14 @@
 
 /// @brief Sliding Window Aggregation
 template <monoid M>
-struct sliding_window_aggregation {
+struct SlidingWindowAggregation {
   private:
     using T = typename M::value_type;
 
   public:
     /// @brief 空のSWAGを構築する
     /// @complexity $O(1)$
-    sliding_window_aggregation() : back_total(M::id()), front(), back() { front.emplace(M::id()); }
+    SlidingWindowAggregation() : back_total(M::id()), front(), back() { front.emplace(M::id()); }
 
     /// @brief 空か返す
     /// @complexity $O(1)$

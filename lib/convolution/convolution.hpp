@@ -24,7 +24,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "convolution/ntt.hpp"
+/// #include "convolution/convolution.hpp"
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {

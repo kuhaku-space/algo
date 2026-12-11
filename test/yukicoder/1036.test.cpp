@@ -3,7 +3,7 @@
 #include <iostream>
 #include <numeric>
 #include <vector>
-#include "data_structure/swag.hpp"
+#include "data_structure/sliding_window_aggregation.hpp"
 
 int main(void) {
     int n;
@@ -11,7 +11,7 @@ int main(void) {
     std::vector<std::int64_t> a(n);
     for (std::int64_t &e : a) std::cin >> e;
 
-    sliding_window_aggregation<Gcd<std::int64_t>> swag;
+    SlidingWindowAggregation<Gcd<std::int64_t>> swag;
     std::int64_t ans = 0;
     for (int i = 0; i < n; ++i) {
         swag.emplace(a[i]);

@@ -7,8 +7,8 @@
 #include <optional>
 #include <vector>
 #include "combinatorics/combinatorics.hpp"
-#include "convolution/ntt.hpp"
-#include "convolution/ntt_avx2.hpp"
+#include "convolution/convolution.hpp"
+#include "convolution/convolution_avx2.hpp"
 #include "internal/internal_fps_avx2.hpp"
 #include "number_theory/root_mod.hpp"
 

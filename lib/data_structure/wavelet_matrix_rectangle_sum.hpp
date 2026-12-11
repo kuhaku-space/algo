@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 #include "internal/internal_bit_vector.hpp"
-#include "internal/wavelet_matrix_base.hpp"
+#include "internal/internal_wavelet_matrix_core.hpp"
 
 /// @brief キー区間に含まれる重みの総和も扱うウェーブレット行列
 /// @complexity 構築は $O(nL)$、`total_sum` は $O(1)$、他の問い合わせは $O(L)$

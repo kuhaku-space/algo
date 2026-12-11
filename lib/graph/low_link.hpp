@@ -7,10 +7,10 @@
 /// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
 /// @complexity 構築は $O(V+E)$、取得は $O(1)$
 template <graph_type G>
-struct low_link {
+struct LowLink {
     /// @brief 無向グラフgの関節点と橋を列挙する
     /// @complexity $O(V+E)$
-    low_link(const G &_g) : low_link(_g, _g.size()) {}
+    LowLink(const G &_g) : LowLink(_g, _g.size()) {}
 
     /// @brief 関節点（頂点番号）の一覧を取得する
     /// @complexity $O(1)$
@@ -26,7 +26,7 @@ struct low_link {
     std::vector<int> articulation_points;  // 関節点（頂点番号）
     std::vector<int> bridges;              // 橋（辺 ID）
 
-    low_link(const G &_g, int n) : g(_g), ord(n), low(n), used(n) { build(); }
+    LowLink(const G &_g, int n) : g(_g), ord(n), low(n), used(n) { build(); }
 
     void build() {
         int number = 0;

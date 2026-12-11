@@ -3,7 +3,7 @@
 #include <iomanip>
 #include <iostream>
 #include <vector>
-#include "geometry/geometry3d.hpp"
+#include "geometry/geometry_3d.hpp"
 
 int main(void) {
     int n;

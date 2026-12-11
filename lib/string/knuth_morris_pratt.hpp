@@ -6,10 +6,10 @@
 /// @see https://snuke.hatenablog.com/entry/2014/12/01/235807
 /// @complexity pattern構築は $O(m)$、長さnの検索は $O(n+m)$
 template <class Container>
-struct knuth_morris_pratt {
+struct KnuthMorrisPratt {
     /// @brief pattern tのfailure tableを構築する
     /// @complexity $O(m)$
-    knuth_morris_pratt(const Container &_t) : t(_t), data(_t.size() + 1) {
+    KnuthMorrisPratt(const Container &_t) : t(_t), data(_t.size() + 1) {
         data[0] = -1;
         int j = -1;
         for (int i = 0; i < (int)t.size(); ++i) {

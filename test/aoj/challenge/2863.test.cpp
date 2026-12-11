@@ -7,7 +7,7 @@
 #include <vector>
 #include "number_theory/modint.hpp"
 #include "string/aho_corasick.hpp"
-#include "string/hashint.hpp"
+#include "string/hash_int.hpp"
 #include "string/rolling_hash.hpp"
 #include "tree/tree_function.hpp"
 

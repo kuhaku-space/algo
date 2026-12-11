@@ -4,7 +4,7 @@
 #include <queue>
 #include <utility>
 #include <vector>
-#include "convolution/ntt.hpp"
+#include "convolution/convolution.hpp"
 
 using Mint = modint998;
 

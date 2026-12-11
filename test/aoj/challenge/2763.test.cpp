@@ -1,11 +1,11 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/2763
 #include <iostream>
 #include <string>
-#include "string/kmp.hpp"
+#include "string/knuth_morris_pratt.hpp"
 
 std::string solve(const std::string &s) {
     int n = s.size();
-    int x = n - knuth_morris_pratt(s)[n];
+    int x = n - KnuthMorrisPratt(s)[n];
     int y = n + 1;
     while (!(y % x == 0 && y / x % 3 == 0)) ++y;
     int b = y - n;
