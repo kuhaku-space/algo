@@ -20,6 +20,26 @@ title: テストと verify
 （competitive-verifier の UNIT_TEST は使わない）。各ジャッジでの探し方とテストデータの取得方法は
 [verify-problems.md](verify-problems.md)。
 
+## test ファイルの置き場所と名前
+
+**ファイル名は問題 ID にする**。問題 ID は先頭に書く URL の末尾そのもので、大文字・桁の
+0 埋めも URL に合わせる（検証するライブラリ名や略称は使わない）。
+
+| ジャッジ | ディレクトリ | 例 |
+| --- | --- | --- |
+| Library Checker | `test/yosupo/<カテゴリ>/`（Library Checker の分類） | `graph/scc.test.cpp` |
+| AOJ のコース問題 | `test/aoj/course/` | `CGL_1_C.test.cpp` |
+| AOJ のそれ以外 | `test/aoj/challenge/` | `0558.test.cpp` |
+| yukicoder | `test/yukicoder/` | `263.test.cpp` |
+
+同じ問題で複数のライブラリを verify するときは、2 本目以降を
+`<問題 ID>.<区別するライブラリ名>.test.cpp` にする（例: `shortest_path.traced.test.cpp`）。
+区切りを `.` にするのは、`_` を含む問題 ID と見分けるため。
+
+Library Checker のカテゴリは、library-checker-problems の `categories.toml` にある分類名を
+snake_case にしたもの（`Linear Algebra` なら `linear_algebra`）。`categories.toml` に
+載っていない問題は、問題が置かれているリポジトリのディレクトリに合わせる。
+
 ## ヘッダを変更したとき
 
 まずローカルで構文チェックする。CI ログを取りに行くより速く、失敗の大半はここで再現できる。

@@ -35,7 +35,7 @@ title: ドキュメント索引
 | --- | --- |
 | [overview.md](current/overview.md) | ディレクトリ構成、include ルール、データ構造の置き場所 |
 | [coding-style.md](current/coding-style.md) | 命名（型は PascalCase）、C++20/23 の使い方、グラフ・ヒープ・`void` の規約、フォーマット |
-| [testing.md](current/testing.md) | ランダムテストでの突き合わせ、verify 用問題の選び方、ヘッダ変更時の逆依存チェック |
+| [testing.md](current/testing.md) | ランダムテストでの突き合わせ、verify 用問題の選び方、test の置き場所と名前、ヘッダ変更時の逆依存チェック |
 | [verify-problems.md](current/verify-problems.md) | 各ジャッジでの問題の探し方、AOJ の API（judgeapi からの移行）とテストデータの取得 |
 | [documentation.md](current/documentation.md) | リファレンスをヘッダの `///` だけから生成する運用 |
 | [reference-style.md](current/reference-style.md) | リファレンス執筆ガイド（タグ・書き方・ページ構成） |
