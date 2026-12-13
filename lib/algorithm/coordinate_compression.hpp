@@ -2,7 +2,22 @@
 #include <algorithm>
 #include <cassert>
 #include <iterator>
+#include <utility>
 #include <vector>
+
+namespace internal {
+
+// (値, 添字) の対を値の昇順に並べて返す
+template <class T>
+std::vector<std::pair<T, int>> sort_with_index(const std::vector<T> &v) {
+    std::vector<std::pair<T, int>> res;
+    res.reserve(v.size());
+    for (int i = 0, n = v.size(); i < n; ++i) res.emplace_back(v[i], i);
+    std::sort(res.begin(), res.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    return res;
+}
+
+}  // namespace internal
 
 /// @brief 座標圧縮
 /// @tparam T 座標の型
@@ -53,8 +68,9 @@ struct CoordinateCompression {
     ///          `lower_bound` / `upper_bound` を使う。
     /// @complexity $O(\log n)$
     int get(T x) const {
-        assert(contains(x));
-        return lower_bound(x);
+        int i = lower_bound(x);
+        assert(i < size() && data[i] == x);
+        return i;
     }
 
     /// @brief 値以上となる最初の圧縮番号を返す
@@ -69,11 +85,22 @@ struct CoordinateCompression {
 
     /// @brief 列の各値を圧縮番号へ変換する
     /// @details 各要素は登録済みでなければならない。
-    /// @complexity 入力長を $k$ として $O(k\log n)$
+    /// @complexity 入力長を $k$ として $O(k\log k + k\log n)$
     std::vector<int> compress(const std::vector<T> &v) const {
-        int n = v.size();
-        std::vector<int> res(n);
-        for (int i = 0; i < n; ++i) res[i] = get(v[i]);
+        int k = v.size(), n = size();
+        std::vector<int> res(k);
+        // 入力が登録値よりずっと少なければ個別に二分探索する
+        if (n > 32LL * k) {
+            for (int i = 0; i < k; ++i) res[i] = get(v[i]);
+            return res;
+        }
+        // 入力を値の順に並べ、登録値と前から突き合わせる（ランダムな二分探索より速い）
+        int j = 0;
+        for (const auto &[x, i] : internal::sort_with_index(v)) {
+            while (j < n && data[j] < x) ++j;
+            assert(j < n && data[j] == x);
+            res[i] = j;
+        }
         return res;
     }
 
@@ -91,5 +118,13 @@ struct CoordinateCompression {
 /// @complexity 要素数を $n$ として $O(n\log n)$
 template <class T>
 std::vector<int> compress(const std::vector<T> &v) {
-    return CoordinateCompression(v).compress(v);
+    // 一度ソートして隣と比べながら順位を振る（要素ごとの二分探索をしない）
+    auto order = internal::sort_with_index(v);
+    std::vector<int> res(v.size());
+    int rank = 0;
+    for (int i = 0, n = order.size(); i < n; ++i) {
+        if (i > 0 && order[i - 1].first < order[i].first) ++rank;
+        res[order[i].second] = rank;
+    }
+    return res;
 }
