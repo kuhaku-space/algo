@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Summarize verification timings and their change against a baseline result.
 
-The report is informational only; nothing here gates the workflow.  How to read
-the numbers, and why ``skipped`` verifications are excluded, is documented in
-docs/current/verify-workflow.md.
+The report is informational only; nothing here gates the workflow.  Runner
+timings vary by ~2x, so only regressions large both relatively and absolutely
+are reported.  Tests whose previous result is reused keep its timings, so the
+diff against the baseline lists the tests re-run this time.  ``skipped``
+verifications carry no measurement and are excluded.  ``elapsed`` sums test
+case run times (no compile or download); ``slowest`` is the slowest case.
 """
 
 from __future__ import annotations

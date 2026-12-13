@@ -1,7 +1,9 @@
 """生成したリファレンスの品質ゲート。
 
-検査対象は生成物の書式ではなくヘッダ側の記述。守る 3 点は
-docs/current/reference-pipeline.md を参照。
+検査対象は生成物の書式ではなくヘッダ側の記述。守るのは、説明のない公開 API を
+増やさない・計算量の記述を減らさない（しきい値は `tools/reference/config.toml`）・
+`@code` の例が壊れていない（コンパイルして実行する）こと。加えて、`$…$` の外に
+置かれた数式と、Jekyll の Liquid が解釈する波括弧の並びを拾う。
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from pathlib import Path
 from .model import Entity, Header
 from .parse import ROOT
 
-CONFIG_PATH = ROOT / "docs" / "reference.toml"
+CONFIG_PATH = Path(__file__).with_name("config.toml")
 NEEDS_COMPLEXITY = frozenset({"function", "operator", "constructor"})
 
 # 数式は $...$ で書く（MathJax は $ の外を組版しない）。
@@ -142,19 +144,15 @@ def broken_links(destination: Path) -> list[str]:
     return errors
 
 
-def liquid_syntax(destination: Path, docs_root: Path = ROOT / "docs") -> list[str]:
-    """サイトに載るページの本文から、Jekyll の Liquid が解釈する `{{` / `{%` を拾う。
+def liquid_syntax(destination: Path) -> list[str]:
+    """生成ページの本文から、Jekyll の Liquid が解釈する `{{` / `{%` を拾う。
 
-    生成ページ（`destination`）と、`docs_root` 以下の手書きページ（生成ページを除く）を見る。
     Liquid はコードブロックやコードスパンの中も解釈するので、例の入れ子の初期化子も
-    サイトのビルドを止める。front matter は Liquid を通らないので見ない。
+    サイトのビルドを止める。シグネチャ由来のものも拾うためヘッダではなく生成物を見て、
+    元のヘッダ名で報告する。front matter は Liquid を通らないので見ない。
     """
-    generated = sorted(destination.glob("**/*.md"))
-    handwritten = sorted(
-        path for path in docs_root.glob("**/*.md") if not path.is_relative_to(destination)
-    )
     errors: list[str] = []
-    for path in [*generated, *handwritten]:
+    for path in sorted(destination.glob("**/*.md")):
         lines = path.read_text(encoding="utf-8").splitlines()
         body, source = 0, None
         if lines and lines[0] == "---" and "---" in lines[1:]:
@@ -166,12 +164,7 @@ def liquid_syntax(destination: Path, docs_root: Path = ROOT / "docs") -> list[st
             found = _LIQUID.search(line)
             if not found:
                 continue
-            if source is None:
-                # 手書きページはそのファイル自体を直すので行番号を付ける
-                base = docs_root.parent if path in handwritten else destination
-                location = f"{path.relative_to(base).as_posix()}:{number}"
-            else:
-                location = source
+            location = source or f"{path.relative_to(destination).as_posix()}:{number}"
             errors.append(
                 f"{location}: {found.group(0)!r} は Jekyll の Liquid が解釈するので"
                 f"サイトのビルドが失敗するか表示が崩れます（{line.strip()}）"

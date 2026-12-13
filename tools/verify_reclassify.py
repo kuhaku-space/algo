@@ -5,8 +5,18 @@ Reads the logs of this run's verify jobs, rewrites download failures caused by
 AOJ timeouts or refused connections from ``failure`` to ``skipped`` in the
 merged result, and copies
 the merged entries back into every shard's result.json so that the final
-Check step sees the same statuses.  Why only AOJ, and why the log is fetched
-the way it is, is documented in docs/current/verify-workflow.md.
+Check step sees the same statuses.  This is the safety net for when the
+patched retries in the verify job run out.
+
+Only AOJ (judgedat.u-aizu.ac.jp), and only patterns actually observed (read,
+connect and TLS handshake timeouts; connection refused): generalizing further
+risks hiding real failures.  If the same test keeps being skipped, suspect a
+permanent change of AOJ's URL.  ``Failed to download`` follows the error a few
+lines later, so only the 30 lines after it are scanned.
+
+Logs are ANSI-colored; newer ``gh`` refuses to print escapes without
+``--allow-escape-sequences``, which older ``gh`` lacks, so try with it and then
+without.  A log that cannot be fetched is reported as a ``::warning::``.
 """
 
 from __future__ import annotations

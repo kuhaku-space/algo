@@ -1,5 +1,8 @@
-# Google ベース。既定から外した設定（ForEachMacros / MainIncludeChar / IncludeCategories /
-# CommentPragmas）の理由は docs/current/toolchain.md を参照。
+# Google ベース。既定から外した主な設定:
+# - ForEachMacros: atcoder.hpp の rep 系マクロを範囲 for と同様に整形する。
+# - MainIncludeChar: 主ヘッダを <...> に限り、basename が一致しただけのライブラリヘッダを先頭固定しない。
+# - IncludeCategories: <bits/stdc++.h> を引く template/template.hpp を負の優先度で先頭に固定する。
+# - CommentPragmas: competitive-verifier の特殊コメントを折り返さない。
 BasedOnStyle: Google
 UseTab: Never
 IndentWidth: 4

@@ -1,18 +1,44 @@
-# ツールの選定理由（pipx バックエンド・setuptools のピン・shim・タスクの dir 指定など）は
-# docs/current/toolchain.md にまとめてある。
-
-# バージョンは固定する。範囲の決め方と上げ方はドキュメント参照。
+# バージョンは挙動が変わりうる桁まで固定し、それより下は前方一致にする（latest は使わない。
+# clang-format は版で整形が、ruff・ty は版で診断が変わる）。mise.lock はコミットしないので固定はここで行う。
+# 上げるとき: `mise outdated --bump` で確かめて書き換え、`mise install`。clang-format を上げたら
+# lib・test を整形し直して同じコミットに入れ、ruff・ty を上げたら `mise run lint` を通す。
 [tools]
-clang-format = "23"                  # .githooks/pre-commit が使う
+clang-format = "23"                  # パッチ版はバグ修正のみ。.githooks/pre-commit が使う
 jq = "1.8"
-ruff = "0.17"                        # 設定は ruff.toml
-ty = "1.2"                           # 設定は ty.toml
-uv = "0.13"                          # pipx バックエンドの実体
-# 以下は pipx（実体は uv）で入れる Python CLI。
+ruff = "0.17"                        # 破壊的変更はマイナー版で入る。設定は ruff.toml
+ty = "1.2"                           # 新しい診断はマイナー版で入る。設定は ty.toml
+uv = "0.13"                          # pipx バックエンドの実体。隔離 venv 用の Python も用意する
+# 以下は CLI アプリなので pip ではなく pipx（実体は uv）でアプリごとの venv に入れる。
+# oj 系は更新がほぼ無いので完全一致、daily は GitHub Release のタグで固定する。
 "pipx:git+https://github.com/kuhaku-space/daily-problems-cli.git" = "0.2.1"  # daily
-# oj / oj-bundle / oj-verify。setuptools<81 のピンは必須（理由はドキュメント参照）。
+# oj / oj-bundle / oj-verify は distutils・pkg_resources を import する。Python 3.12+ の stdlib には無く、
+# setuptools>=81 は pkg_resources を同梱しないので setuptools<81 を入れる。
+# uvx_args と pipx_args の両方を書くのは、mise が uv の有無で経路を変えるため。
 "pipx:online-judge-tools" = { version = "11.5.1", uvx_args = "--with setuptools<81", pipx_args = "--preinstall setuptools<81" }
 "pipx:online-judge-verify-helper" = { version = "5.6.0", uvx_args = "--with setuptools<81", pipx_args = "--preinstall setuptools<81" }
+
+[tasks.syntax-check]
+description = "変更したヘッダ・test と、それを使う test を構文チェックする（引数でパスを指定できる）"
+run = "python3 tools/syntax_check.py"
+
+[tasks.profile]
+description = "ソースを -O2 でビルドして perf で測り、自己時間の上位を表示する"
+usage = '''
+arg "<src>" help="計測するソース（lib を -I で参照できる）" required=#true
+arg "[input]" help="標準入力に渡すファイル（省略時は空）" default="/dev/null"
+'''
+run = """
+#!/bin/bash
+set -e
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+g++ -std=gnu++23 -O2 -march=native -g -fno-omit-frame-pointer -I lib "$usage_src" -o "$tmp/bench"
+# WSL2 にはハードウェアカウンタが無いので、既定の cycles ではなく cpu-clock を使う。
+perf record -q -o "$tmp/perf.data" -e cpu-clock -g "$tmp/bench" < "$usage_input" > /dev/null 2> "$tmp/log" \\
+  || { cat "$tmp/log" >&2; exit 1; }
+perf report -i "$tmp/perf.data" --no-children --stdio -g none --percent-limit 1 2> /dev/null \\
+  | grep -v -e '^#' -e '^$'
+"""
 
 [tasks.lint]
 description = "tools/ の Python を ruff と ty で検査する"
@@ -48,7 +74,8 @@ run = [
   "which xclip > /dev/null || (sudo apt update -qq && sudo apt install -qq xclip)",
   "which g++-15 > /dev/null || (sudo apt update -qq && sudo apt install -qq g++-15)",
   # プロファイラ。linux-tools-common の perf はカーネル版ごとの実体を探すラッパーで WSL では動かないので、
-  # 実体を確かめてから linux-perf を入れる。-g（コールグラフ）に要る perf_event_paranoid=1 も永続化する。
+  # which ではなく perf --version で実体を確かめ、無ければ linux-perf を入れる。
+  # 既定の paranoid=2 では -g（コールグラフ）が失敗するので 1 を sysctl.d に永続化する。
   "perf --version > /dev/null 2>&1 || (sudo apt update -qq && sudo apt install -qq linux-perf)",
   '[ "$(cat /proc/sys/kernel/perf_event_paranoid)" -le 1 ] || (echo kernel.perf_event_paranoid=1 | sudo tee /etc/sysctl.d/60-perf.conf > /dev/null && sudo sysctl -q -p /etc/sysctl.d/60-perf.conf)',
   "git config core.hooksPath .githooks",
@@ -107,8 +134,10 @@ done
 """
 
 # ここから下は workspace/ で問題を解くための oj 系タスク（ライブラリ開発とは別系統）。
-# 正名は動詞、短縮名（ojd/ojb/ojt/...）は alias で併設。build / pch / random-check の中身と
-# コンパイルフラグは tools/oj.py にある。命名・dir 指定の理由は docs/current/toolchain.md を参照。
+# 正名は動詞（pch は例外）で、shim を作る短縮名（ojd/ojb/ojt/...）は alias で併設する。
+# mise はタスクを dir で実行するので、各タスクの dir に config_root で workspace/ を指定する。
+# 壊れやすい処理（build / pch / random-check と共通のコンパイルフラグ）は tools/oj.py に置き、
+# ruff・ty・unittest の対象にする。コマンドを呼ぶだけの短いタスクはシェルのまま。
 
 [tasks.download]
 description = "workspace でテストケースをダウンロード（oj d、-a でシステムテスト）"

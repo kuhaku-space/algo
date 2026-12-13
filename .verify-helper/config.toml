@@ -1,7 +1,8 @@
 [languages.cpp]
-# 理由は docs/current/verify-workflow.md（oj-resolve の設定）を参照。
+# test/ は全ファイルが special comments 済みなので、lib/ への無駄な g++ -dM -E（oj-resolve の主要コスト）を避ける。
 read_macros = false
 
+# CXXFLAGS は AtCoder の言語アップデート（2025-10）のコンパイラオプションに合わせる。
 [[languages.cpp.environments]]
 CXX = "g++"
 CXXFLAGS = [

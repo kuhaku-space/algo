@@ -4,7 +4,8 @@
     python3 tools/reference_docs.py build   # ページを生成する
     python3 tools/reference_docs.py check   # 生成したうえで品質を検査する
 
-設計は docs/current/reference-pipeline.md を参照。
+設計は tools/reference/__init__.py を参照。例のコンパイルと実行は互いに独立なので
+コア数だけ並列に走らせる（例の出力をページに載せるため build でも走る）。
 """
 
 from __future__ import annotations

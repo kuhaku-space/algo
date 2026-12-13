@@ -7,9 +7,22 @@ and writes ``matrix=<json>`` to ``$GITHUB_OUTPUT``, a strategy matrix holding th
 busy shards plus shard 00, which always runs.  Each entry carries ``work``,
 whether that shard verifies anything (and so needs its problem cache).
 
-Why the answer matches what each shard's Verify step decides, why shard 00
-always runs, and why a failure here launches every shard, is documented in
-docs/current/verify-workflow.md.
+A shard that is not launched verifies nothing in this run, so the answer must
+match what each shard's Verify step decides.  It does: both read the same
+verify_files.json and previous result (artifacts), the same commit's git
+timestamps, and the test data hashes, which exist only for Library Checker
+(hash.json in its repository, cloned here) and LOCALCASE.  So the plan does
+not depend on the problem cache.  They can disagree only if Library Checker
+changes between this job and the shards; then a test whose upstream data
+changed may go unverified until the next run, never a change of ours.
+
+Shard 00 always runs: each shard's result.json carries a copy of the whole
+previous result (``newest: false``), so idle shards' results are contained in
+shard 00's, and shard 00 alone emits the constant verifications (``IGNORE``).
+
+If the per-shard counts do not add up to the files needing verification, or
+anything here fails, the split is assumed to have changed: warn and launch
+every shard.
 """
 
 from __future__ import annotations

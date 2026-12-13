@@ -1,5 +1,6 @@
 # tools/ の Python 用の型検査設定（実行は `mise run lint`）。
-# 理由は docs/current/toolchain.md を参照。
+# mypy ではなく ty なのは、mise で単体バイナリを入れるだけで動き、tools/ 全体を 0.1 秒未満で検査できるため。
+# python-version は ruff の target-version に合わせる。
 
 [environment]
 python-version = "3.12"

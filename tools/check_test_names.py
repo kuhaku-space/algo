@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Check that every verify test is named and placed after its problem.
 
-The rules themselves are documented in docs/current/testing.md.  Whether a
-Library Checker problem belongs to the category its directory names is not
-checked here: that needs categories.toml from the network.
+The rules are summarized in docs/testing.md.  Whether a Library Checker
+problem belongs to the category its directory names is not checked here: that
+needs categories.toml from the network.  Keep the category list below in step
+with categories.toml.
 """
 
 from __future__ import annotations
