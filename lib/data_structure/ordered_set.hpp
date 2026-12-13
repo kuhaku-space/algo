@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cassert>
 #include <optional>
+#include <utility>
 #include <vector>
 
 /// @brief 順序集合・多重集合（AVL 木）
@@ -31,19 +32,36 @@ struct OrderedSet {
             size = Node::get_size(left) + Node::get_size(right) + 1;
         }
 
-        // erase したノードは再利用しないため、確保のみ行うバンプアロケータで malloc 呼び出し回数を減らす
+        // malloc 呼び出しを減らすため、まとめて確保した領域から前から順に切り出す。
+        // 解放したノードは使い回す。生きているノードが無くなったら先頭から切り出し直すので、
+        // 集合を作っては捨てる使い方でもメモリは増えず、確保順に並ぶ連続領域を使い続けられる。
+        // それ以外で解放したノードはアドレスを配列に積んで再利用する（ノード自体を読まずに取り出せる）
         static constexpr std::size_t chunk_size = 1 << 16;
         static inline std::vector<Node *> chunks;
-        static inline std::size_t chunk_pos = 0;
+        static inline std::size_t chunk_id = 0, chunk_pos = 0, live = 0;
+        static inline std::vector<Node *> free_nodes;
 
         static void *operator new(std::size_t) {
-            if (chunks.empty() || chunk_pos == chunk_size) {
-                chunks.push_back(static_cast<Node *>(::operator new(chunk_size * sizeof(Node))));
-                chunk_pos = 0;
+            ++live;
+            if (!free_nodes.empty()) {
+                Node *res = free_nodes.back();
+                free_nodes.pop_back();
+                return res;
             }
-            return chunks.back() + (chunk_pos++);
+            if (chunk_pos == chunk_size) ++chunk_id, chunk_pos = 0;
+            if (chunk_id == chunks.size()) {
+                chunks.push_back(static_cast<Node *>(::operator new(chunk_size * sizeof(Node))));
+            }
+            return chunks[chunk_id] + (chunk_pos++);
         }
-        static void operator delete(void *) noexcept {}
+        static void operator delete(void *ptr) noexcept {
+            if (--live == 0) {
+                free_nodes.clear();
+                chunk_id = chunk_pos = 0;
+            } else {
+                free_nodes.push_back(static_cast<Node *>(ptr));
+            }
+        }
     };
 
   public:
@@ -76,6 +94,25 @@ struct OrderedSet {
         root = build(build, 0, v.size());
     }
 
+    /// @brief 要素を複製して構築する
+    /// @complexity $O(n)$
+    OrderedSet(const OrderedSet &rhs) : root(copy(rhs.root)) {}
+
+    /// @brief 要素を引き継いで構築する
+    /// @complexity $O(1)$
+    OrderedSet(OrderedSet &&rhs) noexcept : root(std::exchange(rhs.root, nullptr)) {}
+
+    /// @brief 代入する
+    /// @complexity コピーは $O(n)$、ムーブは $O(1)$
+    OrderedSet &operator=(OrderedSet rhs) noexcept {
+        std::swap(root, rhs.root);
+        return *this;
+    }
+
+    /// @brief 全ノードを解放する
+    /// @complexity $O(n)$
+    ~OrderedSet() { destroy(root); }
+
     /// @brief 空か返す
     /// @complexity $O(1)$
     constexpr bool empty() const { return root == nullptr; }
@@ -87,10 +124,42 @@ struct OrderedSet {
     /// @brief valを挿入する
     /// @complexity $O(\log n)$
     void insert(T val) {
-        if constexpr (!Multi) {
-            if (contains(val)) return;
+        // 根から挿入位置までの各ノードを指すリンクを積む。AVL 木の高さは要素数 2^31 未満で 45 以下
+        node_ptr *links[max_height];
+        int depth = 0;
+        node_ptr *link = &root;
+        while (*link) {
+            node_ptr node = *link;
+            links[depth++] = link;
+            if (val < node->val) {
+                link = &node->left;
+            } else {
+                if constexpr (!Multi) {
+                    if (!(node->val < val)) return;
+                }
+                link = &node->right;
+            }
         }
-        root = insert(root, val);
+        *link = new Node(val);
+        // 葉から根へ戻りながら更新する。部分木の高さが変わらなくなったら、それより上は
+        // 高さも釣り合いも変わらないので、兄弟ノードを読まずに要素数と総和だけ足す
+        bool grown = true;
+        while (depth--) {
+            node_ptr node = *links[depth];
+            ++node->size;
+            node->sum += val;
+            if (!grown) continue;
+            int hl = Node::get_height(node->left), hr = Node::get_height(node->right);
+            if (hl - hr > 1 || hr - hl > 1) {
+                // 挿入後の回転で部分木の高さは挿入前に戻る
+                *links[depth] = rebalance(node);
+                grown = false;
+            } else {
+                int h = std::max(hl, hr) + 1;
+                if (h == node->height) grown = false;
+                else node->height = h;
+            }
+        }
     }
 
     /// @brief valを1個削除する
@@ -240,12 +309,23 @@ struct OrderedSet {
     }
 
   private:
+    static constexpr int max_height = 64;
+
     node_ptr root;
 
-    constexpr T min_val(node_ptr node) const {
-        assert(node);
-        while (node->left) node = node->left;
-        return node->val;
+    static node_ptr copy(node_ptr node) {
+        if (node == nullptr) return nullptr;
+        node_ptr res = new Node(*node);
+        res->left = copy(node->left);
+        res->right = copy(node->right);
+        return res;
+    }
+
+    static void destroy(node_ptr node) {
+        if (node == nullptr) return;
+        destroy(node->left);
+        destroy(node->right);
+        delete node;
     }
 
     constexpr node_ptr rotate_left(node_ptr node) {
@@ -296,29 +376,31 @@ struct OrderedSet {
         return node;
     }
 
-    constexpr node_ptr insert(node_ptr node, T val) {
-        if (node == nullptr) return new Node(val);
-        if (val < node->val) node->left = insert(node->left, val);
-        else node->right = insert(node->right, val);
-        return rebalance(node);
-    }
-
-    constexpr node_ptr erase(node_ptr node, T val) {
+    node_ptr erase(node_ptr node, T val) {
         if (node == nullptr) return nullptr;
         if (val < node->val) {
             node->left = erase(node->left, val);
         } else if (node->val < val) {
             node->right = erase(node->right, val);
+        } else if (node->right == nullptr) {
+            node_ptr res = node->left;
+            delete node;
+            return res;
         } else {
-            if (node->right == nullptr) return node->left;
-            else node->val = min_val(node->right), node->right = erase_min(node->right);
+            node->right = erase_min(node->right, node->val);
         }
         return rebalance(node);
     }
 
-    constexpr node_ptr erase_min(node_ptr node) {
-        if (node->left == nullptr) return node->right;
-        node->left = erase_min(node->left);
+    // 最小のノードを外して解放し、その値を min に書き出す
+    node_ptr erase_min(node_ptr node, T &min) {
+        if (node->left == nullptr) {
+            min = node->val;
+            node_ptr res = node->right;
+            delete node;
+            return res;
+        }
+        node->left = erase_min(node->left, min);
         return rebalance(node);
     }
 };
