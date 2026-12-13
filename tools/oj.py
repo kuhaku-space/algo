@@ -9,8 +9,13 @@ Subcommands:
 - ``random-check [SRC]``: build SRC, then build and run checker/test.cpp.
 
 Paths other than the library and the PCH are relative to the current
-directory, which mise sets to workspace/.  The design is documented in
-docs/current/toolchain.md.
+directory, which mise sets to workspace/.
+
+Parsing bits/stdc++.h dominates build time, hence the PCH.  Rebuild it after
+changing g++ or the flags (``-Winvalid-pch`` warns when it is stale).  The
+optimize pragmas move to the command line to make the PCH usable, so
+optimizations that are not per function (such as IPA) may differ slightly from
+what the judge does.
 """
 
 from __future__ import annotations

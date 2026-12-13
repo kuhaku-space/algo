@@ -4,8 +4,9 @@
 oj-resolve resolves one file at a time, calling g++ for each, so on its own it
 uses a single core.  Every file is resolved independently, so splitting the
 tracked files into chunks and merging the outputs gives the same
-verify_files.json.  Why this exists is documented in
-docs/current/verify-workflow.md.
+verify_files.json (~32 s on one core for ~470 files before).  A file appearing
+in two chunks fails the merge.  Only the public CLI is used; ``--include`` is a
+``git ls-files`` pathspec, so file names with glob characters are rejected.
 """
 
 from __future__ import annotations

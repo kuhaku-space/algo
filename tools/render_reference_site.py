@@ -3,7 +3,12 @@
 
 ページの中身は `tools/reference_docs.py build` が作る `docs/generated/` に
 あり、ここでやるのは「サイトとしての体裁」だけである。
-組み立てる内容と `--offline` の意味は docs/current/reference-pipeline.md を参照。
+足すのは、ナビゲーション、ヘッダページ下部の依存関係・検証結果・実装全文、
+検証プログラムのページ、トップページと検索インデックス。
+
+`--offline` は `verify_files.json` / `result.json` の代わりに `#include` を辿った簡易版を
+合成する（見た目の確認用）。competitive-verifier の bundler は `lib/` 起点の include を
+解決できないので、そのとき bundle エラーは落とす。
 """
 
 from __future__ import annotations
@@ -318,24 +323,6 @@ icon_labels:
     )
 
 
-def copy_plain_markdown(root: Path, destination: Path) -> None:
-    """`docs/` 直下の手書きページ（執筆ガイドなど）をそのまま載せる。"""
-    for source in sorted((root / "docs").glob("**/*.md")):
-        relative = source.relative_to(root)
-        if relative.parts[1] == "generated":
-            continue
-        front_matter, content = parse_front_matter(source.read_text(encoding="utf-8"))
-        target = destination / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(
-            dump_front_matter(
-                {"layout": "page", "title": front_matter.get("title", source.stem)}
-            )
-            + content,
-            encoding="utf-8",
-        )
-
-
 class SiteCounts(NamedTuple):
     """組み立てたページ数。CLI のログとジョブサマリーに出す。"""
 
@@ -528,8 +515,6 @@ def build_site(
             dump_front_matter({"layout": "verification", "title": path, "data": data}),
             encoding="utf-8",
         )
-
-    copy_plain_markdown(root, destination)
 
     verification_categories: dict[str, list[dict[str, str]]] = defaultdict(list)
     for path in sorted(test_files):

@@ -3,7 +3,7 @@ description: >-
   Download the merged-result.json that the last main deploy published on
   GitHub Pages into the workspace, for when the Actions cache has none.
   Only run steps here: actions used inside a ./ action can't be covered by
-  actions.lock (see docs/current/toolchain.md).
+  actions.lock, and `gh actions-lock --verify` rejects them.
 
 inputs:
   url:

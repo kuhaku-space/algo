@@ -1,3 +1,7 @@
+# actions.lock は workflow が使う action を直接・推移的依存とも commit に固定する。uses: はタグのまま書き、
+# workflow を足したり uses: を変えたりしたら `gh actions-lock` を再実行して actions.lock も一緒にコミットする。
+# ローカル action（./.github/actions/）には run: だけを書く（中の uses: は固定できず --verify が落ちる）。
+# `--migrate-local-actions` が勧める $/ 参照は actionlint が解釈できないので使わない。
 name: verify-lockfile
 
 on:

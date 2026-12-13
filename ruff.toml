@@ -1,5 +1,7 @@
 # tools/ の Python 用 lint 設定（実行は `mise run lint`）。
-# 各設定の理由は docs/current/toolchain.md を参照。
+# line-length は日本語コメントが全角幅で数えられるのに合わせた値。
+# select は既定に import 順・行長・非推奨構文・バグ検出・簡約・ruff 固有を足したもの。
+# RUF001-003 は日本語の全角記号を意図して使うので外す。
 
 target-version = "py312"
 line-length = 100

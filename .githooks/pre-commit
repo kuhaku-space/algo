@@ -1,6 +1,6 @@
 #!/bin/sh
 # ステージされた C++ ファイルを clang-format で整形して再 stage する。
-# 有効化と設計の理由は docs/current/toolchain.md を参照。
+# `mise run setup` が core.hooksPath で有効にする。clang-format は mise 管理なので mise exec 経由で呼ぶ。
 
 set -e
 

@@ -1,13 +1,15 @@
-# ジョブ構成・キャッシュ設計・AOJ ダウンロードの patch・タイムアウトの読み替えなど、この workflow の設計意図は
-# docs/current/verify-workflow.md にまとめてある。
+# setup ──> verify (shards with work) ──┬──> docs-and-check ──> deploy (main only)
+# reference ────────────────────────────┘
+# docs-and-check is the required check. setup -> verify -> docs-and-check is the
+# critical path: keep anything verify does not need off it.
 name: verify
 on:
   push:
     branches:
       - main
   pull_request:
-  # No schedule: nothing needs keeping warm, since the result outlives the
-  # Actions cache on GitHub Pages (see docs/current/verify-workflow.md).
+  # No schedule: the result outlives the Actions cache on GitHub Pages, and an
+  # evicted problem cache is refetched only for the tests that need it.
   workflow_dispatch:
     inputs:
       ignore_prev_result:
@@ -21,15 +23,18 @@ permissions:
   id-token: write
   actions: read
 
-# Per-ref group so runs on different branches never cancel each other.
+# Per-ref group so runs on different branches never cancel each other (a
+# shared group let one PR cancel another's run, failing the shard guard).
 # PRs cancel the superseded run on a new push; main queues instead.
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Pinned: tools/patches/competitive-verifier-aoj.patch is made against this
-  # version. Update both together (see docs/current/verify-workflow.md).
+  # Pinned, and installed in every job. When bumping it, remake
+  # tools/patches/competitive-verifier-aoj.patch against the new oj/problem.py,
+  # and check that Verify._run in verify/main.py still matches what
+  # tools/verify_shards.py calls.
   COMPETITIVE_VERIFIER_PACKAGE: competitive-verifier==4.3.1
   # merged-result.json as published by the last main deploy; the fallback
   # when the Actions cache has none.
@@ -68,7 +73,9 @@ jobs:
           fetch-depth: 2147483647
 
       # Prefer this branch's own latest result, then main, then any branch,
-      # then the copy published on Pages.
+      # then the copy published on Pages. Keyed per branch so a failing PR does
+      # not become another branch's baseline. The cache is evicted after 7 idle
+      # days; without the Pages copy every test would be verified again.
       - name: Restore cached results
         if: ${{ ! inputs.ignore_prev_result }}
         uses: actions/cache/restore@v6
@@ -184,16 +191,25 @@ jobs:
           package: ${{ env.COMPETITIVE_VERIFIER_PACKAGE }}
           cache-pip: true
 
-      # Keep-alive and retry for AOJ downloads. Fails loudly if the patch no
-      # longer applies, rather than silently running the unpatched code.
+      # AOJ downloads: one keep-alive session, and transient failures (connect,
+      # timeout, 429/5xx) retried 5 times from 5 s doubling, read timeout 30 s.
+      # Each fresh TLS connection from the US runner to AOJ took 0.55-0.74 s,
+      # and AOJ refused connections after ~20 min of downloading. Retry warnings
+      # name only the exception class, so the reclassify step cannot match a
+      # recovered failure. Fails loudly if the patch no longer applies.
+      # To try it locally: install the pinned version in a venv, apply with
+      # `patch -d <site-packages>/competitive_verifier -p1`, then call
+      # AOJProblem.download_cases("<problem id>").
       - name: Patch competitive-verifier AOJ download
         run: |
           dir="$(python3 -c 'import competitive_verifier, pathlib; print(pathlib.Path(competitive_verifier.__file__).parent)')"
           patch -d "$dir" -p1 --forward < tools/patches/competitive-verifier-aoj.patch
 
-      # Downloaded test cases. Per-shard key + content hash (see "Hash problem
-      # cache"); the newest entry of this shard is restored. Shard 00 runs
-      # even with nothing to verify, and then skips it.
+      # Downloaded test cases and binaries. Per-shard key, since shards download
+      # different problems and a shared key would be overwritten by the last
+      # one. Which tests a shard gets changes every run, so its cache is only
+      # what it happened to download before. Shard 00 runs even with nothing
+      # to verify, and then skips it.
       - name: Restore problem cache
         uses: actions/cache/restore@v6
         id: restore-problem-cache
@@ -216,8 +232,9 @@ jobs:
         env:
           YUKICODER_TOKEN: ${{secrets.YUKICODER_TOKEN}}
 
-      # Key by content so an unchanged cache is not uploaded again: file names
-      # and sizes, without the a.out binaries rebuilt on every verification.
+      # Key by content so an unchanged cache is not uploaded again (keying by
+      # run_id uploaded ~4.4 GB every run): file names and sizes, without the
+      # a.out binaries rebuilt on every verification.
       - name: Hash problem cache
         if: always()
         id: problem-cache-hash
@@ -339,7 +356,8 @@ jobs:
           --repo "$REPO"
           --run-id "$RUN_ID"
           --shard "$ARTIFACTS_ROOT"/Result-*/result.json
-      # Rendering is repository-owned (see docs/current/reference-pipeline.md).
+      # Rendering is repository-owned; competitive-verifier only resolves,
+      # verifies, merges and checks.
       - name: Generate reference site
         uses: ./.github/actions/generate-docs
         with:
@@ -371,6 +389,7 @@ jobs:
         env:
           MERGED: ${{github.workspace}}/merged-result.json
       # Informational only; runner timings vary by ~2x between identical runs.
+      # The diff against main lists the tests re-run in this run.
       - name: Report timing summary
         run: >-
           python3 tools/verify_timing_summary.py

@@ -1,41 +1,42 @@
 # Agent Instructions
 
-## Documentation
+These instructions and `docs/` are for agents only; `README.md` is for humans. Respond in Japanese. None of this applies when solving problems in `workspace/`.
 
-### Reading
+## What to read
 
-- Read only documentation relevant to the current task.
-- Access known files directly; use `docs/INDEX.md` only when locating documentation.
-- Prefer targeted searches and relevant sections over entire files.
-- Reuse information already available in the current context.
-- Check related documentation when changes may affect other components.
-- Prioritize current specifications and source code over outdated documentation.
-
-### Writing
-
-- Keep documentation concise, accurate, and nonredundant.
-- Organize documents by topic with descriptive headings.
-- Maintain a single source of truth; link instead of duplicating content.
-- Separate current specifications from historical decisions.
-- Update the relevant documentation when behavior, architecture, commands, or conventions change.
-- Update `docs/INDEX.md` when the documentation structure changes.
+| Task | Read |
+| --- | --- |
+| Write or change a header in `lib/` | `docs/coding-style.md` |
+| Write `///` reference comments | `docs/reference-style.md` |
+| Add or rename a test, investigate a CI failure | `docs/testing.md` |
+| Find a problem to verify with | `docs/verify-problems.md` |
+| Change a config file, workflow or `tools/` script | Comments and docstrings in that file |
 
 ## Checks
 
-- Run the relevant checks from `docs/commands.md` after making changes.
+| After changing | Run |
+| --- | --- |
+| `lib/` or `test/` | `mise run syntax-check` (changed files and every test that includes them) |
+| A test's name or location | `mise run test-names` |
+| `///` comments or `tools/reference/` | `mise run docs-check` |
+| Python in `tools/` | `mise run lint` and `mise run docs-check` (which runs the unit tests) |
+| `uses:` in `.github/` | `gh actions-lock`, and commit `actions.lock` with it |
 
-## Commit messages
+To profile, run `mise run profile <src> [input]`. To compare timings on WSL, alternate old and new in one session and compare CPU time from `/usr/bin/time -f '%U+%S'`.
 
-- Follow Conventional Commits without scope, using types `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `ci`, `chore`.
-- Write the description and body in Japanese plain form (`〜する`), with no trailing period or PR number.
+## Git
 
-## Branch names
+- Never commit to `main`. Start each branch from the latest main: `git fetch origin main && git switch -c <branch> origin/main`.
+- Name branches `<type>/<kebab-case-summary>` in lowercase English, using the commit types below.
+- Commit without being asked whenever a meaningful unit of work is done.
+- Write commit messages as Conventional Commits without scope, with types `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `ci`, `chore`. Write the description and body in Japanese plain form (`〜する`), with no trailing period or PR number.
+- Do not switch or stash a branch that has no PR unless asked.
+- Push and open a PR only when the user asks. Then enable auto-merge: `gh pr create --fill && gh pr merge --auto --squash`. CI, approval, merge and branch deletion follow automatically.
+- Do not add unrelated work to a branch that has a PR; start a new branch. Fixes for that PR's own CI failures go on the same branch.
 
-- Format: `<type>/<kebab-case-summary>` in lowercase English, e.g. `feat/static-segment-tree-2d`, `fix/reference-pipe-escape`.
-- `<type>` uses the same set as commit messages (not `feature/` or other prefixes).
-- See `docs/current/git-workflow.md` for where to branch from and when to commit or open PRs.
+## Writing docs
 
-## Pull requests
-
-- Enable auto-merge whenever you open a PR: `gh pr create --fill && gh pr merge --auto --squash`.
-- See `docs/current/git-workflow.md` for details.
+- Write for agents: imperative bullets, no preamble, and a reason only where a mistake is likely.
+- Put explanations where the reader already is: comments in config files and workflows, docstrings in `tools/`, messages of checks. `docs/` holds only rules that fit nowhere in the code.
+- State current rules only. History stays in git; open work goes to GitHub Issues.
+- List every file in `docs/` in the table above.

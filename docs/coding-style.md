@@ -1,0 +1,38 @@
+# コーディング規約
+
+## 置き場所と include
+
+- include ルートは `lib/`。ヘッダ間も `lib/` からの相対パスで書く（`#include "number_theory/modint.hpp"`）。
+- データ構造は `lib/data_structure/` に置き、ファミリ専用のディレクトリを作らない。例外は名前で判別できる `segtree/`・`heap/`・`persistent_ds/`（名前に `persistent` を含むものすべて）だけ。
+- 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`string_suffix_automaton`、`static_modint`。
+- 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。
+
+## 基本
+
+- C++23。全ヘッダの先頭に `#pragma once`。
+- 標準ヘッダは明示的に include する（`<bits/stdc++.h>` や `template/template.hpp` に頼らない）。外してテストが壊れたら、テスト側に include を補う。
+- SFINAE より concept、サイズは `std::bit_ceil`、円周率は `std::numbers::pi` を使う。
+- コメントは日本語の行コメントだけ。Doxygen は `///`、実装コメントは `//`。
+- 浮動小数点から整数への丸めは `std::llround`（`T(x + 0.5)` は負値で誤る）。
+- 書式は clang-format に従う（pre-commit フックが自動で整形する）。
+
+## 命名
+
+- 型（struct・class、モノイド、値型）は PascalCase。namespace・concept・関数・メンバ型エイリアス・変数は snake_case。テンプレート引数は短い大文字か PascalCase。
+- 同じ役割を複数のアルゴリズムで実装しうる構造は、アルゴリズム名ではなく役割名を公開名にする（`OrderedSet`、`DynamicSequence`）。関数名にも俗称を使わない（`meguru_binary_search` ではなく `binary_search_boundary`）。固有の API のために名指しで使う実装（`treap`、`splay_tree` など）と、代替が並立しない標準的な呼び名（`segment_tree` など）は改名しない。
+- ファイル名は中身の公開名に合わせる（`CoordinateCompression` なら `coordinate_compression.hpp`）。
+- メンバ変数に `_` を付けない。同名のアクセサと衝突するときだけ付ける（`_size`）。コンストラクタ引数がメンバと衝突するときは引数側に付ける（`PrefixSum(int _n) : n(_n)`）。
+- 同じ役割の引数は、構造をまたいで同じ名前・同じ順序にする（`Mo`・`RollbackMo` の `solve` はコールバックを先に、`answer` を最後に置く）。
+- 旧命名（`li_chao_tree` など）を一括で改名しない。そのライブラリを変えるついでに PascalCase にし、`lib/`・`test/` の参照も同時に直す。
+
+## ドメイン別
+
+- グラフ: `graph_type` / `weighted_graph_type` の concept で書き、`list_graph<T>` と `csr_graph<T>` の両方に対応させる。
+- ヒープ: `Key` が順序の基準、`Value` が付随データ。API は `push(key, value)` / `top() -> pair<key, value>` / `update(handle, key)`。`shortest_path` では `Heap<距離, 頂点, Comp>` として使う。
+- 「付随データなし」を表す型引数 `void` は、部分特殊化せず `std::conditional_t<std::is_void_v<V>, std::monostate, V>` に正規化して本体を 1 つにする（API の差は `if constexpr`、空のメンバは `[[no_unique_address]]`）。例: `radix_heap`、`Doubling`。`void` で別のデータ構造を選ぶもの（`matrix_graph<void>` が `vector<vector<bool>>` を持つなど）は部分特殊化のままにする。
+
+## 変更の方針
+
+- 後方互換のために設計を曲げない（外部の利用者はいない）。破壊的変更をしたら `grep -rn <old_name> lib test` で参照を洗い出し、すべて直す。古い API を残さない。
+- 各操作の時間計算量を既存より悪くしない。可読性より計算量を優先する。どうしても変えるときは、妥当性を示して合意を取る。
+- 空間計算量は実用範囲なら問わないが、不要なコピーや確保は避ける。
