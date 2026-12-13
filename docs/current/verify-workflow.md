@@ -10,18 +10,28 @@ CI が落ちたときの**調べ方**は [ci.md](ci.md)。
 ## ジョブ構成
 
 ```
-setup ──> verify (10 shard) ──> docs-and-check ──> deploy（main のみ）
+setup ──> verify (10 shard) ──┬──> docs-and-check ──> deploy（main のみ）
+reference ────────────────────┘
 ```
 
 | ジョブ | 役割 |
 | --- | --- |
-| `setup` | リファレンス生成・ツールのテスト・`docs-check`・test の名前の検査、`oj-resolve` で `verify_files.json` を作る |
+| `reference` | ツールのテスト・`docs-check`・test の名前の検査 |
+| `setup` | `oj-resolve` で `verify_files.json` を作る |
 | `verify` | 10 分割して検証を走らせ、shard ごとに `result.json` を上げる |
 | `docs-and-check` | 結果をマージし、サイトを組み立て、最終的な合否を出す |
 | `deploy` | `main` のときだけ GitHub Pages に公開する |
 
-**必須チェックは `docs-and-check`**。`if: always()` で verify が失敗しても必ず走らせ、失敗を集約して
-このジョブ自体の結論に伝播させることで、CI 失敗時のマージを確実にブロックする。
+**必須チェックは `docs-and-check`**。`if: always()` で verify や reference が失敗しても必ず走らせ、
+失敗を集約してこのジョブ自体の結論に伝播させることで、CI 失敗時のマージを確実にブロックする。
+
+**`setup → verify → docs-and-check` が所要時間を決める経路**なので、verify に要らない仕事はここに置かない。
+
+- `reference` は verify の入力を作らないので、`setup` から分けて並行に走らせる。
+  `docs-check` が落ちても verify は走り、検証結果はキャッシュに残る。
+- `verify_files.json` の受け渡しには competitive-verifier の `upload-verify-artifact` /
+  `download-verify-artifact` を使わず、`actions/upload-artifact` / `actions/download-artifact` を直接使う。
+  ラッパーはパスを得るためだけに pwsh を 2 回起動し、ジョブごとに約 5 秒かかっていた。
 
 ## 失敗を取りこぼさないための仕掛け
 
@@ -155,6 +165,20 @@ verify ジョブのログを読み、一時的な接続失敗によるダウン�
   すべての集計から除外する。
 - `elapsed` はテストケースの実行時間の合計で、コンパイルとテストケースのダウンロードは含まない。
   `slowest` は最も遅い単一テストケース。
+
+## oj-resolve を並列に走らせる
+
+`setup` は `oj-resolve` を `tools/verify_resolve.py` 経由で呼ぶ。追跡しているファイルを runner の
+コア数に振り分け、`competitive-verifier oj-resolve --include <ファイル…>` を並列に走らせて
+`files` をマージする。
+
+- oj-resolve はファイルを 1 つずつ g++ にかけて依存を解決するので、単独では 1 コアしか使わない。
+  約 470 ファイルで約 32 秒かかり、`setup` の大半を占めていた。
+- ファイルごとに独立して解決されるので、分けても結果は変わらない（出力・バンドルとも一致を確認済み）。
+  同じファイルが 2 つの塊から出てきたらマージで失敗させる。
+- 公開 CLI だけを使い、competitive-verifier の内部には触れない。`--include` は `git ls-files` の
+  pathspec として解釈されるので、グロブ文字を含むファイル名があれば失敗させる。
+- action 版の `oj-resolve` は出力パスを得るためだけに pwsh を起動し、約 6 秒かかっていた。
 
 ## oj-resolve の設定
 

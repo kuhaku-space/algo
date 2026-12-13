@@ -36,22 +36,28 @@ env:
   PUBLISHED_RESULT_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/verify-result.json
 
 jobs:
-  setup:
+  # Checks that do not feed verify run beside it, off the critical path;
+  # docs-and-check gates on this job too.
+  reference:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Generate reference pages
-        run: python3 tools/reference_docs.py build
+      # check builds docs/generated before checking it; the tooling tests
+      # below read those pages, so this step must come first.
+      - name: Check reference docs
+        run: python3 tools/reference_docs.py check
 
       - name: Test reference tooling
         run: python3 -m unittest discover -s tools/tests -p 'test_*.py'
 
-      - name: Check reference docs
-        run: python3 tools/reference_docs.py check
-
       - name: Check test file names
         run: python3 tools/check_test_names.py
+
+  setup:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
 
       - name: Set up competitive-verifier
         uses: competitive-verifier/actions/setup@v2.2.0
@@ -59,28 +65,27 @@ jobs:
           package: ${{ env.COMPETITIVE_VERIFIER_PACKAGE }}
           cache-pip: true
 
-      # Initialize your own environment for resolving.
+      # oj-resolve split over the runner's cores; same output as the
+      # competitive-verifier/actions/oj-resolve action.
       - name: oj-resolve
-        uses: competitive-verifier/actions/oj-resolve@v2.2.0
-        with:
-          output-path: verify_files.json
-          # Specify patterns
-          # include: your-own-include/
-          exclude: |
-            .github/
-            tools/
-            workspace/
-          # If you have config.toml
-          config: .verify-helper/config.toml
+        run: >-
+          python3 tools/verify_resolve.py
+          --output verify_files.json
+          --exclude .github/ tools/ workspace/
+          --config .verify-helper/config.toml
       - name: parse-doxygen
         uses: competitive-verifier/actions/parse-doxygen@v2.2.0
         with:
           verify-files: verify_files.json
 
+      # Plain upload/download-artifact rather than competitive-verifier's
+      # wrappers, which start pwsh twice (~5 s) per job.
       - name: Upload verify_files.json
-        uses: competitive-verifier/actions/upload-verify-artifact@v2.2.0
+        uses: actions/upload-artifact@v7
         with:
-          file: verify_files.json
+          name: ${{ runner.os }}-verify-files-json
+          path: verify_files.json
+          retention-days: 1
 
       - name: Check bundled
         id: test-bundled
@@ -144,7 +149,10 @@ jobs:
             ${{ runner.os }}-verify-problems-${{ matrix.index }}-
 
       - name: Download verify_files.json
-        uses: competitive-verifier/actions/download-verify-artifact@v2.2.0
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ runner.os }}-verify-files-json
+          path: ${{ runner.temp }}/verify-files
 
       - name: Set up competitive-verifier
         uses: competitive-verifier/actions/setup@v2.2.0
@@ -162,6 +170,7 @@ jobs:
       - name: Verify
         uses: competitive-verifier/actions/verify@v2.2.0
         with:
+          verify-files: ${{ runner.temp }}/verify-files/verify_files.json
           destination: ${{runner.temp}}/result.json
           split-size: ${{ env.SPLIT_SIZE }}
           split-index: ${{ matrix.index }}
@@ -205,8 +214,8 @@ jobs:
 
   docs-and-check:
     runs-on: ubuntu-26.04
-    needs: [verify]
-    # 必須チェック。verify が失敗しても走らせ、失敗をこのジョブの結論に集約する。
+    needs: [reference, verify]
+    # 必須チェック。verify や reference が失敗しても走らせ、失敗をこのジョブの結論に集約する。
     if: always()
     outputs:
       upload-pages: ${{steps.upload-pages.outcome == 'success'}}
@@ -216,6 +225,11 @@ jobs:
         if: needs.verify.result != 'success'
         run: |
           echo "verify ジョブが success ではありません: ${{ needs.verify.result }}"
+          exit 1
+      - name: Guard against failed reference checks
+        if: needs.reference.result != 'success'
+        run: |
+          echo "reference ジョブが success ではありません: ${{ needs.reference.result }}"
           exit 1
 
       - uses: actions/checkout@v7.0.1
@@ -245,11 +259,9 @@ jobs:
         run: mv merged-result.json baseline-result.json
 
       - name: Download verify_files.json and all artifacts
-        id: all-artifacts
-        uses: competitive-verifier/actions/download-verify-artifact@v2.2.0
+        uses: actions/download-artifact@v8.0.2
         with:
-          download-all: true
-          artifact-root: .artifacts/
+          path: ${{github.workspace}}/.artifacts
 
       - name: Extract bundled
         shell: bash
@@ -273,14 +285,14 @@ jobs:
       - name: Merge results
         uses: competitive-verifier/actions/merge-result@v2.2.0
         with:
-          result-files: ${{ steps.all-artifacts.outputs.artifacts-root }}/Result-*/result.json
+          result-files: ${{github.workspace}}/.artifacts/Result-*/result.json
           output-path: ${{github.workspace}}/merged-result.json
       # 書き換えは各 shard の result.json にも反映する（Check はそちらを読む）。
       - name: Reclassify transient AOJ failures as skipped
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGED: ${{github.workspace}}/merged-result.json
-          ARTIFACTS_ROOT: ${{ steps.all-artifacts.outputs.artifacts-root }}
+          ARTIFACTS_ROOT: ${{github.workspace}}/.artifacts
           RUN_ID: ${{ github.run_id }}
           REPO: ${{ github.repository }}
         run: >-
@@ -293,7 +305,7 @@ jobs:
       - name: Generate reference site
         uses: ./.github/actions/generate-docs
         with:
-          verify-files: ${{ steps.all-artifacts.outputs.json-path }}
+          verify-files: ${{github.workspace}}/.artifacts/${{ runner.os }}-verify-files-json/verify_files.json
           verify-result: ${{github.workspace}}/merged-result.json
           destination: _jekyll
       # The next run's fallback once the Actions cache is evicted; only main
@@ -352,7 +364,7 @@ jobs:
       - name: Check
         uses: competitive-verifier/actions/check@v2.2.0
         with:
-          verify-result: ${{ steps.all-artifacts.outputs.artifacts-root }}/Result-*/result.json
+          verify-result: ${{github.workspace}}/.artifacts/Result-*/result.json
   deploy:
     if: (success() || failure()) && github.ref == 'refs/heads/main' && needs.docs-and-check.outputs.upload-pages == 'true'
     needs: docs-and-check

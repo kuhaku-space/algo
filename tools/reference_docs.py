@@ -10,9 +10,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -78,15 +80,21 @@ def evaluate_examples(
     if shutil.which("g++") is None:
         print("警告: g++ が見つからないため例の検査を省略します", file=sys.stderr)
         return outputs, errors
+    # 例ごとにコンパイルは独立しているので並列に走らせる。結果は元の順に集める。
     with tempfile.TemporaryDirectory() as directory:
-        workdir = Path(directory)
-        for label, key, source in sources:
-            error, stdout = run_example(source, workdir)
-            if error:
-                errors.append(f"{label}: 例が動作しません\n{error}")
-                outputs.setdefault(key, []).append("")
-            else:
-                outputs.setdefault(key, []).append(stdout)
+        workdirs = [Path(directory) / str(index) for index in range(len(sources))]
+        for workdir in workdirs:
+            workdir.mkdir()
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 1) as pool:
+            results = list(
+                pool.map(run_example, (source for _, _, source in sources), workdirs)
+            )
+    for (label, key, _), (error, stdout) in zip(sources, results, strict=True):
+        if error:
+            errors.append(f"{label}: 例が動作しません\n{error}")
+            outputs.setdefault(key, []).append("")
+        else:
+            outputs.setdefault(key, []).append(stdout)
     return outputs, errors
 
 
