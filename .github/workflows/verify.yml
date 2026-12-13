@@ -137,16 +137,13 @@ jobs:
         with:
           url: ${{ env.PUBLISHED_RESULT_URL }}
 
-      # Downloaded test cases. Per-shard key + content hash (see "Hash problem
-      # cache"); the newest entry of this shard is restored.
-      - name: Restore problem cache
-        uses: actions/cache/restore@v6
-        id: restore-problem-cache
-        with:
-          path: ${{github.workspace}}/.competitive-verifier/cache
-          key: ${{ runner.os }}-verify-problems-${{ matrix.index }}-latest
-          restore-keys: |
-            ${{ runner.os }}-verify-problems-${{ matrix.index }}-
+      # One expression for both the shard check and Verify.
+      - name: Locate previous result
+        id: prev-result
+        run: >-
+          echo "path=${{ (steps.restore-cached-results.outputs.cache-matched-key != '' ||
+          steps.published-result.outputs.found == 'true') && 'merged-result.json' || '' }}"
+          >> "$GITHUB_OUTPUT"
 
       - name: Download verify_files.json
         uses: actions/download-artifact@v8.0.2
@@ -167,6 +164,35 @@ jobs:
           dir="$(python3 -c 'import competitive_verifier, pathlib; print(pathlib.Path(competitive_verifier.__file__).parent)')"
           patch -d "$dir" -p1 --forward < tools/patches/competitive-verifier-aoj.patch
 
+      # Most shards verify nothing in a run; they skip the problem cache, the
+      # slowest step of an idle shard. Answers true on any failure.
+      - name: Check whether this shard has work
+        id: shard-work
+        run: >-
+          python3 tools/verify_shard_has_work.py
+          --verify-files "${{ runner.temp }}/verify-files/verify_files.json"
+          ${{ steps.prev-result.outputs.path && format('--prev-result "{0}"', steps.prev-result.outputs.path) || '' }}
+          --split-size "$SPLIT_SIZE"
+          --split-index "${{ matrix.index }}"
+
+      # The check cloned the Library Checker repository here; the cache brings
+      # its own copy, with the generated test data.
+      - name: Discard the check's clone
+        if: steps.shard-work.outputs.has-work == 'true'
+        run: rm -rf .competitive-verifier/cache
+
+      # Downloaded test cases. Per-shard key + content hash (see "Hash problem
+      # cache"); the newest entry of this shard is restored.
+      - name: Restore problem cache
+        uses: actions/cache/restore@v6
+        id: restore-problem-cache
+        if: steps.shard-work.outputs.has-work == 'true'
+        with:
+          path: ${{github.workspace}}/.competitive-verifier/cache
+          key: ${{ runner.os }}-verify-problems-${{ matrix.index }}-latest
+          restore-keys: |
+            ${{ runner.os }}-verify-problems-${{ matrix.index }}-
+
       - name: Verify
         uses: competitive-verifier/actions/verify@v2.2.0
         with:
@@ -175,9 +201,7 @@ jobs:
           split-size: ${{ env.SPLIT_SIZE }}
           split-index: ${{ matrix.index }}
           timeout: 1800
-          prev-result: >-
-            ${{ (steps.restore-cached-results.outputs.cache-matched-key != '' ||
-            steps.published-result.outputs.found == 'true') && 'merged-result.json' || '' }}
+          prev-result: ${{ steps.prev-result.outputs.path }}
         env:
           YUKICODER_TOKEN: ${{secrets.YUKICODER_TOKEN}}
 
@@ -196,9 +220,11 @@ jobs:
           fi
 
       # Save even if Verify failed, so a partial download cache carries forward.
+      # An idle shard holds only the clone; saving it would shadow the full cache.
       - name: Save problem cache
         if: >-
-          always() && steps.problem-cache-hash.outputs.key != '' &&
+          always() && steps.shard-work.outputs.has-work == 'true' &&
+          steps.problem-cache-hash.outputs.key != '' &&
           steps.problem-cache-hash.outputs.key != steps.restore-problem-cache.outputs.cache-matched-key
         uses: actions/cache/save@v6
         with:
