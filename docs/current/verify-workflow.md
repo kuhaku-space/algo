@@ -10,15 +10,15 @@ CI が落ちたときの**調べ方**は [ci.md](ci.md)。
 ## ジョブ構成
 
 ```
-setup ──> verify (10 shard) ──┬──> docs-and-check ──> deploy（main のみ）
-reference ────────────────────┘
+setup ──> verify（作業のある shard だけ）──┬──> docs-and-check ──> deploy（main のみ）
+reference ────────────────────────────────┘
 ```
 
 | ジョブ | 役割 |
 | --- | --- |
 | `reference` | ツールのテスト・`docs-check`・test の名前の検査 |
-| `setup` | `oj-resolve` で `verify_files.json` を作る |
-| `verify` | 10 分割して検証を走らせ、shard ごとに `result.json` を上げる |
+| `setup` | `oj-resolve` で `verify_files.json` を作り、前回の結果を取り、起動する shard を決める |
+| `verify` | `SPLIT_SIZE`（10）分割のうち作業のある shard だけで検証を走らせ、shard ごとに `result.json` を上げる |
 | `docs-and-check` | 結果をマージし、サイトを組み立て、最終的な合否を出す |
 | `deploy` | `main` のときだけ GitHub Pages に公開する |
 
@@ -39,7 +39,8 @@ reference ────────────────────┘
   `result.json` が欠けたまま `docs-and-check` に渡り、不完全な結果で Check が緑になりうる。
 - **欠損 shard のガード** — `needs.verify.result != 'success'` なら `docs-and-check` の先頭で即失敗させる。
   competitive-verifier の Check は欠損 shard を検知しないので、ジョブ結論への失敗伝播はこのガードに依存する。
-- `SPLIT_SIZE` は **matrix の index 数と必ず一致**させる。
+- **起動する shard の判定は Verify の判定と一致していなければならない**（起動しなかった shard の
+  test はその run で検証されない）。理由と前提は「[作業のある shard だけ起動する](#作業のある-shard-だけ起動する)」。
 
 ## 同時実行（concurrency）
 
@@ -68,6 +69,9 @@ Actions のキャッシュは**アクセスが無いまま 7 日**で退避さ�
   タイムスタンプが古いほど再検証する test が増えるだけで、減ることは無い。
 - 復元はキャッシュと同じパス（`$GITHUB_WORKSPACE/merged-result.json`）に置く。キャッシュは保存時の
   パスにしか復元できないので、基準結果（`baseline-result.json`）も一度ここに復元してから移す。
+- **取るのは `setup` で 1 回だけ**で、artifact（`<OS>-prev-result`）で各 shard に渡す。起動する shard の
+  判定と各 shard の Verify が同じ結果から判断するため。shard ごとに復元すると、その間に別の run が
+  新しい結果を保存したとき食い違いうる。
 
 **常に保存する**（verify が失敗していても）。competitive-verifier は次回、`failure` のテストを
 prev-result に関わらず再検証し、`success` のテストだけタイムスタンプで省略する。だから部分的な結果を
@@ -86,34 +90,12 @@ prev-result に関わらず再検証し、`success` のテストだけタイム�
   上書きできないので、以前は `run_id` で毎回新しいエントリを作っていたが、何も変わらない run でも
   全 shard で約 4.4 GB をアップロードし、リポジトリ毎 10 GB の上限を押し上げていた。
 - verify が失敗しても `if: always()` で保存する。部分的なダウンロードキャッシュを次に持ち越すため。
-- **検証する test が無い shard は復元も保存もしない**（下記）。
+- **何も検証しない shard 00 は復元も保存もしない**
+  （[作業のある shard だけ起動する](#作業のある-shard-だけ起動する)）。キャッシュ置き場には Verify が
+  clone した Library Checker のリポジトリしか無く、保存するとその shard の最新エントリになって、
+  次の run が本来のキャッシュではなくそれを復元してしまう。
 
 問題キャッシュは退避されても困らない。取り直すのは、その後に検証が必要になった test の分だけで済む。
-
-#### 検証する test が無い shard は復元しない
-
-competitive-verifier は**再検証が必要な test だけ**を shard に分けるので、変更の少ない run では
-ほとんどの shard が何も検証しない。それでも shard ごとに数百 MiB〜1.3 GiB のキャッシュを復元していて
-（約 20 秒）、何も検証しない shard ではこれが最も遅いステップだった。
-
-そこで復元の前に `tools/verify_shard_has_work.py` が、Verify と同じ判定で「この shard が検証する
-ファイル数」を数え、0 なら復元を飛ばす。
-
-- **判定はキャッシュの中身に依存しない**ので、Verify の判定と食い違わない。判定に効くのは
-  verify_files.json・前回の結果・git のタイムスタンプ・テストデータのハッシュで、ハッシュを持つのは
-  Library Checker（リポジトリにコミットされた `hash.json`）と `LOCALCASE`（リポジトリ内）だけ。
-  AOJ・yukicoder は常に `None` を返す。Library Checker のリポジトリ（約 26 MB）は判定が clone する。
-  Verify もキャッシュの有無に関わらず最初に同じリポジトリを同期するので、何も検証しない shard は
-  この clone をそのまま使い、作業がある shard は clone を捨ててからキャッシュを復元する。
-- competitive-verifier の内部（`Verifier.current_verification_files`）を呼ぶので、
-  **固定しているバージョン（`verify.yml` の `COMPETITIVE_VERIFIER_PACKAGE`）を上げたら、
-  `verify/main.py` の `Verify._run` と引数が揃っているか確かめる**。
-- 判定に失敗したら（import できない・前回の結果が読めないなど）警告を出して「作業あり」とし、
-  従来どおり復元する。
-- **判定が外れても検証は漏れない**。Verify は判定に関わらず必ず走り、自分で対象を決める。
-  外れた shard はテストケースを取り直すぶん遅くなり、その取り直した分を保存しないだけ。
-- 何も検証しない shard のキャッシュ置き場には clone しか無いので、**保存しない**。保存すると
-  その shard の最新エントリになり、次の run が本来のキャッシュではなくそれを復元してしまう。
 
 #### 注意: キャッシュの中身は shard と結び付いていない
 
@@ -126,6 +108,36 @@ competitive-verifier は**再検証が必要な test だけ**を shard に分け
 キャッシュを温存するための `schedule` は置かない。検証結果は Pages に残り、問題キャッシュは
 退避されても必要な分だけ取り直せばよいので、温存するものが無い。外部ジャッジの再チェックにもならない。
 変更の無い test は再検証しないので、定期実行で検証されるのは前回失敗した test ぐらいだった。
+
+## 作業のある shard だけ起動する
+
+competitive-verifier は**再検証が必要な test だけ**を shard に分けるので、変更の少ない run では
+ほとんどの shard が何も検証しない。それでもジョブの起動・checkout・competitive-verifier の導入・
+問題キャッシュの復元（数百 MiB〜1.3 GiB、最大約 20 秒）は毎回かかっていた。
+
+そこで `setup` の `tools/verify_shards.py` が、Verify と同じ判定で shard ごとに検証するファイル数を数え、
+**作業のある shard と shard 00 だけ**を matrix にする（`{index, work}` の並び）。
+`work` が偽の shard（何も検証しない shard 00）は問題キャッシュを復元しない。
+
+- **shard 00 は常に起動する**。各 shard の `result.json` には前回の結果の全ファイル分のコピー
+  （`newest: false`）が入り、マージは `newest` を優先するだけなので、何も検証しない shard の結果は
+  shard 00 の結果に含まれる（shard 00 だけのマージ結果と、何も検証しない shard を加えた
+  マージ結果が一致することを確認済み）。また毎回走る軽い検証（`IGNORE` などの定数の結果）は
+  shard 00 だけが出す。
+- **判定は Verify と同じ材料から同じ関数で出す**。材料は verify_files.json（同じ artifact）・前回の結果
+  （同じ artifact）・git のタイムスタンプ（同じコミット）・テストデータのハッシュ。ハッシュを持つのは
+  Library Checker（リポジトリにコミットされた `hash.json`）と `LOCALCASE`（リポジトリ内）だけで、
+  AOJ・yukicoder は常に `None` を返す。だから**判定は問題キャッシュに依存しない**。
+  Library Checker のリポジトリ（約 26 MB）は判定のために clone する。
+- **食い違いうるのは Library Checker の上流が `setup` と shard の起動の間に更新されたときだけ**。
+  そのとき漏れうるのは「上流のテストデータが変わった test」の再検証で、こちらのコードの変更が
+  検証から漏れることはない（次の run で拾われる）。
+- 各 shard の数を足して再検証が必要なファイル数と一致しなければ、分割の仕組みが変わったとみなす。
+  判定に失敗したとき（import できない・前回の結果が読めないなど）と同様に、警告を出して
+  **全 shard を起動する**（従来の動き）。
+- competitive-verifier の内部（`Verifier.current_verification_files`）を呼ぶので、
+  **固定しているバージョン（`verify.yml` の `COMPETITIVE_VERIFIER_PACKAGE`）を上げたら、
+  `verify/main.py` の `Verify._run` と引数が揃っているか確かめる**。
 
 ## AOJ のダウンロードに patch を当てる
 
