@@ -43,12 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: Test reference tooling
-        run: python3 -m unittest discover -s tools/tests -p 'test_*.py'
-
-      # check builds the pages before checking them.
+      # check builds docs/generated before checking it; the tooling tests
+      # below read those pages, so this step must come first.
       - name: Check reference docs
         run: python3 tools/reference_docs.py check
+
+      - name: Test reference tooling
+        run: python3 -m unittest discover -s tools/tests -p 'test_*.py'
 
       - name: Check test file names
         run: python3 tools/check_test_names.py
