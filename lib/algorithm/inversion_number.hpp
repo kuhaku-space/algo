@@ -2,24 +2,45 @@
 #include <algorithm>
 #include <cstdint>
 #include <numeric>
+#include <utility>
 #include <vector>
-#include "algorithm/coordinate_compression.hpp"
 #include "data_structure/fenwick_tree.hpp"
 
 /// @brief 転倒数
+/// @details 比較には `<` だけを使う。
 /// @param v 対象の列
 /// @return `i < j` かつ `v[i] > v[j]` となる添字対の個数
-/// @complexity 要素数を $n$ として $O(n\log n)$
+/// @complexity 要素数を $n$ として $O(n\log n)$。既に整列済みに近い列ほど速い
 template <class T>
 std::int64_t inversion_number(const std::vector<T> &v) {
-    if (v.empty()) return 0;
-    auto ids = compress(v);
-    int n = ids.size();
-    FenwickTree<int> ft(*std::max_element(ids.begin(), ids.end()) + 1);
+    // 幅を倍にしていくマージソートで、右の山の要素を先に出すたびに左の山の残り個数を足す
+    int n = v.size();
+    std::vector<T> a(v), buf(v);
     std::int64_t res = 0;
-    for (int i = n - 1; i >= 0; --i) {
-        res += ft.sum(ids[i]);
-        ft.add(ids[i], 1);
+    for (int w = 1; w < n; w <<= 1) {
+        for (int l = 0; l < n; l += 2 * w) {
+            int m = std::min(l + w, n), r = std::min(l + 2 * w, n);
+            if (m == r || !(a[m] < a[m - 1])) {
+                // 既に左の山 ≦ 右の山の順に並んでいる
+                std::copy(a.begin() + l, a.begin() + r, buf.begin() + l);
+                continue;
+            }
+            if (a[r - 1] < a[l]) {
+                // 右の山が全て左の山より小さい
+                res += std::int64_t(m - l) * (r - m);
+                std::copy(a.begin() + m, a.begin() + r, buf.begin() + l);
+                std::copy(a.begin() + l, a.begin() + m, buf.begin() + l + (r - m));
+                continue;
+            }
+            int i = l, j = m, o = l;
+            while (i < m && j < r) {
+                if (a[j] < a[i]) res += m - i, buf[o++] = a[j++];
+                else buf[o++] = a[i++];
+            }
+            while (i < m) buf[o++] = a[i++];
+            while (j < r) buf[o++] = a[j++];
+        }
+        std::swap(a, buf);
     }
     return res;
 }
