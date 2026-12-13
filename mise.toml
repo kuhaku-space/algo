@@ -48,6 +48,10 @@ run = ["ruff check tools", "ty check tools"]
 description = "test のファイル名と置き場所を検査する"
 run = "python3 tools/check_test_names.py"
 
+[tasks.docs-lint]
+description = "AGENTS.md と docs/ の大きさ・置き場所・日付・重複を検査する"
+run = "python3 tools/check_docs.py"
+
 [tasks.docs]
 description = "日本語リファレンスを docs/generated/ に生成する"
 run = "python3 tools/reference_docs.py build"
