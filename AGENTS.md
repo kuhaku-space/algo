@@ -21,6 +21,7 @@ These instructions and `docs/` are for agents only; `README.md` is for humans. R
 | `///` comments or `tools/reference/` | `mise run docs-check` |
 | Python in `tools/` | `mise run lint` and `mise run docs-check` (which runs the unit tests) |
 | `uses:` in `.github/` | `gh actions-lock`, and commit `actions.lock` with it |
+| `AGENTS.md` or `docs/` | `mise run docs-lint` |
 
 To profile, run `mise run profile <src> [input]`. To compare timings on WSL, alternate old and new in one session and compare CPU time from `/usr/bin/time -f '%U+%S'`.
 
@@ -39,4 +40,4 @@ To profile, run `mise run profile <src> [input]`. To compare timings on WSL, alt
 - Write for agents: imperative bullets, no preamble, and a reason only where a mistake is likely.
 - Put explanations where the reader already is: comments in config files and workflows, docstrings in `tools/`, messages of checks. `docs/` holds only rules that fit nowhere in the code.
 - State current rules only. History stays in git; open work goes to GitHub Issues.
-- List every file in `docs/` in the table above.
+- List every file in `docs/` in the table above. `mise run docs-lint` enforces this and a character budget; when over it, cut or move text into code rather than raising the limit.
