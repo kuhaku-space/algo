@@ -13,12 +13,14 @@
 #include <vector>
 
 /// @brief 行列の四則演算・行列式・累乗・転置・階数・逆行列・連立一次方程式・特性多項式
-/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`-`・`*` が要り、`T()` を加法単位元、`T::one()`
-/// があればそれを、無ければ `T(1)` を乗法単位元とする。`SemiringValue` を要素にすると半環の行列になる。階数・逆行列・
-/// 連立一次方程式・特性多項式は `T` を体とみなして `T(1) / x` で逆元を取るので、整数型では使えない (`static_assert`)。
-/// 浮動小数点数では絶対値最大の要素をピボットに選ぶが、零かどうかは `== T(0)` で判定する
+/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`*` が要り、`T()` を加法単位元、`T::one()`
+/// があればそれを、無ければ `T(1)` を乗法単位元とする。差・符号反転には `-`、スカラー除算には `/` が要る。
+/// 行列式は `-` と `/` が要り、整数型でも使える。階数・逆行列・連立一次方程式・特性多項式は `T` を体とみなして
+/// `T(1) / x` で逆元を取るので、整数型や `SemiringValue` では使えない (`static_assert`)。`SemiringValue`
+/// を要素にすると半環の行列になる。浮動小数点数では絶対値最大の要素をピボットに選ぶが、零かどうかは `== T(0)`
+/// で判定する
 /// @tparam T 要素の型
-/// @complexity $r\times c$ 行列の加減算・スカラー倍・転置は $O(rc)$、行列積は
+/// @complexity $r\times c$ 行列の加減算・スカラー倍・スカラー除算・転置は $O(rc)$、行列積は
 /// $O(rck)$。$r\times c$ 行列の階数は $O(rc\min(r, c))$。$n\times n$ 行列の行列式・逆行列・特性多項式は
 /// $O(n^3)$、k乗は $O(n^3\log k)$
 template <class T>
@@ -107,6 +109,21 @@ struct Matrix {
         for (auto &e : a) e *= x;
         return *this;
     }
+    /// @brief 全要素を `x` で割る
+    /// @details 整数型と浮動小数点数では各要素を `/` で割る (整数型では 0 方向への切り捨て)。それ以外の型では
+    /// `T(1) / x` を 1 回求めて各要素に掛ける
+    /// @pre `x` が 0 でないこと (`assert`)
+    /// @complexity $O(rc)$。整数型と浮動小数点数以外では他に逆元を 1 回取る
+    Matrix &operator/=(const T &x) {
+        assert(x != T(0));
+        if constexpr (std::is_arithmetic_v<T>) {
+            for (auto &e : a) e /= x;
+        } else {
+            const T inv = T(1) / x;
+            for (auto &e : a) e *= inv;
+        }
+        return *this;
+    }
 
     /// @brief 全要素の符号を反転した行列を返す
     /// @complexity $O(rc)$
@@ -170,6 +187,10 @@ struct Matrix {
     /// @brief 全要素を `x` 倍した行列を返す
     /// @complexity $O(rc)$
     friend Matrix operator*(const T &x, const Matrix &m) { return m * x; }
+    /// @brief 全要素を `x` で割った行列を返す
+    /// @pre `x` が 0 でないこと (`assert`)
+    /// @complexity $O(rc)$。整数型と浮動小数点数以外では他に逆元を 1 回取る
+    Matrix operator/(const T &x) const { return Matrix(*this) /= x; }
 
     /// @brief 列ベクトル `rhs` を右から掛けた結果を返す
     /// @pre `rhs` の長さが列数と等しいこと (`assert`)
@@ -206,6 +227,8 @@ struct Matrix {
     /// @pre 正方行列であること (`assert`)
     /// @complexity $O(n^3)$。体では他に逆元を $n$ 回取る
     T det() const {
+        static_assert(subtractable_and_divisible,
+                      "det は - と / のある要素型でのみ使える (SemiringValue では使えない)");
         assert(h == w);
         const int n = h;
         std::vector<T> b(a);
@@ -252,7 +275,7 @@ struct Matrix {
     /// @brief 階数を返す
     /// @complexity $O(rc\min(r, c))$
     int rank() const {
-        static_assert(!std::is_integral_v<T>, "rank は体でのみ使える");
+        static_assert(is_field, "rank は体の要素型でのみ使える (整数型や SemiringValue では使えない)");
         std::vector<T> b(a);
         return row_reduce(b, h, w, w, false).size();
     }
@@ -262,7 +285,7 @@ struct Matrix {
     /// @pre 正方行列であること (`assert`)
     /// @complexity $O(n^3)$
     std::optional<Matrix> inv() const {
-        static_assert(!std::is_integral_v<T>, "inv は体でのみ使える");
+        static_assert(is_field, "inv は体の要素型でのみ使える (整数型や SemiringValue では使えない)");
         assert(h == w);
         const int n = h;
         // [A | I] を被約階段行列にすると [I | A^{-1}] になる
@@ -285,7 +308,7 @@ struct Matrix {
     /// @pre `rhs` の長さが行数と等しいこと (`assert`)
     /// @complexity $O(rc\min(r, c))$
     std::optional<std::pair<std::vector<T>, std::vector<std::vector<T>>>> solve(const std::vector<T> &rhs) const {
-        static_assert(!std::is_integral_v<T>, "solve は体でのみ使える");
+        static_assert(is_field, "solve は体の要素型でのみ使える (整数型や SemiringValue では使えない)");
         assert((int)rhs.size() == h);
         // [A | b] を左 w 列で被約階段行列にする
         std::vector<T> b((std::size_t)h * (w + 1));
@@ -320,7 +343,8 @@ struct Matrix {
     /// @pre 正方行列であること (`assert`)
     /// @complexity $O(n^3)$
     std::vector<T> characteristic_polynomial() const {
-        static_assert(!std::is_integral_v<T>, "characteristic_polynomial は体でのみ使える");
+        static_assert(is_field,
+                      "characteristic_polynomial は体の要素型でのみ使える (整数型や SemiringValue では使えない)");
         assert(h == w);
         const int n = h;
         std::vector<T> b(a);
@@ -416,6 +440,13 @@ struct Matrix {
   private:
     int h = 0, w = 0;
     std::vector<T> a;
+
+    // 半環の要素型 (SemiringValue) には - と / が無い
+    static constexpr bool subtractable_and_divisible = requires(const T &x) {
+        x - x;
+        x / x;
+    };
+    static constexpr bool is_field = subtractable_and_divisible && !std::is_integral_v<T>;
 
     // 行優先の w 列の配列 b で、c 列目の [from, to) 行目から非零のピボットの行を返す。無ければ -1。
     // 浮動小数点数では絶対値が最大のものを選ぶ
