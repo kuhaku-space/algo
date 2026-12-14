@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "algebra/monoid.hpp"
-#include "algorithm/doubling.hpp"
+#include "data_structure/doubling.hpp"
 
 int main(void) {
     int n;

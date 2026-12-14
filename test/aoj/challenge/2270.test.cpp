@@ -2,7 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "algorithm/binary_search_boundary.hpp"
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "data_structure/wavelet_matrix_rectangle_sum.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/linear_lca.hpp"

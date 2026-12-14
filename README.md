@@ -35,8 +35,8 @@ g++ -std=c++23 -I lib your_solution.cpp
 
 | ディレクトリ                                 | 内容                                                                                      |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`lib/algorithm/`](lib/algorithm/) | 二分探索・座標圧縮・ダブリング・Mo's algorithm・LIS・転倒数・最大長方形 など |
-| [`lib/data_structure/`](lib/data_structure/) | セグメント木（遅延・双対・動的・2D）・ヒープ（Binary / Fibonacci / Radix / Interval など）・Fenwick Tree・累積和・Sparse Table・Union-Find・Wavelet Matrix・順序集合・Binary Trie・SWAG・領域木・Mex・hash-consing など |
+| [`lib/algorithm/`](lib/algorithm/) | 二分探索・Mo's algorithm・LIS・転倒数・最大長方形・区間演算 など |
+| [`lib/data_structure/`](lib/data_structure/) | セグメント木（遅延・双対・動的・2D）・ヒープ（Binary / Fibonacci / Radix / Interval など）・Fenwick Tree・累積和・座標圧縮・ダブリング・Sparse Table・Union-Find・Wavelet Matrix・順序集合・Binary Trie・SWAG・領域木・Mex・hash-consing など |
 | [`lib/algebra/`](lib/algebra/) | モノイド・半環の定義 |
 | [`lib/persistent_ds/`](lib/persistent_ds/)   | 永続・部分永続データ構造（配列・セグメント木・スタック/キュー・Union-Find）                |
 | [`lib/dp/`](lib/dp/)                         | Convex Hull Trick・Li Chao Tree・Slope Trick・monotone minima                             |

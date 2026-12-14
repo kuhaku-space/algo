@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <vector>
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "data_structure/fenwick_tree.hpp"
 #include "geometry/geometry.hpp"
 

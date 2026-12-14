@@ -4,7 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <vector>
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "data_structure/segment_tree.hpp"
 
 struct S {

@@ -7,8 +7,8 @@
   1. 名前に `persistent` を含む → `persistent_ds/`
   2. 分野に固有（グラフ・フロー・文字列・幾何・数論・組合せ・畳み込み・線形代数・DP・式の解析・乱数） → その分野。木専用のもの（HLD など）も `graph/`、CHT・Slope Trick も `dp/`
   3. モノイド・半環など代数構造の定義 → `algebra/`
-  4. 分野を問わず列・集合への問い合わせに答える構造 → `data_structure/`
-  5. 分野を問わない手法・関数 → `algorithm/`
+  4. 構築したオブジェクトに問い合わせ・更新を繰り返すもの → `data_structure/`（`CoordinateCompression`・`Doubling` も）
+  5. 入力から結果を 1 回で返すもの → `algorithm/`。クエリを溜めて `solve` を 1 回呼ぶクラス（`Mo`）も
 - セグ木・ヒープなどファミリ専用のディレクトリを作らない（ファミリの境界は曖昧で、置き場所を思い出す必要が生じる）。
 - 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`StringSuffixAutomaton`、`StaticModint`。
 - 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。

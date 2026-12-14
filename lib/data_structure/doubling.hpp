@@ -20,7 +20,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "algorithm/doubling.hpp"
+/// #include "data_structure/doubling.hpp"
 /// #include "algebra/monoid.hpp"
 ///
 /// int main() {

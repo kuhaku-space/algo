@@ -4,7 +4,7 @@
 #include <limits>
 #include <vector>
 #include "algebra/monoid.hpp"
-#include "algorithm/doubling.hpp"
+#include "data_structure/doubling.hpp"
 
 int main(void) {
     std::int64_t n, m, l;

@@ -2,7 +2,7 @@
 #include <cassert>
 #include <iostream>
 #include <vector>
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "data_structure/prefix_sum_2d.hpp"
 #include "data_structure/range_tree.hpp"
 

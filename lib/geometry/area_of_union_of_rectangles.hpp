@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 #include "algebra/monoid.hpp"
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "data_structure/lazy_segment_tree.hpp"
 
 /// @file
