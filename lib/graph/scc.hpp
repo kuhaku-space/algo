@@ -7,19 +7,28 @@
 #include "graph/graph.hpp"
 #include "internal/internal_csr.hpp"
 
-/// @brief 強連結成分分解
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
-/// @complexity $O(V+E)$
-template <graph_type G>
-std::vector<int> scc(const G &g) {
+namespace internal {
+
+// 隣接 range の要素から行き先の頂点を取り出す（辺なら to()、Csr<int> なら値そのもの）
+template <class E>
+constexpr int scc_head(const E &e) {
+    if constexpr (std::is_integral_v<E>) return e;
+    else return e.to();
+}
+
+// g.size()、g[v].size()、g[v][i] だけを使う Kosaraju 法
+template <class G>
+std::vector<int> scc_impl(const G &g) {
     int n = g.size();
     std::vector<int> comp(n, -1), order;
+    order.reserve(n);
     std::vector<bool> used(n);
 
     std::vector<std::pair<int, int>> redges;
-    redges.reserve(g.edge_count());
-    for (auto &e : g.all_edges()) redges.emplace_back(e.to(), e.from());
-    internal::Csr<int> rg(n, redges);
+    for (int v = 0; v < n; ++v) {
+        for (auto &e : g[v]) redges.emplace_back(scc_head(e), v);
+    }
+    Csr<int> rg(n, redges);
 
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）
     // stk には頂点と隣接リストの走査位置を積む。子を処理し終えた後に
@@ -33,7 +42,7 @@ std::vector<int> scc(const G &g) {
         while (!stk.empty()) {
             auto &[v, idx] = stk.back();
             if (idx < (int)g[v].size()) {
-                int to = g[v][idx++].to();
+                int to = scc_head(g[v][idx++]);
                 if (!used[to]) {
                     used[to] = true;
                     stk.emplace_back(to, 0);
@@ -44,13 +53,13 @@ std::vector<int> scc(const G &g) {
             }
         }
     }
-    std::reverse(order.begin(), order.end());
 
-    // 逆グラフ上の反復 DFS で連結成分番号を振る
+    // 帰りがけ順の逆順に、逆グラフ上の反復 DFS で成分番号を振る
     std::vector<int> rstk;
     rstk.reserve(n);
     int ptr = 0;
-    for (auto i : order) {
+    for (auto it = order.rbegin(); it != order.rend(); ++it) {
+        int i = *it;
         if (~comp[i]) continue;
         comp[i] = ptr;
         rstk.emplace_back(i);
@@ -65,70 +74,25 @@ std::vector<int> scc(const G &g) {
         }
         ++ptr;
     }
-
     return comp;
-};
+}
 
-std::vector<int> scc(const internal::Csr<int> &g) {
-    int n = g.size();
-    std::vector<int> comp(n, -1), order;
-    std::vector<bool> used(n);
+}  // namespace internal
 
-    std::vector<std::pair<int, int>> redges;
-    redges.reserve(g.elist.size());
-    for (int i = 0; i < n; ++i) {
-        for (int u : g[i]) redges.emplace_back(u, i);
-    }
-    internal::Csr<int> rg(n, redges);
+/// @brief 強連結成分分解
+/// @return 各頂点の成分番号（0 始まり）。番号はトポロジカル順で、辺 $u \to v$ があれば
+///         `comp[u] <= comp[v]` になる。
+/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @complexity $O(V+E)$
+template <graph_type G>
+std::vector<int> scc(const G &g) {
+    return internal::scc_impl(g);
+}
 
-    // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）
-    // CSR は隣接リストの走査をイテレータで進める。子を処理し終えた後に
-    // order へ push することで、再帰版と同じ帰りがけ順を再現する。
-    using cit = std::vector<int>::const_iterator;
-    std::vector<std::pair<int, std::pair<cit, cit>>> stk;
-    stk.reserve(n);
-    for (int s = 0; s < n; ++s) {
-        if (used[s]) continue;
-        used[s] = true;
-        stk.emplace_back(s, std::make_pair(g[s].begin(), g[s].end()));
-        while (!stk.empty()) {
-            auto &[v, it] = stk.back();
-            if (it.first != it.second) {
-                int to = *it.first++;
-                if (!used[to]) {
-                    used[to] = true;
-                    stk.emplace_back(to, std::make_pair(g[to].begin(), g[to].end()));
-                }
-            } else {
-                order.emplace_back(v);
-                stk.pop_back();
-            }
-        }
-    }
-    std::reverse(order.begin(), order.end());
-
-    // 逆グラフ上の反復 DFS で連結成分番号を振る
-    std::vector<int> rstk;
-    rstk.reserve(n);
-    int ptr = 0;
-    for (auto i : order) {
-        if (~comp[i]) continue;
-        comp[i] = ptr;
-        rstk.emplace_back(i);
-        while (!rstk.empty()) {
-            int v = rstk.back();
-            rstk.pop_back();
-            for (int u : rg[v]) {
-                if (~comp[u]) continue;
-                comp[u] = ptr;
-                rstk.emplace_back(u);
-            }
-        }
-        ++ptr;
-    }
-
-    return comp;
-};
+/// @brief 辺の重みも ID も持たない `internal::Csr<int>` の強連結成分分解（`TwoSat` などが使う）
+/// @return `scc(const G &)` と同じくトポロジカル順の成分番号
+/// @complexity $O(V+E)$
+inline std::vector<int> scc(const internal::Csr<int> &g) { return internal::scc_impl(g); }
 
 /// @brief 強連結成分を 1 頂点に縮約したグラフ（DAG）を返す
 /// @param comp `scc(g)` が返す各頂点の成分番号
