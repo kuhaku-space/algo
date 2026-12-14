@@ -3,8 +3,8 @@
 #include <iostream>
 #include <limits>
 #include <vector>
-#include "algorithm/doubling.hpp"
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
+#include "data_structure/doubling.hpp"
 
 int main(void) {
     std::int64_t n, m, l;

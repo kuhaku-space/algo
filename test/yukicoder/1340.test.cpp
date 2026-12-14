@@ -1,8 +1,8 @@
 // competitive-verifier: PROBLEM https://yukicoder.me/problems/no/1340
 #include <cstdint>
 #include <iostream>
-#include "linalg/matrix.hpp"
-#include "linalg/semiring.hpp"
+#include "algebra/semiring.hpp"
+#include "linear_algebra/matrix.hpp"
 
 // 辺を 0、辺の無い所を +inf とすると、T 乗の成分が +inf でないことがちょうど T 歩で到達できることを表す
 using S = SemiringValue<MinPlus<int>>;

@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/1508
 #include <iostream>
+#include "algebra/monoid.hpp"
 #include "data_structure/dynamic_sequence.hpp"
-#include "segtree/monoid.hpp"
 
 int main(void) {
     int n, q;

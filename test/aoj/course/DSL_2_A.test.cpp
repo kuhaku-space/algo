@@ -2,10 +2,10 @@
 #include <cassert>
 #include <iostream>
 #include <limits>
-#include "segtree/dynamic_segment_tree.hpp"
-#include "segtree/lazy_segment_tree.hpp"
-#include "segtree/monoid.hpp"
-#include "segtree/segment_tree.hpp"
+#include "algebra/monoid.hpp"
+#include "data_structure/dynamic_segment_tree.hpp"
+#include "data_structure/lazy_segment_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 
 int main(void) {
     int n, q;

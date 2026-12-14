@@ -1,6 +1,6 @@
 #pragma once
 #include <vector>
-#include "convolution/formal_power_series.hpp"
+#include "polynomial/formal_power_series.hpp"
 
 /// @brief ベル数を $B_0$ から $B_n$ まで列挙する
 /// @details 形式的冪級数 $\exp(\exp(x)-1)$ からベル数を求める。

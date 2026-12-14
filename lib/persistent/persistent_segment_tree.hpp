@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 永続セグメント木
 /// @tparam S データのモノイド

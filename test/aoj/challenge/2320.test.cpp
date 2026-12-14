@@ -6,7 +6,7 @@
 #include <numeric>
 #include <string>
 #include <vector>
-#include "algorithm/doubling.hpp"
+#include "data_structure/doubling.hpp"
 #include "graph/grid.hpp"
 
 int main(void) {

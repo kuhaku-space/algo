@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://yukicoder.me/problems/no/3327
 #include <iostream>
 #include <vector>
-#include "segtree/segment_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 
 int main(void) {
     int n, q;

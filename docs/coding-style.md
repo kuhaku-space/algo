@@ -3,10 +3,15 @@
 ## 置き場所と include
 
 - include ルートは `lib/`。ヘッダ間も `lib/` からの相対パスで書く（`#include "number_theory/modint.hpp"`）。
-- データ構造は `lib/data_structure/` に置き、ファミリ専用のディレクトリを作らない。例外は名前で判別できる `segtree/`・`heap/`・`persistent_ds/`（名前に `persistent` を含むものすべて）だけ。
+- ディレクトリは上から順に、最初に当てはまるものにする。
+  1. 名前に `persistent` を含む → `persistent/`
+  2. 分野に固有 → その分野。分野は使い道ではなく扱う対象で決める: グラフ・木（`graph/`）、フロー・マッチング（`flow/`）、文字列（`string/`）、点・図形（`geometry/`）、整数・有理数とその数値型（`number_theory/`）、数え上げに現れる数（`combinatorics/`）、多項式・形式的冪級数・数列（`polynomial/`）、行列・ベクトル空間（`linear_algebra/`）、式（`parser/`）、乱数（`random/`）。DP は手法なので分野にしない
+  3. モノイド・半環など代数構造の定義 → `algebra/`
+  4. 構築したオブジェクトに問い合わせ・更新を繰り返すもの → `data_structure/`（`CoordinateCompression`・`Doubling` も）
+  5. 入力から結果を 1 回で返すもの → `algorithm/`。クエリを溜めて `solve` を 1 回呼ぶクラス（`Mo`）も
+- セグ木・ヒープなどファミリ専用のディレクトリを作らない（ファミリの境界は曖昧で、置き場所を思い出す必要が生じる）。
 - 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`StringSuffixAutomaton`、`StaticModint`。
 - 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。
-- グラフと木のアルゴリズム・データ構造は、木専用のもの（HLD・link-cut tree など）も `lib/graph/` に置く。
 
 ## 基本
 

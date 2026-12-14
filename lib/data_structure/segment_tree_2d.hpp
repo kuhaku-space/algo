@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <iterator>
 #include <vector>
-#include "segtree/dynamic_segment_tree.hpp"
+#include "data_structure/dynamic_segment_tree.hpp"
 
 /// @brief 二次元セグメント木
 /// @complexity 点更新・矩形積は $O(\log h\log w)$

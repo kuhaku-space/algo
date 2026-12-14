@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "convolution/formal_power_series.hpp"
+#include "polynomial/formal_power_series.hpp"
 
 using Mint = Modint998;
 

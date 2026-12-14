@@ -7,7 +7,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "data_structure/union_find.hpp"
 #include "geometry/geometry.hpp"
 

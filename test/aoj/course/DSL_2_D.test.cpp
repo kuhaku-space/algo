@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/DSL_2_D
 #include <iostream>
 #include <limits>
-#include "segtree/dual_segment_tree.hpp"
+#include "data_structure/dual_segment_tree.hpp"
 
 int main(void) {
     int n, q;

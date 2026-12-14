@@ -5,7 +5,7 @@
 #include <tuple>
 #include <vector>
 #include "data_structure/range_tree.hpp"
-#include "segtree/segment_tree_2d.hpp"
+#include "data_structure/segment_tree_2d.hpp"
 
 int main(void) {
     int n, q;

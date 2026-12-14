@@ -2,7 +2,7 @@
 #include <bit>
 #include <cassert>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @file
 /// @brief スパーステーブル (Sparse Table)
@@ -10,7 +10,7 @@
 ///          Range Minimum Query、Range Maximum Query、GCD などに適する。
 /// @note クエリでは区間を同じ長さの 2 区間で重ねて覆うため、演算が冪等である必要がある。
 /// @note 和や積のような非冪等演算には `data_structure/disjoint_sparse_table.hpp`、
-///       更新が必要なら `segtree/segment_tree.hpp` を使う。
+///       更新が必要なら `data_structure/segment_tree.hpp` を使う。
 /// @note 空区間 `prod(l, l)` は `M::id()` を返す。構築後の要素更新はできない。
 /// @code
 /// #include <iostream>

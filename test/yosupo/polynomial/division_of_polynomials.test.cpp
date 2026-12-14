@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/division_of_polynomials
 #include <iostream>
 #include <vector>
-#include "convolution/formal_power_series.hpp"
+#include "polynomial/formal_power_series.hpp"
 
 using Mint = Modint998;
 

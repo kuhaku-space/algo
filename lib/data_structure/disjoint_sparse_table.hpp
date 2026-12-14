@@ -2,7 +2,7 @@
 #include <bit>
 #include <cassert>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief Disjoint Sparse Table
 /// @complexity 構築は $O(n\log n)$、区間積は $O(1)$

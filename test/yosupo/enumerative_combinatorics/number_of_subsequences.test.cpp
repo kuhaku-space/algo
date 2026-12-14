@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
-#include "algorithm/coordinate_compression.hpp"
+#include "data_structure/coordinate_compression.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;

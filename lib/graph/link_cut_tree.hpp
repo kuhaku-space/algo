@@ -1,7 +1,7 @@
 #pragma once
 #include <utility>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief Link-Cut Tree
 /// @complexity 構築は $O(n)$、link・cut・reroot・exposeは償却 $O(\log n)$

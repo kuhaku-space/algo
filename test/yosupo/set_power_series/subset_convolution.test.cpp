@@ -1,8 +1,8 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/subset_convolution
 #include <iostream>
 #include <vector>
-#include "convolution/subset_convolution.hpp"
 #include "number_theory/modint.hpp"
+#include "polynomial/subset_convolution.hpp"
 
 using Mint = Modint998;
 

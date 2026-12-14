@@ -1,8 +1,8 @@
 #pragma once
 #include <concepts>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "graph/graph.hpp"
-#include "segtree/monoid.hpp"
 
 /// @brief 全方位木dp用モノイドの確定値型（`key_type`、省略時は `value_type`）
 /// @details 全方位木dp は 2 つの型を扱う:

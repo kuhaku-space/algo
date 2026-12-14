@@ -2,9 +2,9 @@
 #include <cassert>
 #include <iostream>
 #include <string>
-#include "heap/dary_heap.hpp"
-#include "heap/interval_heap.hpp"
-#include "heap/meldable_heap.hpp"
+#include "data_structure/dary_heap.hpp"
+#include "data_structure/interval_heap.hpp"
+#include "data_structure/meldable_heap.hpp"
 #include "template/sonic.hpp"
 
 int main(void) {

@@ -24,7 +24,7 @@
 /// #include <iostream>
 /// #include <string>
 /// #include <vector>
-/// #include "dp/path_recorder.hpp"
+/// #include "data_structure/path_recorder.hpp"
 ///
 /// int main() {
 ///     // 最長共通部分列 (LCS) を 1 つ復元する

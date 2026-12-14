@@ -4,8 +4,8 @@
 #include <iostream>
 #include <limits>
 #include <vector>
-#include "algorithm/prefix_sum.hpp"
-#include "heap/priority_k_sum.hpp"
+#include "data_structure/prefix_sum.hpp"
+#include "data_structure/priority_k_sum.hpp"
 
 int main(void) {
     while (true) {

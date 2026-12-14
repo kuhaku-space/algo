@@ -1,6 +1,6 @@
 #pragma once
 #include <stack>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief Sliding Window Aggregation
 template <monoid M>

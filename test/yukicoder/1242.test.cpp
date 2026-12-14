@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "algorithm/doubling.hpp"
+#include "data_structure/doubling.hpp"
 #include "graph/functional_graph.hpp"
 
 int main(void) {

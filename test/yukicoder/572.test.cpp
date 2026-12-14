@@ -2,8 +2,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
-#include "linalg/matrix.hpp"
-#include "linalg/semiring.hpp"
+#include "algebra/semiring.hpp"
+#include "linear_algebra/matrix.hpp"
 
 using S = SemiringValue<MaxPlus<std::int64_t>>;
 

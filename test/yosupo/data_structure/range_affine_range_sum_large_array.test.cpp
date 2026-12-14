@@ -2,8 +2,8 @@
 #include <iostream>
 #include <utility>
 #include <vector>
+#include "data_structure/dynamic_lazy_segment_tree.hpp"
 #include "number_theory/modint.hpp"
-#include "segtree/dynamic_lazy_segment_tree.hpp"
 
 using Mint = Modint998;
 

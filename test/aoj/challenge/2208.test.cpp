@@ -2,7 +2,7 @@
 #include <iostream>
 #include <numeric>
 #include <vector>
-#include "heap/interval_heap.hpp"
+#include "data_structure/interval_heap.hpp"
 
 int main(void) {
     while (true) {

@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/system_of_linear_equations
 #include <iostream>
 #include <vector>
-#include "linalg/matrix.hpp"
+#include "linear_algebra/matrix.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;

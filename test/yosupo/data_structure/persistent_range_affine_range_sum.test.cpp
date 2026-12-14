@@ -3,7 +3,7 @@
 #include <utility>
 #include <vector>
 #include "number_theory/modint.hpp"
-#include "persistent_ds/persistent_segment_tree.hpp"
+#include "persistent/persistent_segment_tree.hpp"
 
 using Mint = Modint998;
 

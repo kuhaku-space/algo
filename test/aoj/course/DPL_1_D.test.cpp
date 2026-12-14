@@ -3,7 +3,7 @@
 #include <iostream>
 #include <iterator>
 #include <vector>
-#include "string/misc.hpp"
+#include "algorithm/longest_increasing_subsequence.hpp"
 
 int main(void) {
     int n;

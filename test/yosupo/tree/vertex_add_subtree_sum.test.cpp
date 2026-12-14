@@ -6,11 +6,11 @@
 #include <utility>
 #include <vector>
 #include "data_structure/fenwick_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 #include "data_structure/union_find.hpp"
 #include "graph/dsu_on_tree.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/euler_tour.hpp"
-#include "segtree/segment_tree.hpp"
 
 // オイラーツアー + セグメント木でオンラインに処理する版。
 std::vector<std::int64_t> solve_euler_tour(int n, const std::vector<int> &a, const std::vector<int> &p,

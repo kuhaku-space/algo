@@ -1,6 +1,6 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/matrix_rank
 #include <iostream>
-#include "linalg/matrix.hpp"
+#include "linear_algebra/matrix.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;

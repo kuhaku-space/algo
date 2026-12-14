@@ -24,7 +24,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "convolution/convolution.hpp"
+/// #include "polynomial/convolution.hpp"
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {

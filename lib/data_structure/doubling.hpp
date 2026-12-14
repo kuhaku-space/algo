@@ -5,7 +5,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @file
 /// @brief ダブリング (doubling)
@@ -20,8 +20,8 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "algorithm/doubling.hpp"
-/// #include "segtree/monoid.hpp"
+/// #include "data_structure/doubling.hpp"
+/// #include "algebra/monoid.hpp"
 ///
 /// int main() {
 ///     std::vector<int> to = {1, 2, 0};

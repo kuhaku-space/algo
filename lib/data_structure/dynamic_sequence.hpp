@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 動的配列（スプレー木、反転可能、遅延伝播対応）
 /// @details 親ポインタを持つ反復版 splay で根に運んだノードを起点に split/merge を構成する

@@ -1,8 +1,8 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/DSL_2_H
 #include <cstdint>
 #include <iostream>
-#include "segtree/lazy_segment_tree.hpp"
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
+#include "data_structure/lazy_segment_tree.hpp"
 
 int main(void) {
     int n, q;

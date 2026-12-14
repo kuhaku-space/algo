@@ -1,7 +1,7 @@
 #pragma once
 #include <cassert>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 永続双対セグメント木
 /// @complexity 構築は $O(n)$、点取得・区間作用は $O(\log n)$

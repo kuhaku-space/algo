@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 動的遅延評価セグメント木
 /// @tparam S データのモノイド
