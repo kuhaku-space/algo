@@ -16,9 +16,9 @@ int main(void) {
             n = std::max({n, a + 1, b + 1});
         }
 
-        list_graph<void> g(n);
-        csr_graph<void> h(n);
-        list_graph<void> dg(n);
+        ListGraph<void> g(n);
+        CsrGraph<void> h(n);
+        ListGraph<void> dg(n);
         for (auto [s, t] : es) {
             g.add_edges(s, t);
             h.add_edges(s, t);

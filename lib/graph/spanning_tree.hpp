@@ -4,15 +4,15 @@
 #include "graph/graph.hpp"
 
 /// @brief 頂点 r を含む連結成分の BFS 木（全域木）を無向グラフとして返す
-/// @details 木の辺は入力の辺の重みを保つ。重みなしグラフなら `list_graph<void>` を返す。
+/// @details 木の辺は入力の辺の重みを保つ。重みなしグラフなら `ListGraph<void>` を返す。
 ///          r から到達できない頂点は孤立点になる。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
-list_graph<graph_weight_arg_t<G>> spanning_tree(const G &g, int r = 0) {
+ListGraph<graph_weight_arg_t<G>> spanning_tree(const G &g, int r = 0) {
     using W = graph_weight_arg_t<G>;
     int n = g.size();
-    list_graph<W> res(n);
+    ListGraph<W> res(n);
     std::vector<bool> visited(n);
     // que を BFS のキューとして使う
     std::vector<int> que{r};

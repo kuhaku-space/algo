@@ -5,7 +5,7 @@
 #include "graph/graph.hpp"
 
 /// @brief DSU on Tree
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity 前処理 $O(n+q)$、solveはcallback呼出し $O((n+q)\log n)$ 回
 template <graph_type G>
 struct dsu_on_tree {

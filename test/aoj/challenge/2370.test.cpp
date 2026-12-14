@@ -12,7 +12,7 @@
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    list_graph<void> g(n);
+    ListGraph<void> g(n);
     UnionFind uf(n);
     for (int i = 0; i < m; ++i) {
         int a, b;

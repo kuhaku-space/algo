@@ -86,7 +86,7 @@ std::vector<int> scc_impl(const G &g) {
 /// @brief 強連結成分分解
 /// @return 各頂点の成分番号（0 始まり）。番号はトポロジカル順で、辺 $u \to v$ があれば
 ///         `comp[u] <= comp[v]` になる。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::vector<int> strongly_connected_components(const G &g) {
@@ -101,17 +101,17 @@ inline std::vector<int> strongly_connected_components(const internal::Csr<int> &
 /// @brief 強連結成分を 1 頂点に縮約したグラフ（DAG）を返す
 /// @param comp `strongly_connected_components(g)` が返す各頂点の成分番号
 /// @return 頂点数が成分数の有向グラフ。成分をまたぐ辺を重みを保ってすべて残す（多重辺もそのまま）。
-///         重みなしグラフなら `list_graph<void>` を返す。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+///         重みなしグラフなら `ListGraph<void>` を返す。
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
-list_graph<graph_weight_arg_t<G>> condensation(const G &g, const std::vector<int> &comp) {
+ListGraph<graph_weight_arg_t<G>> condensation(const G &g, const std::vector<int> &comp) {
     using W = graph_weight_arg_t<G>;
     int n = g.size();
     assert((int)comp.size() == n);
     int k = 0;
     for (int c : comp) k = std::max(k, c + 1);
-    list_graph<W> res(k);
+    ListGraph<W> res(k);
     for (int v = 0; v < n; ++v) {
         for (auto &e : g[v]) {
             int x = comp[v], y = comp[e.to()];

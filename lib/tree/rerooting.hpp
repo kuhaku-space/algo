@@ -53,7 +53,7 @@ concept rerooting_monoid =
 ///          集約型 `value_type` と確定値型 `key_type`（省略時 `value_type`）を区別でき、
 ///          `operator[]` は確定値型を返す。
 /// @tparam M 全方位木dp用モノイド（`rerooting_monoid`）
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @tparam U 頂点データの型
 /// @complexity 構築は $O(V + E)$、結果の参照とイテレータ取得は $O(1)$
 template <class M, weighted_graph_type G, class U>

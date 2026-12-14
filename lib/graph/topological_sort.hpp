@@ -5,7 +5,7 @@
 
 /// @brief トポロジカルソート
 /// @details DFS の帰りがけ順を反転した順序を返す。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @return すべての辺 $u \to v$ で $u$ が $v$ より前に来る頂点の列。閉路があれば空。
 /// @complexity $O(V+E)$
 template <graph_type G>

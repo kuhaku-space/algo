@@ -8,7 +8,7 @@
 int main(void) {
     int n;
     std::cin >> n;
-    list_graph<void> g(n);
+    ListGraph<void> g(n);
     for (int i = 0; i < n; ++i) {
         int k;
         std::cin >> k;

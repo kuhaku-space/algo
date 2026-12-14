@@ -10,7 +10,7 @@
 int main(void) {
     int v, e;
     std::cin >> v >> e;
-    list_graph<std::int64_t> g(v), h(v + 1);
+    ListGraph<std::int64_t> g(v), h(v + 1);
     while (e--) {
         int s, t, d;
         std::cin >> s >> t >> d;

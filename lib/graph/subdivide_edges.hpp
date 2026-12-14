@@ -17,9 +17,9 @@
 /// $2i + 1$ になる。
 /// 実重み付きなら 2 本とも元の重みを持ち、重みなしなら重みなしのままなので、
 /// どちらでも任意の 2 頂点間の距離はちょうど 2 倍になる。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @param g 頂点数 $n$ のグラフ。$m$ は辺 ID の最大値 $+ 1$（`add_edge` / `add_edges` で作ったグラフなら辺数）
-/// @return 頂点数 $n + m$ の `list_graph`。重みの型は `g` と同じ。格納されていない辺 ID の頂点 $n + i$ は孤立点になる
+/// @return 頂点数 $n + m$ の `ListGraph`。重みの型は `g` と同じ。格納されていない辺 ID の頂点 $n + i$ は孤立点になる
 /// @complexity $O(n + m)$
 /// @code
 /// #include <iostream>
@@ -27,7 +27,7 @@
 /// #include "graph/subdivide_edges.hpp"
 ///
 /// int main() {
-///     list_graph<int> g(3);
+///     ListGraph<int> g(3);
 ///     g.add_edges(0, 1, 5);  // 辺 0（無向）
 ///     g.add_edge(1, 2, 7);   // 辺 1（有向）
 ///     auto h = subdivide_edges(g);
@@ -57,7 +57,7 @@ auto subdivide_edges(const G &g) {
         }
     }
     int m = cnt.size();
-    list_graph<W> res(n + m);
+    ListGraph<W> res(n + m);
     for (int i = 0; i < m; ++i) {
         if (cnt[i] == 0) continue;
         // 無向辺は走査順だと逆向きに見つかることがあるので、追加時の向きが分かればそれに揃える

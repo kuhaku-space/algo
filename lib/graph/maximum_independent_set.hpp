@@ -7,7 +7,7 @@
 
 /// @brief 最大独立集合
 /// @see https://www.slideshare.net/wata_orz/ss-12131479
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @note 頂点数は 64 以下であること。
 /// @complexity 最悪 $O(2^V V)$
 template <graph_type G>

@@ -15,7 +15,7 @@
 // Leftist heap (Leftist = true) と skew heap (Leftist = false) の両方で同じ結果になることを検証する。
 template <bool Leftist>
 std::vector<std::int64_t> solve(int n, int m, const std::vector<std::tuple<int, int, int>> &edges,
-                                const std::vector<bool> &used, std::int64_t sum, const list_graph<int> &g) {
+                                const std::vector<bool> &used, std::int64_t sum, const ListGraph<int> &g) {
     std::vector<MeldableHeap<std::pair<int, int>, std::greater<>, Leftist>> heap(n);
     for (int x = 0; x < m; ++x) {
         if (used[x]) continue;
@@ -55,7 +55,7 @@ int main(void) {
     std::sort(ord.begin(), ord.end(), [&](int x, int y) { return std::get<2>(edges[x]) < std::get<2>(edges[y]); });
     std::int64_t sum = 0;
     UnionFind uf(n);
-    list_graph<int> g(n);
+    ListGraph<int> g(n);
     std::vector<bool> used(m);
     for (auto x : ord) {
         auto [u, v, w] = edges[x];

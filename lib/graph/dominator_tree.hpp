@@ -10,7 +10,7 @@
 ///          すべての経路が必ず通る頂点のうち、$v$ に最も近いものが $\mathrm{idom}(v)$。
 ///          $\mathrm{idom}(root) = root$ とする。`root` から到達不能な頂点は $-1$。
 ///          辺の重みは無視する。計算量はほぼ $O((V + E)\alpha(V))$。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity 構築は $O((V+E)\alpha(V))$、問合せは $O(1)$
 template <graph_type G>
 struct dominator_tree {

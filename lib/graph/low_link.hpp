@@ -4,7 +4,7 @@
 #include "graph/graph.hpp"
 
 /// @brief LowLink
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity 構築は $O(V+E)$、取得は $O(1)$
 template <graph_type G>
 struct LowLink {

@@ -48,7 +48,7 @@ int main() {
         val[i] = {1, 0, x, 1};
     }
 
-    list_graph<void> g(2 * n - 1);
+    ListGraph<void> g(2 * n - 1);
     for (int i = 0; i < n - 1; ++i) {
         int u, v;
         Mint b, c;

@@ -11,7 +11,7 @@
 ///          - 重心分解木の再帰は深さ $O(\log n)$ なので再帰で実装する。
 ///          - 連結成分の走査・部分木サイズ計算・距離計算は深さ $n$ になりうるため
 ///            すべて BFS 反復で行い、鎖状の木でもスタックオーバーフローしない。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可。距離は辺数で数える）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可。距離は辺数で数える）
 /// @complexity 構築・全重心の走査は $O(n \log n)$
 template <graph_type G>
 struct centroid_decomposition {
@@ -160,7 +160,7 @@ struct centroid_decomposition {
 /// @brief 重心分解木の親配列だけを返す簡易版。
 /// @param g 木
 /// @return `std::vector<int>` 重心分解木における各頂点の親（根は -1）
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(n\log n)$
 template <graph_type G>
 std::vector<int> centroid_decomposition_par(const G &g) {

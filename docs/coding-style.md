@@ -27,7 +27,7 @@
 
 ## ドメイン別
 
-- グラフ: `graph_type` / `weighted_graph_type` の concept で書き、`list_graph<T>` と `csr_graph<T>` の両方に対応させる。
+- グラフ: `graph_type` / `weighted_graph_type` の concept で書き、`ListGraph<T>` と `CsrGraph<T>` の両方に対応させる。
 - ヒープ: `Key` が順序の基準、`Value` が付随データ。API は `push(key, value)` / `top() -> pair<key, value>` / `update(handle, key)`。`shortest_path` では `Heap<距離, 頂点, Comp>` として使う。
 - 「付随データなし」を表す型引数 `void` は、部分特殊化せず `std::conditional_t<std::is_void_v<V>, std::monostate, V>` に正規化して本体を 1 つにする（API の差は `if constexpr`、空のメンバは `[[no_unique_address]]`）。例: `radix_heap`、`Doubling`。`void` で別のデータ構造を選ぶもの（`matrix_graph<void>` が `vector<vector<bool>>` を持つなど）は部分特殊化のままにする。
 

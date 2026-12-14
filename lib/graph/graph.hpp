@@ -10,7 +10,7 @@
 #include <vector>
 
 /// @file
-/// @brief グラフ表現 (list_graph / csr_graph)
+/// @brief グラフ表現 (ListGraph / CsrGraph)
 /// @details 重み付き・重みなしグラフを、更新しやすい隣接リストまたは連続領域の CSR として表現する。
 ///          共通の concept により各グラフアルゴリズムへ渡せる。
 
@@ -40,7 +40,7 @@ struct Unweighted {
 
 namespace internal {
 
-/// @brief `list_graph<T>` / `csr_graph<T>` の共通部分（CRTP）
+/// @brief `ListGraph<T>` / `CsrGraph<T>` の共通部分（CRTP）
 /// @details 辺型・辺 ID の採番・標準入力からの辺の読み込みを持つ。
 ///          派生型は、有向辺を 1 本格納する `store_edge(e, first)`（`first` はその辺 ID の最初の 1 本か）、
 ///          辺 ID から最初に格納した辺を返す `stored_edge(id)`、格納した全有向辺に関数を適用する
@@ -98,7 +98,7 @@ struct GraphBase {
 
     /// @brief 各頂点の出次数の配列を返す
     /// @details 無向辺は両端点の出次数に 1 ずつ数えるので、無向グラフでは次数の配列になる。
-    ///          自己ループの無向辺はその頂点に 2 と数える。`csr_graph<T>` でも `build()` 前に呼べる。
+    ///          自己ループの無向辺はその頂点に 2 と数える。`CsrGraph<T>` でも `build()` 前に呼べる。
     /// @return 長さ $V$ の配列。$i$ 番目が頂点 $i$ の出次数
     /// @complexity $O(V+E)$
     std::vector<int> out_degrees() const {
@@ -109,7 +109,7 @@ struct GraphBase {
 
     /// @brief 各頂点の入次数の配列を返す
     /// @details 無向辺は両端点の入次数に 1 ずつ数えるので、無向グラフでは `out_degrees()` と一致する。
-    ///          `csr_graph<T>` でも `build()` 前に呼べる。
+    ///          `CsrGraph<T>` でも `build()` 前に呼べる。
     /// @return 長さ $V$ の配列。$i$ 番目が頂点 $i$ の入次数
     /// @complexity $O(V+E)$
     std::vector<int> in_degrees() const {
@@ -150,8 +150,8 @@ struct GraphBase {
     }
 
     /// @brief 標準入力からm本の有向辺を追加する
-    /// @details `csr_graph<T>` では読み込み後に `build()` まで行う。
-    /// @complexity $O(m)$（`csr_graph<T>` は構築を含めて $O(V+m)$）
+    /// @details `CsrGraph<T>` では読み込み後に `build()` まで行う。
+    /// @complexity $O(m)$（`CsrGraph<T>` は構築を含めて $O(V+m)$）
     void input_edge(int m, int origin = 1) {
         derived().begin_input(m, m);
         for (int i = 0; i < m; ++i) {
@@ -169,8 +169,8 @@ struct GraphBase {
     }
 
     /// @brief 標準入力からm本の無向辺を追加する
-    /// @details `csr_graph<T>` では読み込み後に `build()` まで行う。
-    /// @complexity $O(m)$（`csr_graph<T>` は構築を含めて $O(V+m)$）
+    /// @details `CsrGraph<T>` では読み込み後に `build()` まで行う。
+    /// @complexity $O(m)$（`CsrGraph<T>` は構築を含めて $O(V+m)$）
     void input_edges(int m, int origin = 1) {
         derived().begin_input(m, 2 * m);
         for (int i = 0; i < m; ++i) {
@@ -207,12 +207,12 @@ struct GraphBase {
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
 ///
 /// 各頂点の隣接辺を可変長 vector で保持する。動的な辺追加に強く、
-/// 連続領域に詰める `csr_graph<T>` と参照系 API は共通。
+/// 連続領域に詰める `CsrGraph<T>` と参照系 API は共通。
 /// @complexity 構築は $O(V)$、辺追加は償却 $O(1)$、参照は $O(1)$
 template <class T>
-struct list_graph : internal::GraphBase<list_graph<T>, T> {
+struct ListGraph : internal::GraphBase<ListGraph<T>, T> {
   private:
-    using Base = internal::GraphBase<list_graph<T>, T>;
+    using Base = internal::GraphBase<ListGraph<T>, T>;
     using Base::_size;
     friend Base;
 
@@ -221,11 +221,11 @@ struct list_graph : internal::GraphBase<list_graph<T>, T> {
 
     /// @brief 頂点を持たないグラフを構築する
     /// @complexity $O(1)$
-    list_graph() : Base(), edges(), edge_list() {}
+    ListGraph() : Base(), edges(), edge_list() {}
 
     /// @brief v頂点のグラフを構築する
     /// @complexity $O(V)$
-    explicit list_graph(int v) : Base(v), edges(v), edge_list() {}
+    explicit ListGraph(int v) : Base(v), edges(v), edge_list() {}
 
     /// @brief 頂点iの隣接辺列を取得する
     /// @complexity $O(1)$
@@ -294,7 +294,7 @@ struct list_graph : internal::GraphBase<list_graph<T>, T> {
 /// @brief CSR（Compressed Sparse Row）形式の重み付きグラフ
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
 ///
-/// `list_graph<T>` と同等の参照系 API（`operator[]` での隣接走査、`get_edge`、
+/// `ListGraph<T>` と同等の参照系 API（`operator[]` での隣接走査、`get_edge`、
 /// `edge_count`、`num_edges`、`all_edges`）を提供するが、隣接リストを
 /// 1 本の連続領域（CSR）に詰めるためキャッシュ効率と省メモリ性に優れる。
 ///
@@ -303,9 +303,9 @@ struct list_graph : internal::GraphBase<list_graph<T>, T> {
 /// `internal::Csr` とは異なり重み・辺 ID を保持する公開グラフ型である。
 /// @complexity 構築と辺追加は償却 $O(1)$、`build` は $O(V+E)$、参照は $O(1)$
 template <class T>
-struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
+struct CsrGraph : internal::GraphBase<CsrGraph<T>, T> {
   private:
-    using Base = internal::GraphBase<csr_graph<T>, T>;
+    using Base = internal::GraphBase<CsrGraph<T>, T>;
     using Base::_size;
     friend Base;
 
@@ -313,7 +313,7 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
     using typename Base::edge_type;
 
     /// @brief 頂点 v の隣接辺を走査する軽量 view（CSR の連続領域を指す）
-    /// @note `list_graph<T>::operator[]` が返す `std::vector<edge_type>` と同様に、
+    /// @note `ListGraph<T>::operator[]` が返す `std::vector<edge_type>` と同様に、
     ///       順方向・逆方向の走査と添字アクセスをサポートする。
     /// @complexity すべての操作が $O(1)$
     struct adjacency {
@@ -362,11 +362,11 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
 
     /// @brief 頂点を持たないグラフを構築する
     /// @complexity $O(1)$
-    csr_graph() : Base(), _built(false), start(1), elist(), pending(), pos() {}
+    CsrGraph() : Base(), _built(false), start(1), elist(), pending(), pos() {}
 
     /// @brief v頂点のグラフを構築する
     /// @complexity $O(V)$
-    explicit csr_graph(int v) : Base(v), _built(false), start(v + 1), elist(), pending(), pos() {}
+    explicit CsrGraph(int v) : Base(v), _built(false), start(v + 1), elist(), pending(), pos() {}
 
     /// @brief 頂点iの隣接辺viewを返す
     /// @complexity $O(1)$
@@ -452,11 +452,11 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
     void end_input() { build(); }
 };
 
-// ---- グラフの concept（list_graph<T> / csr_graph<T> を共通の契約で扱う） ----
+// ---- グラフの concept（ListGraph<T> / CsrGraph<T> を共通の契約で扱う） ----
 
 /// @brief グラフの辺の要件
 /// @details 終点 `to()`・辺 ID `id()` を持つこと（`from()` / `weight()` は任意）。
-///          `list_graph<T>` / `csr_graph<T>` の `edge_type` がこれを満たす。
+///          `ListGraph<T>` / `CsrGraph<T>` の `edge_type` がこれを満たす。
 /// @tparam E 判定対象の辺型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class E>
@@ -475,7 +475,7 @@ concept weighted_graph_edge = graph_edge<E> && requires(const E &e) { e.weight()
 /// @brief グラフの要件
 /// @details 頂点数 `size()` と、頂点 `v` の隣接辺を走査できる `operator[](int)` を持つこと。
 ///          `g[v]` は `graph_edge` を要素とする range（隣接リスト or CSR の view）。
-///          隣接リスト版 `list_graph<T>` と CSR 版 `csr_graph<T>` の両方がこれを満たすので、
+///          隣接リスト版 `ListGraph<T>` と CSR 版 `CsrGraph<T>` の両方がこれを満たすので、
 ///          グラフアルゴリズムを `graph_type G` でテンプレート化すればどちらでも受け取れる。
 /// @tparam G 判定対象のグラフ型
 /// @complexity コンパイル時制約で実行時計算量はない
@@ -536,9 +536,9 @@ struct graph_weight_arg<G> {
 
 }  // namespace internal
 
-/// @brief グラフ型 G と同じ重みを持つ `list_graph` / `csr_graph` のテンプレート引数
+/// @brief グラフ型 G と同じ重みを持つ `ListGraph` / `CsrGraph` のテンプレート引数
 /// @details 実重み付きなら重みの型、重みなし（`Unweighted`）や重みを持たないグラフなら `void`。
-///          `graph_weight_t<G>` をそのまま渡すと重みなしで `list_graph<Unweighted>` になってしまうので、
+///          `graph_weight_t<G>` をそのまま渡すと重みなしで `ListGraph<Unweighted>` になってしまうので、
 ///          G から新しいグラフを作るときはこちらを使う。
 /// @complexity 型エイリアスで実行時計算量はない
 template <graph_type G>
@@ -548,7 +548,7 @@ namespace internal {
 
 // g[v] を 1 回だけ評価して保持する。反復 DFS の各フレームに持たせ、隣接を辿るたびに
 // g[v] を作り直さないようにする（GridGraph の g[v] はコールバックを K 回呼ぶ）。
-// g[v] が参照を返すグラフ（list_graph）は参照を、値を返すグラフ（csr_graph・GridGraph）は値を持つ。
+// g[v] が参照を返すグラフ（ListGraph）は参照を、値を返すグラフ（CsrGraph・GridGraph）は値を持つ。
 template <class G>
 struct adjacency_ref {
     using reference = decltype(std::declval<const G &>()[0]);

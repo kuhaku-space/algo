@@ -10,7 +10,7 @@ namespace internal {
 ///
 /// 全辺が確定した状態で一括構築する（ACL 由来）。頂点ごとに動的な `vector` を持たず
 /// 1 本の連続領域に詰めるため、重み・辺 ID を保持しない用途（SCC の逆グラフ、
-/// HL 分解、2-SAT の含意グラフなど）では `list_graph<T>` / `csr_graph<T>` より軽量。
+/// HL 分解、2-SAT の含意グラフなど）では `ListGraph<T>` / `CsrGraph<T>` より軽量。
 template <class E>
 struct Csr {
     std::vector<int> start;

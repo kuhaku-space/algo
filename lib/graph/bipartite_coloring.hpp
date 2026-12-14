@@ -8,7 +8,7 @@
 ///          各成分で大きい側を色 0 に選ぶことで色 0 の頂点数を全体で最大化する
 ///          （同数なら成分の代表頂点側を色 0 とする）。
 ///          色 1 を最大化したい場合は全頂点の色を反転すればよい。
-/// @tparam G グラフ型（無向グラフを想定、`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（無向グラフを想定、`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @return 二部グラフなら各頂点の色（0/1）の割り当て、そうでなければ `std::nullopt`
 /// @complexity $O(V+E)$
 template <graph_type G>
