@@ -61,10 +61,10 @@ struct TreeInfo {
 ///
 /// int main() {
 ///     // 1 -(5)- 0 -(1)- 2 -(2)- 3
-///     ListGraph<int> g(4);
-///     g.add_edges(0, 1, 5);
-///     g.add_edges(0, 2, 1);
-///     g.add_edges(2, 3, 2);
+///     UndirectedListGraph<int> g(4);
+///     g.add_edge(0, 1, 5);
+///     g.add_edge(0, 2, 1);
+///     g.add_edge(2, 3, 2);
 ///     auto t = tree_info(g, 0);
 ///     for (int v = 0; v < 4; ++v)
 ///         std::cout << t.parent[v] << ' ' << t.depth[v] << ' ' << t.dist[v] << ' ' << t.size[v] << '\n';
@@ -129,7 +129,7 @@ auto tree_info(const G &g, int r = 0) {
 /// @complexity $O(V)$
 inline TreeInfo<int> tree_info(const std::vector<int> &parents) {
     int n = parents.size();
-    CsrGraph<void> g(n);
+    UndirectedCsrGraph<void> g(n);
     if (n > 0) g.reserve_edges(n - 1, 2 * (n - 1));
     int r = 0;
     for (int i = 0; i < n; ++i) {
@@ -137,7 +137,7 @@ inline TreeInfo<int> tree_info(const std::vector<int> &parents) {
             r = i;
             continue;
         }
-        g.add_edges(i, parents[i]);
+        g.add_edge(i, parents[i]);
     }
     g.build();
     return tree_info(g, r);
@@ -175,10 +175,10 @@ struct TreeCenter {
 ///
 /// int main() {
 ///     // 0 - 1 - 2 - 3
-///     ListGraph<void> g(4);
-///     g.add_edges(0, 1);
-///     g.add_edges(1, 2);
-///     g.add_edges(2, 3);
+///     UndirectedListGraph<void> g(4);
+///     g.add_edge(0, 1);
+///     g.add_edge(1, 2);
+///     g.add_edge(2, 3);
 ///     auto tc = tree_center(g);
 ///     std::cout << tc.diameter << ' ' << tc.centers.size() << '\n';
 ///     for (int v = 0; v < 4; ++v) std::cout << tc.nearest[v] << ' ' << tc.dist[v] << '\n';

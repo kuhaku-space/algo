@@ -9,8 +9,7 @@
 ///
 /// 標準入力から `(from, to[, weight])` を origin 補正して読み込み、
 /// グラフ表現に依存しない生の辺データとして保持する。
-/// `build_directed(graph)` / `build_undirected(graph)` で任意のグラフ型に
-/// 流し込める（`add_edge` / `add_edges` を持つ型なら何でも受け取れる）。
+/// `build(graph)` で `add_edge` を持つ任意のグラフ型に流し込める。
 /// @complexity 辺数を $E$ として入力・構築は $O(E)$
 template <class T>
 struct edge_input {
@@ -78,54 +77,47 @@ struct edge_input {
     /// @complexity $O(1)$
     auto end() const { return edges.end(); }
 
-    /// @brief 有向辺として graph に流し込む（add_edge を呼ぶ）
+    /// @brief graph に辺を流し込む（`add_edge` を呼ぶ）
+    /// @note 有向か無向かは graph の型で決まる。
     /// @complexity $O(E)$
     template <class G>
-    void build_directed(G &g) const {
-        for (auto &e : edges) {
+    void build(G &g) const {
+        for (const auto &e : edges) {
             if constexpr (weighted) g.add_edge(e.from, e.to, e.weight);
             else g.add_edge(e.from, e.to);
-        }
-    }
-
-    /// @brief 無向辺として graph に流し込む（add_edges を呼ぶ）
-    /// @complexity $O(E)$
-    template <class G>
-    void build_undirected(G &g) const {
-        for (auto &e : edges) {
-            if constexpr (weighted) g.add_edges(e.from, e.to, e.weight);
-            else g.add_edges(e.from, e.to);
         }
     }
 
     /// @brief n 頂点の有向グラフを構築して返す
     /// @tparam GraphT 構築するグラフ型テンプレート（`CsrGraph`（既定）/ `ListGraph`）
     ///
-    /// `CsrGraph` の場合は辺数（有向辺 = m 本）を予約してから `build()` まで行う。
+    /// `CsrGraph` の場合は辺数を予約してから `build()` まで行う。
     /// @complexity $O(V+E)$
-    template <template <class> class GraphT = CsrGraph>
-    GraphT<T> to_directed(int n) const {
-        GraphT<T> g(n);
-        if constexpr (std::is_same_v<GraphT<T>, CsrGraph<T>>) g.reserve_edges(size(), size());
-        build_directed(g);
-        if constexpr (std::is_same_v<GraphT<T>, CsrGraph<T>>) g.build();
-        return g;
+    template <template <class, bool> class GraphT = CsrGraph>
+    GraphT<T, true> to_directed(int n) const {
+        return to_graph<GraphT<T, true>>(n);
     }
 
     /// @brief n 頂点の無向グラフを構築して返す
     /// @tparam GraphT 構築するグラフ型テンプレート（`CsrGraph`（既定）/ `ListGraph`）
     ///
-    /// `CsrGraph` の場合は辺数（辺 ID = m 個・有向辺 = 2m 本）を予約してから `build()` まで行う。
+    /// `CsrGraph` の場合は辺数を予約してから `build()` まで行う。
     /// @complexity $O(V+E)$
-    template <template <class> class GraphT = CsrGraph>
-    GraphT<T> to_undirected(int n) const {
-        GraphT<T> g(n);
-        if constexpr (std::is_same_v<GraphT<T>, CsrGraph<T>>) g.reserve_edges(size(), 2 * size());
-        build_undirected(g);
-        if constexpr (std::is_same_v<GraphT<T>, CsrGraph<T>>) g.build();
-        return g;
+    template <template <class, bool> class GraphT = CsrGraph>
+    GraphT<T, false> to_undirected(int n) const {
+        return to_graph<GraphT<T, false>>(n);
     }
 
   private:
     std::vector<raw_edge> edges;
+
+    template <class G>
+    G to_graph(int n) const {
+        G g(n);
+        constexpr bool csr = std::is_same_v<G, CsrGraph<T, G::directed>>;
+        if constexpr (csr) g.reserve_edges(size(), G::directed ? size() : 2 * size());
+        build(g);
+        if constexpr (csr) g.build();
+        return g;
+    }
 };

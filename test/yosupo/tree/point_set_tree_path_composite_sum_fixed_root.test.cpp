@@ -48,14 +48,14 @@ int main() {
         val[i] = {1, 0, x, 1};
     }
 
-    ListGraph<void> g(2 * n - 1);
+    UndirectedListGraph<void> g(2 * n - 1);
     for (int i = 0; i < n - 1; ++i) {
         int u, v;
         Mint b, c;
         std::cin >> u >> v >> b >> c;
         val[n + i] = {b, c, 0, 0};
-        g.add_edges(u, n + i);
-        g.add_edges(n + i, v);
+        g.add_edge(u, n + i);
+        g.add_edge(n + i, v);
     }
 
     StaticTopTreeDP<DP> stt_dp(g, 0, DP(std::move(val)));

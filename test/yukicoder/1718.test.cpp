@@ -48,8 +48,8 @@ struct DMonoid {
 int main() {
     int n, k;
     std::cin >> n >> k;
-    CsrGraph<void> g(n);
-    g.input_edges(n - 1);  // 1-indexed・重みなし無向辺
+    UndirectedCsrGraph<void> g(n);
+    g.input_edge(n - 1);  // 1-indexed・重みなし無向辺
     std::vector<int> acorn(n, 0);
     for (int i = 0; i < k; ++i) {
         int d;
@@ -57,8 +57,8 @@ int main() {
         acorn[d - 1] = 1;
     }
 
-    Rerooting<EMonoid, CsrGraph<void>, int> rr_e(g, acorn);
-    Rerooting<DMonoid, CsrGraph<void>, int> rr_d(g, acorn);
+    Rerooting<EMonoid, UndirectedCsrGraph<void>, int> rr_e(g, acorn);
+    Rerooting<DMonoid, UndirectedCsrGraph<void>, int> rr_d(g, acorn);
     for (int x = 0; x < n; ++x) std::cout << 2 * rr_e[x].s - rr_d[x] << '\n';
 
     return 0;

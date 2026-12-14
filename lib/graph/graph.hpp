@@ -49,7 +49,8 @@ namespace internal {
 ///          既定で何もせず、必要な派生型だけが上書きする。
 /// @tparam Derived 派生型
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
-template <class Derived, class T>
+/// @tparam Directed `true` なら有向グラフ、`false` なら無向グラフ
+template <class Derived, class T, bool Directed>
 struct GraphBase {
   private:
     /// 重みの実体型: `void` は `Unweighted` に正規化する
@@ -77,6 +78,11 @@ struct GraphBase {
     /// @complexity 型エイリアスで実行時計算量はない
     using edge_type = Edge;
 
+    /// @brief 有向グラフなら `true`、無向グラフなら `false`
+    /// @details 閉路検出などのアルゴリズムは、これを見て有向・無向の処理を選ぶ。
+    /// @complexity コンパイル時定数で実行時計算量はない
+    static constexpr bool directed = Directed;
+
     /// @brief 頂点数を返す
     /// @complexity $O(1)$
     constexpr int size() const { return _size; }
@@ -85,7 +91,7 @@ struct GraphBase {
     /// @complexity $O(1)$
     constexpr int edge_count() const { return _edge_count; }
 
-    /// @brief 辺 ID の個数（add_edge / add_edges の呼び出し回数）
+    /// @brief 辺 ID の個数（`add_edge` の呼び出し回数）
     /// @complexity $O(1)$
     constexpr int num_edges() const { return _num_edges; }
 
@@ -118,42 +124,35 @@ struct GraphBase {
         return res;
     }
 
-    /// @brief 有向辺を追加する。重みは e のものを使い、ID は新たに振り直す。
+    /// @brief 辺を追加する。重みは e のものを使い、ID は新たに振り直す。
     /// @complexity 償却 $O(1)$
     void add_edge(const edge_type &e) { add_edge(e.from(), e.to(), e.weight()); }
 
-    /// @brief 有向辺を追加する。
+    /// @brief 辺を追加する。有向グラフなら from→to の 1 本、無向グラフなら往復 2 本を格納する。
+    /// @note 無向辺の往復 2 本には同じ ID を振る。「`add_edge` 1 回 = 論理辺 1 個 = ID 1 個」で、
+    ///       ID は入力辺番号に一致する。この方式により無向グラフの辺 ID アルゴリズムが正しく成立する:
+    ///       - 橋・閉路検出の出力を入力辺番号でそのまま返せる
+    ///       - 多重辺は別 ID になるため長さ 2 の閉路として検出される
+    ///       - 単一辺の往復は同 ID なので「来た辺そのもの」として親辺除外できる
     /// @complexity 償却 $O(1)$
     void add_edge(int from, int to, weight_type weight = weight_type(1)) {
         assert(0 <= from && from < _size);
         assert(0 <= to && to < _size);
         int id = _num_edges++;
         derived().store_edge(edge_type(from, to, weight, id), true);
-        ++_edge_count;
+        if constexpr (Directed) {
+            ++_edge_count;
+        } else {
+            derived().store_edge(edge_type(to, from, weight, id), false);
+            _edge_count += 2;
+        }
     }
 
-    /// @brief 無向辺を追加する。往復 2 本（from→to, to→from）には同じ ID を振る。
-    /// @note 「add_edges 1 回 = 論理辺 1 個 = ID 1 個」で、ID は入力辺番号に一致する
-    ///       （ACL mf_graph が add_edge 1 回に 1 ID を割り当てるのと同じ思想）。
-    ///       この方式により無向グラフの辺 ID アルゴリズムが正しく成立する:
-    ///       - 橋・閉路検出の出力を入力辺番号でそのまま返せる
-    ///       - 多重辺は別 ID になるため長さ 2 の閉路として検出される
-    ///       - 単一辺の往復は同 ID なので「来た辺そのもの」として親辺除外できる
-    /// @complexity 償却 $O(1)$
-    void add_edges(int from, int to, weight_type weight = weight_type(1)) {
-        assert(0 <= from && from < _size);
-        assert(0 <= to && to < _size);
-        int id = _num_edges++;
-        derived().store_edge(edge_type(from, to, weight, id), true);
-        derived().store_edge(edge_type(to, from, weight, id), false);
-        _edge_count += 2;
-    }
-
-    /// @brief 標準入力からm本の有向辺を追加する
+    /// @brief 標準入力から m 本の辺を追加する（有向か無向かはグラフの型に従う）
     /// @details `CsrGraph<T>` では読み込み後に `build()` まで行う。
     /// @complexity $O(m)$（`CsrGraph<T>` は構築を含めて $O(V+m)$）
     void input_edge(int m, int origin = 1) {
-        derived().begin_input(m, m);
+        derived().begin_input(m, Directed ? m : 2 * m);
         for (int i = 0; i < m; ++i) {
             int from, to;
             std::cin >> from >> to;
@@ -163,25 +162,6 @@ struct GraphBase {
                 T weight;
                 std::cin >> weight;
                 add_edge(from - origin, to - origin, weight);
-            }
-        }
-        derived().end_input();
-    }
-
-    /// @brief 標準入力からm本の無向辺を追加する
-    /// @details `CsrGraph<T>` では読み込み後に `build()` まで行う。
-    /// @complexity $O(m)$（`CsrGraph<T>` は構築を含めて $O(V+m)$）
-    void input_edges(int m, int origin = 1) {
-        derived().begin_input(m, 2 * m);
-        for (int i = 0; i < m; ++i) {
-            int from, to;
-            std::cin >> from >> to;
-            if constexpr (std::is_void_v<T>) {
-                add_edges(from - origin, to - origin);
-            } else {
-                T weight;
-                std::cin >> weight;
-                add_edges(from - origin, to - origin, weight);
             }
         }
         derived().end_input();
@@ -205,14 +185,16 @@ struct GraphBase {
 
 /// @brief 隣接リスト形式の重み付きグラフ
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
+/// @tparam Directed `true`（既定）なら有向グラフ、`false` なら無向グラフ。無向グラフは
+///         `UndirectedListGraph<T>` とも書ける。
 ///
 /// 各頂点の隣接辺を可変長 vector で保持する。動的な辺追加に強く、
 /// 連続領域に詰める `CsrGraph<T>` と参照系 API は共通。
 /// @complexity 構築は $O(V)$、辺追加は償却 $O(1)$、参照は $O(1)$
-template <class T>
-struct ListGraph : internal::GraphBase<ListGraph<T>, T> {
+template <class T, bool Directed = true>
+struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
   private:
-    using Base = internal::GraphBase<ListGraph<T>, T>;
+    using Base = internal::GraphBase<ListGraph<T, Directed>, T, Directed>;
     using Base::_size;
     friend Base;
 
@@ -293,19 +275,21 @@ struct ListGraph : internal::GraphBase<ListGraph<T>, T> {
 
 /// @brief CSR（Compressed Sparse Row）形式の重み付きグラフ
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
+/// @tparam Directed `true`（既定）なら有向グラフ、`false` なら無向グラフ。無向グラフは
+///         `UndirectedCsrGraph<T>` とも書ける。
 ///
 /// `ListGraph<T>` と同等の参照系 API（`operator[]` での隣接走査、`get_edge`、
 /// `edge_count`、`num_edges`、`all_edges`）を提供するが、隣接リストを
 /// 1 本の連続領域（CSR）に詰めるためキャッシュ効率と省メモリ性に優れる。
 ///
-/// 辺は `add_edge` / `add_edges` で蓄積したあと `build()` で確定させる。
+/// 辺は `add_edge` で蓄積したあと `build()` で確定させる。
 /// `build()` 後は構造が固定され、再度辺を追加するには `build()` をやり直す。
 /// `internal::Csr` とは異なり重み・辺 ID を保持する公開グラフ型である。
 /// @complexity 構築と辺追加は償却 $O(1)$、`build` は $O(V+E)$、参照は $O(1)$
-template <class T>
-struct CsrGraph : internal::GraphBase<CsrGraph<T>, T> {
+template <class T, bool Directed = true>
+struct CsrGraph : internal::GraphBase<CsrGraph<T, Directed>, T, Directed> {
   private:
-    using Base = internal::GraphBase<CsrGraph<T>, T>;
+    using Base = internal::GraphBase<CsrGraph<T, Directed>, T, Directed>;
     using Base::_size;
     friend Base;
 
@@ -384,11 +368,11 @@ struct CsrGraph : internal::GraphBase<CsrGraph<T>, T> {
     }
 
     /// @brief 追加予定の辺数を見積もって内部バッファを予約する
-    /// @param num_edges add_edge / add_edges の総呼び出し回数（= 辺 ID 数）の見積もり
+    /// @param num_edges `add_edge` の総呼び出し回数（= 辺 ID 数）の見積もり
     /// @param edge_count 有向辺の総数の見積もり（無向辺は 2 と数える）
     ///
     /// 辺数が事前に分かっている場合（`edge_input` 経由など）に呼ぶと、
-    /// add_edge / add_edges 中の再確保を避けられる。
+    /// `add_edge` 中の再確保を避けられる。
     /// @complexity 再確保が起きる場合は現在の辺数を $E$ として $O(E)$
     void reserve_edges(int num_edges, int edge_count) {
         pending.reserve(std::max(0, edge_count - (int)elist.size()));
@@ -451,6 +435,20 @@ struct CsrGraph : internal::GraphBase<CsrGraph<T>, T> {
     void begin_input(int num_edges, int edge_count) { reserve_edges(num_edges, edge_count); }
     void end_input() { build(); }
 };
+
+/// @brief 隣接リスト形式の無向グラフ
+/// @details `add_edge` が往復 2 本に同じ ID を振る。`ListGraph<T, false>` の別名。
+/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフになる。
+/// @complexity 型エイリアスで実行時計算量はない
+template <class T>
+using UndirectedListGraph = ListGraph<T, false>;
+
+/// @brief CSR 形式の無向グラフ
+/// @details `add_edge` が往復 2 本に同じ ID を振る。`CsrGraph<T, false>` の別名。
+/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフになる。
+/// @complexity 型エイリアスで実行時計算量はない
+template <class T>
+using UndirectedCsrGraph = CsrGraph<T, false>;
 
 // ---- グラフの concept（ListGraph<T> / CsrGraph<T> を共通の契約で扱う） ----
 
@@ -521,6 +519,26 @@ concept unweighted_graph_type =
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class G>
 concept properly_weighted_graph_type = weighted_graph_type<G> && !unweighted_graph_type<G>;
+
+/// @brief 型で有向グラフと宣言されたグラフの要件
+/// @details `static constexpr bool directed` が `true` のもの（`ListGraph<T>` / `CsrGraph<T>`）。
+///          `GridGraph` のように向きを宣言しない型はこれも `undirected_graph_type` も満たさない。
+/// @tparam G 判定対象のグラフ型
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class G>
+concept directed_graph_type = graph_type<G> && requires {
+    { G::directed } -> std::convertible_to<bool>;
+} && G::directed;
+
+/// @brief 型で無向グラフと宣言されたグラフの要件
+/// @details `static constexpr bool directed` が `false` のもの（`UndirectedListGraph<T>` /
+///          `UndirectedCsrGraph<T>`）。無向辺の往復 2 本が同じ辺 ID を持つ。
+/// @tparam G 判定対象のグラフ型
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class G>
+concept undirected_graph_type = graph_type<G> && requires {
+    { G::directed } -> std::convertible_to<bool>;
+} && !G::directed;
 
 namespace internal {
 

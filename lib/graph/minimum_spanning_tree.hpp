@@ -15,11 +15,11 @@
 /// #include "graph/minimum_spanning_tree.hpp"
 ///
 /// int main() {
-///     ListGraph<int> g(4);
-///     g.add_edges(0, 1, 3);
-///     g.add_edges(1, 2, 1);
-///     g.add_edges(0, 2, 2);
-///     g.add_edges(2, 3, 5);
+///     UndirectedListGraph<int> g(4);
+///     g.add_edge(0, 1, 3);
+///     g.add_edge(1, 2, 1);
+///     g.add_edge(0, 2, 2);
+///     g.add_edge(2, 3, 5);
 ///     long long cost = 0;
 ///     for (auto &e : minimum_spanning_tree(g)) cost += e.weight();
 ///     std::cout << cost << '\n';  // 8
@@ -29,7 +29,7 @@
 /// @brief 無向グラフの最小全域森を返す
 /// @details `num_edges()` と `get_edge(id)` を持つグラフでは、辺 ID ごとに 1 本ずつ集めて Kruskal 法で求める
 ///          （無向辺の往復を重複して数えない）。持たないグラフでは、未訪問の頂点ごとに Prim 法を始め直す。
-/// @tparam G 重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` / `GridGraph` など）
+/// @tparam G 重み付きグラフ型（`UndirectedListGraph<T>` / `UndirectedCsrGraph<T>` / `GridGraph` など）
 /// @return 最小全域森の辺。辺の数は「頂点数 − 連結成分数」。
 /// @complexity $O(E\log E)$
 template <weighted_graph_type G>

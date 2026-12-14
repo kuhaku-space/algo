@@ -10,7 +10,7 @@ int main() {
     edge_input<void> ei(m, 0);
     auto g = ei.to_undirected(n);  // 往復 2 本に同じ ID（= 入力辺番号）が振られる
 
-    auto [vs, es] = cycle_detection_undirected(g);
+    auto [vs, es] = cycle_detection(g);
     if (vs.empty()) {
         std::cout << -1 << '\n';
     } else {
