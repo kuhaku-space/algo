@@ -3,6 +3,7 @@
 #include <concepts>
 #include <cstdint>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <type_traits>
 #include <utility>

@@ -18,7 +18,7 @@
 ///       ノードはまとめて確保した領域から切り出し、解放しない。
 /// @complexity 構築は $O(n)$、更新・作用・区間積・区間copyは $O(\log n)$
 template <class S, class F = void>
-requires monoid<S> && (std::is_void_v<F> || (monoid<F> && acts_on<F, typename S::value_type>))
+requires monoid<S> && optional_acts_on<F, typename S::value_type>
 struct PersistentSegmentTree {
   private:
     using T = typename S::value_type;

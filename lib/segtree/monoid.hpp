@@ -3,6 +3,7 @@
 #include <concepts>
 #include <limits>
 #include <numeric>
+#include <type_traits>
 #include <utility>
 
 /// @brief モノイドの要件
@@ -28,6 +29,14 @@ template <class M, class U>
 concept acts_on = monoid<M> && requires(const typename M::value_type &m, const U &x) {
     { M::f(m, x) } -> std::convertible_to<U>;
 };
+
+/// @brief `M` が `void`（作用なし）か、値型 `U` に作用する作用素モノイドか
+/// @details 遅延伝播を省略できるデータ構造の作用素の型引数に使う。`void` なら遅延伝播なし。
+/// @tparam M 作用素モノイドまたは `void`
+/// @tparam U 作用させる値の型
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class M, class U>
+concept optional_acts_on = std::is_void_v<M> || acts_on<M, U>;
 
 /// @brief 和モノイド
 /// @tparam T 要素の型

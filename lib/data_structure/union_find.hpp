@@ -117,10 +117,11 @@ struct UnionFind {
     }
 
     /// @brief `x`, `y` を併合し、併合後の代表を `f(x, y)` に渡す
+    /// @details `f(x, y, swapped)` とも呼べる `f` は、入れ替えの有無を渡す方が選ばれる。
     /// @return 新たに併合したなら true
     /// @complexity 償却 $O(\alpha(n))$（`f` の実行時間を除く）
     template <class F>
-    requires std::invocable<F, int, int>
+    requires(std::invocable<F, int, int> && !std::invocable<F, int, int, bool>)
     bool unite(int x, int y, F f) {
         x = root(x), y = root(y);
         if (x != y) {
