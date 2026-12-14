@@ -34,8 +34,8 @@
 /// @return 最小全域森の辺。辺の数は「頂点数 − 連結成分数」。
 /// @complexity $O(E\log E)$
 template <weighted_graph_type G>
+requires(!directed_graph_type<G>)
 std::vector<graph_edge_t<G>> minimum_spanning_tree(const G &g) {
-    static_assert(!directed_graph_type<G>, "minimum_spanning_tree には無向グラフを渡す");
     using E = graph_edge_t<G>;
     int n = g.size();
     std::vector<E> res;

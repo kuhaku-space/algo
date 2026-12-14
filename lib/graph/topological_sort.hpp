@@ -9,8 +9,8 @@
 /// @return すべての辺 $u \to v$ で $u$ が $v$ より前に来る頂点の列。閉路があれば空。
 /// @complexity $O(V+E)$
 template <graph_type G>
+requires(!undirected_graph_type<G>)
 std::vector<int> topological_sort(const G &g) {
-    static_assert(!undirected_graph_type<G>, "topological_sort には有向グラフを渡す");
     int n = g.size();
     enum : char { unvisited, on_stack, done };
     std::vector<char> state(n, unvisited);
