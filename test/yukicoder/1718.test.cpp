@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
+#include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/rerooting.hpp"
 
@@ -48,8 +49,7 @@ struct DMonoid {
 int main() {
     int n, k;
     std::cin >> n >> k;
-    UndirectedCsrGraph<void> g(n);
-    g.input_edge(n - 1);  // 1-indexed・重みなし無向辺
+    auto g = EdgeInput<void>(n - 1).to_undirected(n);  // 1-indexed・重みなし無向辺
     std::vector<int> acorn(n, 0);
     for (int i = 0; i < k; ++i) {
         int d;

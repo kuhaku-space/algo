@@ -1,7 +1,6 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
-#include <iostream>
 #include <limits>
 #include <vector>
 
@@ -72,17 +71,6 @@ struct MatrixGraph {
         if constexpr (!Directed) mat[b][a] = std::min<T>(mat[b][a], d);
     }
 
-    /// @brief 標準入力から m 本の辺を追加する（有向か無向かはグラフの型に従う）
-    /// @complexity $O(m)$
-    void input_edge(int m, int origin = 1) {
-        for (int i = 0; i < m; ++i) {
-            int from, to;
-            T weight;
-            std::cin >> from >> to >> weight;
-            add_edge(from - origin, to - origin, weight);
-        }
-    }
-
   private:
     int _size;
     std::vector<std::vector<T>> mat;
@@ -146,16 +134,6 @@ struct MatrixGraph<void, Directed> {
         assert(0 <= b && b < _size);
         mat[a][b] = true;
         if constexpr (!Directed) mat[b][a] = true;
-    }
-
-    /// @brief 標準入力から m 本の辺を追加する（有向か無向かはグラフの型に従う）
-    /// @complexity $O(m)$
-    void input_edge(int m, int origin = 1) {
-        for (int i = 0; i < m; ++i) {
-            int from, to;
-            std::cin >> from >> to;
-            add_edge(from - origin, to - origin);
-        }
     }
 
     /// @brief 補グラフに変換する（自己ループ含む全成分を反転）。
