@@ -19,7 +19,7 @@
 ///           （区間 apply は提供しない）。
 /// @note `void` は内部で `std::monostate` に正規化し、本体を 1 つに保つ。
 template <class S, class F = void>
-requires monoid<S> && (std::is_void_v<F> || (monoid<F> && acts_on<F, typename S::value_type>))
+requires monoid<S> && optional_acts_on<F, typename S::value_type>
 struct DynamicSequence {
   private:
     using T = typename S::value_type;
