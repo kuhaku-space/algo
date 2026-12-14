@@ -154,7 +154,7 @@ std::vector<T> dijkstra(const G &g, int s, T inf, F &&on_update) {
             auto [d, v] = heap.top();
             heap.pop();
             handle[v] = node_ptr{};  // 確定済みの印（再度ヒープに入れない）
-            for (auto &e : g[v]) {
+            for (const auto &e : g[v]) {
                 int to = e.to();
                 if (dists[to] <= d + e.weight()) continue;
                 dists[to] = d + e.weight();
@@ -170,7 +170,7 @@ std::vector<T> dijkstra(const G &g, int s, T inf, F &&on_update) {
             auto [d, v] = heap.top();
             heap.pop();
             if (dists[v] < d) continue;
-            for (auto &e : g[v]) {
+            for (const auto &e : g[v]) {
                 int to = e.to();
                 if (d + e.weight() < dists[to]) {
                     dists[to] = d + e.weight();
@@ -193,7 +193,7 @@ std::vector<int> bfs(const G &g, int s, int inf, F &&on_update) {
     while (!que.empty()) {
         auto v = que.front();
         que.pop();
-        for (auto &e : g[v]) {
+        for (const auto &e : g[v]) {
             if (dists[v] + 1 < dists[e.to()]) {
                 dists[e.to()] = dists[v] + 1;
                 on_update(e.to(), v, e.id());
@@ -216,7 +216,7 @@ std::vector<T> bellman_ford(const G &g, int s, T inf, T ninf, F &&on_update) {
         updated = false;
         for (int i = 0; i < n; ++i) {
             if (dists[i] == inf) continue;
-            for (auto &e : g[i]) {
+            for (const auto &e : g[i]) {
                 if (dists[i] == ninf || dists[i] + e.weight() < dists[e.to()]) {
                     if (dists[e.to()] == ninf) continue;
                     updated = true;
@@ -250,7 +250,7 @@ std::vector<T> spfa(const G &g, int s, T inf, F &&on_update) {
         int p = que.front();
         que.pop();
         pending[p] = false;
-        for (auto &e : g[p]) {
+        for (const auto &e : g[p]) {
             if (!(dists[p] + e.weight() < dists[e.to()])) continue;
             dists[e.to()] = dists[p] + e.weight();
             on_update(e.to(), p, e.id());
