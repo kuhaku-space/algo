@@ -5,77 +5,108 @@
 #include <concepts>
 #include <cstdint>
 #include <iostream>
+#include <span>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 /// @brief 行列の四則演算・行列式・累乗・転置
+/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`-`・`*`・`T(0)`・`T(1)` が要る
 /// @tparam T 要素の型
-/// @complexity $r\times c$ 行列の加減算・転置は $O(rc)$、行列積は
+/// @complexity $r\times c$ 行列の加減算・スカラー倍・転置は $O(rc)$、行列積は
 /// $O(rck)$。$n\times n$ 行列の行列式は $O(n^3)$、k乗は $O(n^3\log k)$
 template <class T>
 struct Matrix {
-    /// @brief 空の行列を作る
+    /// @brief 0 行 0 列の行列を作る
     /// @complexity $O(1)$
     Matrix() = default;
-    /// @brief `x` 行 `x` 列の零行列を作る
-    /// @complexity $O(x^2)$
-    explicit Matrix(int x) : v(x, std::vector<T>(x)) {}
-    /// @brief `x` 行 `y` 列の零行列を作る
-    /// @complexity $O(xy)$
-    explicit Matrix(int x, int y) : v(x, std::vector<T>(y)) {}
-    /// @brief 二次元配列 `_v` をコピーして行列を作る
+    /// @brief `n` 行 `n` 列の零行列を作る
+    /// @complexity $O(n^2)$
+    explicit Matrix(int n) : Matrix(n, n) {}
+    /// @brief `_h` 行 `_w` 列の零行列を作る
+    /// @complexity $O(hw)$
+    explicit Matrix(int _h, int _w) : h(_h), w(_w), a((std::size_t)_h * _w) {}
+    /// @brief 二次元配列 `v` をコピーして行列を作る
+    /// @pre 各行の長さが等しいこと (`assert`)。`v` が空なら 0 行 0 列になる
     /// @complexity $O(rc)$
-    explicit Matrix(const std::vector<std::vector<T>> &_v) : v(_v) {}
+    explicit Matrix(const std::vector<std::vector<T>> &v) : h(v.size()), w(v.empty() ? 0 : v[0].size()) {
+        a.reserve((std::size_t)h * w);
+        for (auto &row : v) {
+            assert((int)row.size() == w);
+            a.insert(a.end(), row.begin(), row.end());
+        }
+    }
+
+    /// @brief `n` 次の単位行列を返す
+    /// @complexity $O(n^2)$
+    static Matrix identity(int n) {
+        Matrix res(n, n);
+        for (int i = 0; i < n; ++i) res[i][i] = T(1);
+        return res;
+    }
+
+    /// @brief 行数を返す
+    /// @complexity $O(1)$
+    int rows() const { return h; }
+    /// @brief 列数を返す
+    /// @complexity $O(1)$
+    int cols() const { return w; }
 
     /// @brief `i` 行目を読み取り専用で返す
     /// @complexity $O(1)$
-    const auto &operator[](int i) const { return v[i]; }
+    std::span<const T> operator[](int i) const { return {a.data() + (std::size_t)i * w, (std::size_t)w}; }
     /// @brief `i` 行目を返す
     /// @complexity $O(1)$
-    auto &operator[](int i) { return v[i]; }
-    /// @brief 先頭行を指す読み取り専用イテレータを返す
-    /// @complexity $O(1)$
-    const auto begin() const { return v.begin(); }
-    /// @brief 先頭行を指すイテレータを返す
-    /// @complexity $O(1)$
-    auto begin() { return v.begin(); }
-    /// @brief 行列の終端を指す読み取り専用イテレータを返す
-    /// @complexity $O(1)$
-    const auto end() const { return v.end(); }
-    /// @brief 行列の終端を指すイテレータを返す
-    /// @complexity $O(1)$
-    auto end() { return v.end(); }
+    std::span<T> operator[](int i) { return {a.data() + (std::size_t)i * w, (std::size_t)w}; }
 
     /// @brief 同じ大きさの行列 `rhs` を要素ごとに加算する
     /// @complexity $O(rc)$
     Matrix &operator+=(const Matrix &rhs) {
-        assert(v.size() == rhs.v.size());
-        assert(v[0].size() == rhs.v[0].size());
-        for (int i = 0; i < (int)v.size(); ++i) {
-            for (int j = 0; j < (int)v[0].size(); ++j) v[i][j] += rhs.v[i][j];
-        }
+        assert(h == rhs.h && w == rhs.w);
+        for (std::size_t i = 0; i < a.size(); ++i) a[i] += rhs.a[i];
         return *this;
     }
     /// @brief 同じ大きさの行列 `rhs` を要素ごとに減算する
     /// @complexity $O(rc)$
     Matrix &operator-=(const Matrix &rhs) {
-        assert(v.size() == rhs.v.size());
-        assert(v[0].size() == rhs.v[0].size());
-        for (int i = 0; i < (int)v.size(); ++i) {
-            for (int j = 0; j < (int)v[0].size(); ++j) v[i][j] -= rhs.v[i][j];
-        }
+        assert(h == rhs.h && w == rhs.w);
+        for (std::size_t i = 0; i < a.size(); ++i) a[i] -= rhs.a[i];
         return *this;
     }
     /// @brief 行列 `rhs` を右から乗算する
     /// @complexity 左辺を $r\times k$、右辺を $k\times c$ として $O(rkc)$
-    Matrix &operator*=(const Matrix &rhs) {
-        assert(v[0].size() == rhs.v.size());
-        int x = v.size(), y = rhs.v[0].size(), z = rhs.v.size();
-        std::vector<std::vector<T>> tmp(x, std::vector<T>(y));
-        if constexpr (requires(const T &a) {
+    Matrix &operator*=(const Matrix &rhs) { return *this = *this * rhs; }
+    /// @brief 全要素を `x` 倍する
+    /// @complexity $O(rc)$
+    Matrix &operator*=(const T &x) {
+        for (auto &e : a) e *= x;
+        return *this;
+    }
+
+    /// @brief 全要素の符号を反転した行列を返す
+    /// @complexity $O(rc)$
+    Matrix operator-() const {
+        Matrix res(*this);
+        for (auto &e : res.a) e = -e;
+        return res;
+    }
+
+    /// @brief 行列和を返す
+    /// @complexity $O(rc)$
+    Matrix operator+(const Matrix &rhs) const { return Matrix(*this) += rhs; }
+    /// @brief 行列差を返す
+    /// @complexity $O(rc)$
+    Matrix operator-(const Matrix &rhs) const { return Matrix(*this) -= rhs; }
+    /// @brief 行列積を返す
+    /// @pre 左辺の列数と右辺の行数が等しいこと (`assert`)
+    /// @complexity 左辺を $r\times k$、右辺を $k\times c$ として $O(rkc)$
+    Matrix operator*(const Matrix &rhs) const {
+        assert(w == rhs.h);
+        const int x = h, y = rhs.w, z = w;
+        Matrix res(x, y);
+        if constexpr (requires(const T &e) {
                           { T::mod() } -> std::convertible_to<int>;
-                          { a.val() } -> std::same_as<unsigned int>;
+                          { e.val() } -> std::same_as<unsigned int>;
                           T::raw(0);
                       }) {
             // 32 ビットの modint は積を 64 ビットで溜め、溢れる前にだけ剰余を取る
@@ -87,55 +118,50 @@ struct Matrix {
                 for (int k0 = 0; k0 < z; k0 += chunk) {
                     const int k1 = std::min(z, k0 + chunk);
                     for (int k = k0; k < k1; ++k) {
-                        const std::uint64_t a = v[i][k].val();
-                        const T *row = rhs.v[k].data();
-                        for (int j = 0; j < y; ++j) acc[j] += a * row[j].val();
+                        const std::uint64_t l = a[(std::size_t)i * z + k].val();
+                        const T *row = rhs.a.data() + (std::size_t)k * y;
+                        for (int j = 0; j < y; ++j) acc[j] += l * row[j].val();
                     }
                     for (int j = 0; j < y; ++j) acc[j] %= m;
                 }
-                for (int j = 0; j < y; ++j) tmp[i][j] = T::raw(acc[j]);
+                T *out = res.a.data() + (std::size_t)i * y;
+                for (int j = 0; j < y; ++j) out[j] = T::raw(acc[j]);
             }
         } else {
             for (int i = 0; i < x; ++i) {
+                T *out = res.a.data() + (std::size_t)i * y;
                 for (int k = 0; k < z; ++k) {
-                    for (int j = 0; j < y; ++j) tmp[i][j] += v[i][k] * rhs.v[k][j];
+                    const T l = a[(std::size_t)i * z + k];
+                    const T *row = rhs.a.data() + (std::size_t)k * y;
+                    for (int j = 0; j < y; ++j) out[j] += l * row[j];
                 }
             }
         }
-        std::swap(v, tmp);
-        return *this;
+        return res;
     }
-
-    /// @brief 全要素の符号を反転した行列を返す
+    /// @brief 全要素を `x` 倍した行列を返す
     /// @complexity $O(rc)$
-    Matrix operator-() const {
-        std::vector<std::vector<T>> tmp(v);
-        for (auto &v : tmp)
-            for (auto &x : v) x = -x;
-        return Matrix(tmp);
-    }
-
-    /// @brief 行列和を返す
+    Matrix operator*(const T &x) const { return Matrix(*this) *= x; }
+    /// @brief 全要素を `x` 倍した行列を返す
     /// @complexity $O(rc)$
-    Matrix operator+(const Matrix &rhs) const { return Matrix(*this) += rhs; }
-    /// @brief 行列差を返す
-    /// @complexity $O(rc)$
-    Matrix operator-(const Matrix &rhs) const { return Matrix(*this) -= rhs; }
-    /// @brief 行列積を返す
-    /// @complexity 左辺を $r\times k$、右辺を $k\times c$ として $O(rkc)$
-    Matrix operator*(const Matrix &rhs) const { return Matrix(*this) *= rhs; }
+    friend Matrix operator*(const T &x, const Matrix &m) { return m * x; }
 
     /// @brief 列ベクトル `rhs` を右から掛けた結果を返す
+    /// @pre `rhs` の長さが列数と等しいこと (`assert`)
     /// @complexity $O(rc)$
-    std::vector<T> operator*(const std::vector<T> &rhs) {
-        assert(v[0].size() == rhs.size());
-        int x = v.size(), y = v[0].size();
-        std::vector<T> res(x);
-        for (int i = 0; i < x; ++i) {
-            for (int j = 0; j < y; ++j) res[i] += v[i][j] * rhs[j];
+    std::vector<T> operator*(const std::vector<T> &rhs) const {
+        assert(w == (int)rhs.size());
+        std::vector<T> res(h);
+        for (int i = 0; i < h; ++i) {
+            const T *row = a.data() + (std::size_t)i * w;
+            for (int j = 0; j < w; ++j) res[i] += row[j] * rhs[j];
         }
         return res;
     }
+
+    /// @brief 大きさと全要素が等しいかを返す
+    /// @complexity $O(rc)$
+    bool operator==(const Matrix &rhs) const = default;
 
     /// @brief 正方行列の行列式を返す
     /// @details 0 行 0 列の行列では `1` を返す。`T` が整数型なら Bareiss
@@ -145,50 +171,51 @@ struct Matrix {
     /// @pre 正方行列であること (`assert`)
     /// @complexity $O(n^3)$。体では他に逆元を $n$ 回取る
     T det() const {
-        assert(v.empty() || v.size() == v[0].size());
-        std::vector<std::vector<T>> u(v);
-        const int n = u.size();
+        assert(h == w);
+        const int n = h;
+        std::vector<T> b(a);
+        auto u = [&](int i, int j) -> T & { return b[(std::size_t)i * n + j]; };
         bool negative = false;
         // i 列目の i 行目以降から非零のピボットを選んで i 行目へ移す。無ければ false
         auto select_pivot = [&](int i) {
             int p = i;
             if constexpr (std::is_floating_point_v<T>) {
                 for (int k = i + 1; k < n; ++k) {
-                    if (std::abs(u[k][i]) > std::abs(u[p][i])) p = k;
+                    if (std::abs(u(k, i)) > std::abs(u(p, i))) p = k;
                 }
             } else {
-                while (p < n && u[p][i] == T(0)) ++p;
+                while (p < n && u(p, i) == T(0)) ++p;
                 if (p == n) return false;
             }
-            if (u[p][i] == T(0)) return false;
+            if (u(p, i) == T(0)) return false;
             if (p != i) {
-                std::swap(u[p], u[i]);
+                std::swap_ranges(&u(p, 0), &u(p, 0) + n, &u(i, 0));
                 negative = !negative;
             }
             return true;
         };
         if constexpr (std::is_integral_v<T>) {
-            // Bareiss 法: 消去後の u[k][j] は部分行列の行列式になり、直前のピボットで必ず割り切れる
+            // Bareiss 法: 消去後の u(k, j) は部分行列の行列式になり、直前のピボットで必ず割り切れる
             T prev = 1;
             for (int i = 0; i < n; ++i) {
                 if (!select_pivot(i)) return T(0);
                 for (int k = i + 1; k < n; ++k) {
-                    for (int j = i + 1; j < n; ++j) u[k][j] = (u[k][j] * u[i][i] - u[k][i] * u[i][j]) / prev;
+                    for (int j = i + 1; j < n; ++j) u(k, j) = (u(k, j) * u(i, i) - u(k, i) * u(i, j)) / prev;
                 }
-                prev = u[i][i];
+                prev = u(i, i);
             }
             if (n == 0) return T(1);
-            return negative ? -u[n - 1][n - 1] : u[n - 1][n - 1];
+            return negative ? -u(n - 1, n - 1) : u(n - 1, n - 1);
         } else {
             T ans = 1;
             for (int i = 0; i < n; ++i) {
                 if (!select_pivot(i)) return T(0);
-                ans *= u[i][i];
-                const T inv = T(1) / u[i][i];
+                ans *= u(i, i);
+                const T inv = T(1) / u(i, i);
                 for (int k = i + 1; k < n; ++k) {
-                    if (u[k][i] == T(0)) continue;
-                    const T c = u[k][i] * inv;
-                    for (int j = i + 1; j < n; ++j) u[k][j] -= c * u[i][j];
+                    if (u(k, i) == T(0)) continue;
+                    const T c = u(k, i) * inv;
+                    for (int j = i + 1; j < n; ++j) u(k, j) -= c * u(i, j);
                 }
             }
             return negative ? -ans : ans;
@@ -196,51 +223,39 @@ struct Matrix {
     }
 
     /// @brief 正方行列の `k` 乗を返す
+    /// @pre 正方行列であり、`k` $\geq 0$ であること (`assert`)。0 乗は単位行列
     /// @complexity $O(n^3\log k)$
     Matrix pow(std::int64_t k) const {
-        assert(v.size() == v[0].size());
-        int n = v.size();
-        Matrix res(n, n), mul(v);
-        res.unit_matrix();
-        for (; k > 0; k >>= 1) {
+        assert(h == w && k >= 0);
+        Matrix res = identity(h), mul(*this);
+        while (k > 0) {
             if (k & 1) res *= mul;
-            mul *= mul;
+            if (k >>= 1) mul *= mul;
         }
         return res;
-    }
-
-    /// @brief 正方行列を単位行列に変更する
-    /// @complexity $O(n^2)$
-    void unit_matrix() {
-        assert(v.size() == v[0].size());
-        int n = v.size();
-        for (int i = 0; i < n; ++i) {
-            v[i].assign(n, T(0));
-            v[i][i] = T(1);
-        }
     }
 
     /// @brief 転置行列を返す
     /// @complexity $O(rc)$
     Matrix transposed() const {
-        int x = v[0].size(), y = v.size();
-        std::vector<std::vector<T>> res(x, std::vector<T>(y));
-        for (int i = 0; i < x; ++i) {
-            for (int j = 0; j < y; ++j) { res[i][j] = v[j][i]; }
+        Matrix res(w, h);
+        for (int i = 0; i < h; ++i) {
+            for (int j = 0; j < w; ++j) res.a[(std::size_t)j * h + i] = a[(std::size_t)i * w + j];
         }
-        return Matrix(res);
+        return res;
     }
 
     /// @brief 行列の全要素を標準エラー出力へ表示する
     /// @complexity $O(rc)$
     void print_debug() const {
-        for (auto u : v) {
+        for (int i = 0; i < h; ++i) {
             std::cerr << "[";
-            for (auto x : u) std::cerr << x << ", ";
+            for (int j = 0; j < w; ++j) std::cerr << (j ? ", " : "") << a[(std::size_t)i * w + j];
             std::cerr << "]\n";
         }
     }
 
   private:
-    std::vector<std::vector<T>> v;
+    int h = 0, w = 0;
+    std::vector<T> a;
 };
