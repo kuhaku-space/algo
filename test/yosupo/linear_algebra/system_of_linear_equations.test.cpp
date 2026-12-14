@@ -10,9 +10,7 @@ int main(void) {
     int n, m;
     std::cin >> n >> m;
     Matrix<Mint> a(n, m);
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < m; ++j) std::cin >> a[i][j];
-    }
+    std::cin >> a;
     std::vector<Mint> b(n);
     for (auto &e : b) std::cin >> e;
     auto res = a.solve(b);

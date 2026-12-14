@@ -9,17 +9,13 @@ int main(void) {
     int n;
     std::cin >> n;
     Matrix<Mint> a(n);
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j) std::cin >> a[i][j];
-    }
+    std::cin >> a;
     auto b = a.inv();
     if (!b) {
         std::cout << -1 << '\n';
         return 0;
     }
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j) std::cout << (*b)[i][j] << (j == n - 1 ? '\n' : ' ');
-    }
+    std::cout << *b;
 
     return 0;
 }

@@ -11,13 +11,8 @@ int main(void) {
     std::int64_t k;
     std::cin >> n >> k;
     Matrix<Mint> a(n);
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j) std::cin >> a[i][j];
-    }
-    auto b = a.pow(k);
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j) std::cout << b[i][j] << (j == n - 1 ? '\n' : ' ');
-    }
+    std::cin >> a;
+    std::cout << a.pow(k);
 
     return 0;
 }

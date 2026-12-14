@@ -4,6 +4,7 @@
 #include <cmath>
 #include <concepts>
 #include <cstdint>
+#include <initializer_list>
 #include <iostream>
 #include <optional>
 #include <span>
@@ -12,7 +13,8 @@
 #include <vector>
 
 /// @brief 行列の四則演算・行列式・累乗・転置・階数・逆行列・連立一次方程式・特性多項式
-/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`-`・`*`・`T(0)`・`T(1)` が要る。階数・逆行列・
+/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`-`・`*` が要り、`T()` を加法単位元、`T::one()`
+/// があればそれを、無ければ `T(1)` を乗法単位元とする。`SemiringValue` を要素にすると半環の行列になる。階数・逆行列・
 /// 連立一次方程式・特性多項式は `T` を体とみなして `T(1) / x` で逆元を取るので、整数型では使えない (`static_assert`)。
 /// 浮動小数点数では絶対値最大の要素をピボットに選ぶが、零かどうかは `== T(0)` で判定する
 /// @tparam T 要素の型
@@ -41,11 +43,30 @@ struct Matrix {
         }
     }
 
+    /// @brief 二重の初期化子リスト `v` から行列を作る
+    /// @pre 各行の長さが等しいこと (`assert`)。`v` が空なら 0 行 0 列になる
+    /// @complexity $O(rc)$
+    Matrix(std::initializer_list<std::initializer_list<T>> v) : h(v.size()), w(v.size() ? v.begin()->size() : 0) {
+        a.reserve((std::size_t)h * w);
+        for (auto &row : v) {
+            assert((int)row.size() == w);
+            a.insert(a.end(), row.begin(), row.end());
+        }
+    }
+
     /// @brief `n` 次の単位行列を返す
     /// @complexity $O(n^2)$
     static Matrix identity(int n) {
         Matrix res(n, n);
-        for (int i = 0; i < n; ++i) res[i][i] = T(1);
+        T one;
+        if constexpr (requires {
+                          { T::one() } -> std::convertible_to<T>;
+                      }) {
+            one = T::one();
+        } else {
+            one = T(1);
+        }
+        for (int i = 0; i < n; ++i) res[i][i] = one;
         return res;
     }
 
@@ -160,6 +181,16 @@ struct Matrix {
             const T *row = a.data() + (std::size_t)i * w;
             for (int j = 0; j < w; ++j) res[i] += row[j] * rhs[j];
         }
+        return res;
+    }
+
+    /// @brief 対角成分の和を返す
+    /// @pre 正方行列であること (`assert`)
+    /// @complexity $O(n)$
+    T trace() const {
+        assert(h == w);
+        T res = T();
+        for (int i = 0; i < h; ++i) res += a[(std::size_t)i * w + i];
         return res;
     }
 
@@ -352,6 +383,24 @@ struct Matrix {
             for (int j = 0; j < w; ++j) res.a[(std::size_t)j * h + i] = a[(std::size_t)i * w + j];
         }
         return res;
+    }
+
+    /// @brief 行優先で全要素を入力ストリームから読む
+    /// @details 大きさは先に決めておく
+    /// @complexity $O(rc)$
+    friend std::istream &operator>>(std::istream &is, Matrix &m) {
+        for (auto &e : m.a) is >> e;
+        return is;
+    }
+    /// @brief 各行を空白区切りで 1 行ずつ出力ストリームへ書き込む
+    /// @details 各行の後に改行を書く。0 行なら何も書かない
+    /// @complexity $O(rc)$
+    friend std::ostream &operator<<(std::ostream &os, const Matrix &m) {
+        for (int i = 0; i < m.h; ++i) {
+            for (int j = 0; j < m.w; ++j) os << (j ? " " : "") << m.a[(std::size_t)i * m.w + j];
+            os << '\n';
+        }
+        return os;
     }
 
     /// @brief 行列の全要素を標準エラー出力へ表示する
