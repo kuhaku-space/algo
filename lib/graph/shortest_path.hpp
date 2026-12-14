@@ -21,7 +21,8 @@
 /// @note `binary_heap` や `fibonacci_heap` のように `update` を持つヒープをテンプレート引数に
 ///       渡すと decrease-key 方式を使用する。
 /// @note 経路が要るときは `shortest_path_tree` を使う。距離に加えて最短路木を返し、
-///       `path(t)` で始点から `t` への頂点列を復元できる。
+///       `path(t)` で始点から `t` への頂点列を復元できる。負辺があるときは
+///       `shortest_path_negative_tree` / `shortest_path_spfa_tree` を使う。
 /// @code
 /// #include <iostream>
 /// #include "graph/shortest_path.hpp"
@@ -82,7 +83,8 @@ concept decrease_key_heap = requires(Heap &h, Key key, Value value) {
 };
 
 /// @brief 単一始点最短路木（経路復元用）
-/// @details `shortest_path_tree` が返す。始点から到達できる各頂点について、最短路の直前の頂点と辺を持つ。
+/// @details `shortest_path_tree` などが返す。最短路を持つ各頂点について、最短路の直前の頂点と辺を持つ。
+///          到達できない頂点と、負閉路から到達できて最短路が定まらない頂点は最短路を持たない。
 /// @tparam T 距離の型
 /// @complexity 構築は $O(V)$、`path` と `edge_path` は経路長 $k$ に対して $O(k)$
 template <class T>
@@ -90,25 +92,29 @@ struct ShortestPathTree {
     /// @brief 始点
     /// @complexity $O(1)$ で参照できる
     int source;
-    /// @brief 始点からの距離。到達できない頂点は `inf`
+    /// @brief 始点からの距離。到達できない頂点は `inf`、負閉路から到達できる頂点は `ninf`
     /// @complexity $O(1)$ で参照できる
     std::vector<T> dist;
-    /// @brief 最短路で直前の頂点。始点と到達できない頂点は $-1$
+    /// @brief 最短路で直前の頂点。始点と、最短路を持たない頂点は $-1$
     /// @complexity $O(1)$ で参照できる
     std::vector<int> parent;
-    /// @brief 最短路で直前に通った辺の ID。始点と到達できない頂点は $-1$
+    /// @brief 最短路で直前に通った辺の ID。始点と、最短路を持たない頂点は $-1$
     /// @complexity $O(1)$ で参照できる
     std::vector<int> parent_edge;
 
-    /// @brief 始点から頂点 t へ到達できるか返す
+    /// @brief 始点から頂点 t への最短路があるか返す
+    /// @details 到達できない頂点と、負閉路から到達できる頂点では `false`。
     /// @complexity $O(1)$
-    bool reachable(int t) const { return t == source || parent[t] != -1; }
+    bool has_path(int t) const {
+        // 始点の距離が 0 でないのは、始点が負閉路上にあるときだけ
+        return parent[t] != -1 || (t == source && dist[t] == T());
+    }
 
     /// @brief 始点から頂点 t への最短路の頂点列（両端を含む）を返す
-    /// @return 到達できなければ空。`t` が始点なら始点だけの列
+    /// @return 最短路がなければ空。`t` が始点なら始点だけの列
     /// @complexity 経路の頂点数を $k$ として $O(k)$
     std::vector<int> path(int t) const {
-        if (!reachable(t)) return {};
+        if (!has_path(t)) return {};
         std::vector<int> res{t};
         while (t != source) res.emplace_back(t = parent[t]);
         std::reverse(res.begin(), res.end());
@@ -116,11 +122,11 @@ struct ShortestPathTree {
     }
 
     /// @brief 始点から頂点 t への最短路で通る辺 ID の列を返す
-    /// @return 到達できないか `t` が始点なら空
+    /// @return 最短路がないか `t` が始点なら空
     /// @complexity 経路の辺数を $k$ として $O(k)$
     std::vector<int> edge_path(int t) const {
         std::vector<int> res;
-        if (!reachable(t)) return res;
+        if (!has_path(t)) return res;
         for (; t != source; t = parent[t]) res.emplace_back(parent_edge[t]);
         std::reverse(res.begin(), res.end());
         return res;
@@ -198,6 +204,77 @@ std::vector<int> bfs(const G &g, int s, int inf, F &&on_update) {
     return dists;
 }
 
+// ベルマンフォード法。dists[to] を有限の値に更新するたびに on_update(to, from, 辺 ID) を呼ぶ。
+template <class G, class T, class F>
+std::vector<T> bellman_ford(const G &g, int s, T inf, T ninf, F &&on_update) {
+    int n = g.size();
+    std::vector<T> dists(n, inf);
+    dists[s] = T();
+    // 前半 n-1 回で最短距離を確定、後半 n-1 回で負閉路の影響を ninf として伝播する。
+    bool updated = true;
+    for (int count = 0; updated && count < 2 * n - 1; ++count) {
+        updated = false;
+        for (int i = 0; i < n; ++i) {
+            if (dists[i] == inf) continue;
+            for (auto &e : g[i]) {
+                if (dists[i] == ninf || dists[i] + e.weight() < dists[e.to()]) {
+                    if (dists[e.to()] == ninf) continue;
+                    updated = true;
+                    // n 回目以降の更新は負閉路に由来するので ninf にする。
+                    if (count >= n - 1) {
+                        dists[e.to()] = ninf;
+                    } else {
+                        dists[e.to()] = dists[i] + e.weight();
+                        on_update(e.to(), i, e.id());
+                    }
+                }
+            }
+        }
+    }
+    return dists;
+}
+
+// SPFA。負閉路を検出したら空を返す。dists[to] を更新するたびに on_update(to, from, 辺 ID) を呼ぶ。
+template <class G, class T, class F>
+std::vector<T> spfa(const G &g, int s, T inf, F &&on_update) {
+    int n = g.size();
+    std::vector<T> dists(n, inf);
+    std::vector<bool> pending(n, false);
+    std::vector<int> times(n, 0);
+    std::queue<int> que;
+    dists[s] = T();
+    pending[s] = true;
+    ++times[s];
+    que.emplace(s);
+    while (!que.empty()) {
+        int p = que.front();
+        que.pop();
+        pending[p] = false;
+        for (auto &e : g[p]) {
+            if (!(dists[p] + e.weight() < dists[e.to()])) continue;
+            dists[e.to()] = dists[p] + e.weight();
+            on_update(e.to(), p, e.id());
+            if (!pending[e.to()]) {
+                if (++times[e.to()] >= n) return std::vector<T>();
+                pending[e.to()] = true;
+                que.emplace(e.to());
+            }
+        }
+    }
+    return dists;
+}
+
+// 最短路木を作り、dists を求める関数 solve に、親を記録するコールバックを渡す
+template <class T, class Solve>
+ShortestPathTree<T> make_shortest_path_tree(int n, int s, Solve &&solve) {
+    ShortestPathTree<T> res{s, {}, std::vector<int>(n, -1), std::vector<int>(n, -1)};
+    res.dist = solve([&](int to, int from, int id) {
+        res.parent[to] = from;
+        res.parent_edge[to] = id;
+    });
+    return res;
+}
+
 }  // namespace internal
 
 /// @brief 単一始点最短路（実重み付きグラフはダイクストラ法）
@@ -225,13 +302,8 @@ std::vector<T> shortest_path(const G &g, int s = 0, T inf = std::numeric_limits<
 template <template <class...> class Heap = dijkstra_priority_queue, properly_weighted_graph_type G,
           class T = graph_weight_t<G>>
 ShortestPathTree<T> shortest_path_tree(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
-    int n = g.size();
-    ShortestPathTree<T> res{s, {}, std::vector<int>(n, -1), std::vector<int>(n, -1)};
-    res.dist = internal::dijkstra<Heap>(g, s, inf, [&](int to, int from, int id) {
-        res.parent[to] = from;
-        res.parent_edge[to] = id;
-    });
-    return res;
+    return internal::make_shortest_path_tree<T>(
+        g.size(), s, [&](auto &&on_update) { return internal::dijkstra<Heap>(g, s, inf, on_update); });
 }
 
 /// @brief 単一始点最短路（負辺ありはベルマンフォード法）
@@ -241,27 +313,25 @@ ShortestPathTree<T> shortest_path_tree(const G &g, int s = 0, T inf = std::numer
 template <weighted_graph_type G, class T = graph_weight_t<G>>
 std::vector<T> shortest_path_negative(const G &g, int s = 0, T inf = std::numeric_limits<T>::max(),
                                       T ninf = std::numeric_limits<T>::lowest()) {
-    int n = g.size();
-    std::vector<T> dists(n, inf);
-    dists[s] = T();
-    // 前半 n-1 回で最短距離を確定、後半 n-1 回で負閉路の影響を ninf として伝播する。
-    bool updated = true;
-    for (int count = 0; updated && count < 2 * n - 1; ++count) {
-        updated = false;
-        for (int i = 0; i < n; ++i) {
-            if (dists[i] == inf) continue;
-            for (auto &e : g[i]) {
-                if (dists[i] == ninf || dists[i] + e.weight() < dists[e.to()]) {
-                    if (dists[e.to()] == ninf) continue;
-                    updated = true;
-                    // n 回目以降の更新は負閉路に由来するので ninf にする。
-                    if (count >= n - 1) dists[e.to()] = ninf;
-                    else dists[e.to()] = dists[i] + e.weight();
-                }
-            }
-        }
+    return internal::bellman_ford(g, s, inf, ninf, [](int, int, int) {});
+}
+
+/// @brief 単一始点最短路木（負辺ありはベルマンフォード法）
+/// @details `shortest_path_negative` と同じ距離に加えて、各頂点の最短路で直前の頂点と辺を記録する。
+///          負閉路から到達できる頂点（距離が `ninf`）は最短路を持たず、`has_path` が `false` になる。
+/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @return 始点 `s` からの最短路木。経路は `path(t)` / `edge_path(t)` で取り出す
+/// @complexity $O(VE)$
+template <weighted_graph_type G, class T = graph_weight_t<G>>
+ShortestPathTree<T> shortest_path_negative_tree(const G &g, int s = 0, T inf = std::numeric_limits<T>::max(),
+                                                T ninf = std::numeric_limits<T>::lowest()) {
+    auto res = internal::make_shortest_path_tree<T>(
+        g.size(), s, [&](auto &&on_update) { return internal::bellman_ford(g, s, inf, ninf, on_update); });
+    // 負閉路の影響を受けた頂点に残る親は最短路を表さないので消す
+    for (int v = 0; v < g.size(); ++v) {
+        if (res.dist[v] == ninf) res.parent[v] = res.parent_edge[v] = -1;
     }
-    return dists;
+    return res;
 }
 
 /// @brief 単一始点最短路（負辺ありは SPFA）
@@ -272,30 +342,21 @@ std::vector<T> shortest_path_negative(const G &g, int s = 0, T inf = std::numeri
 /// @complexity 平均 $O(E)$、最悪 $O(VE)$
 template <weighted_graph_type G, class T = graph_weight_t<G>>
 std::vector<T> shortest_path_spfa(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
-    int n = g.size();
-    std::vector<T> dists(n, inf);
-    std::vector<bool> pending(n, false);
-    std::vector<int> times(n, 0);
-    std::queue<int> que;
-    dists[s] = T();
-    pending[s] = true;
-    ++times[s];
-    que.emplace(s);
-    while (!que.empty()) {
-        int p = que.front();
-        que.pop();
-        pending[p] = false;
-        for (auto &e : g[p]) {
-            if (!(dists[p] + e.weight() < dists[e.to()])) continue;
-            dists[e.to()] = dists[p] + e.weight();
-            if (!pending[e.to()]) {
-                if (++times[e.to()] >= n) return std::vector<T>();
-                pending[e.to()] = true;
-                que.emplace(e.to());
-            }
-        }
-    }
-    return dists;
+    return internal::spfa(g, s, inf, [](int, int, int) {});
+}
+
+/// @brief 単一始点最短路木（負辺ありは SPFA）
+/// @details `shortest_path_spfa` と同じ距離に加えて、各頂点の最短路で直前の頂点と辺を記録する。
+/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @return 始点 `s` からの最短路木。負閉路を検出した場合は `dist`・`parent`・`parent_edge` が空の木を返し、
+///         そのときは `has_path`・`path`・`edge_path` を呼ばない
+/// @complexity 平均 $O(E)$、最悪 $O(VE)$
+template <weighted_graph_type G, class T = graph_weight_t<G>>
+ShortestPathTree<T> shortest_path_spfa_tree(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
+    auto res = internal::make_shortest_path_tree<T>(
+        g.size(), s, [&](auto &&on_update) { return internal::spfa(g, s, inf, on_update); });
+    if (res.dist.empty()) res.parent.clear(), res.parent_edge.clear();
+    return res;
 }
 
 /// @brief 単一始点最短路（重みなしグラフは BFS で $O(V+E)$）
@@ -315,11 +376,6 @@ std::vector<int> shortest_path(const G &g, int s = 0, int inf = std::numeric_lim
 /// @complexity $O(V+E)$
 template <unweighted_graph_type G>
 ShortestPathTree<int> shortest_path_tree(const G &g, int s = 0, int inf = std::numeric_limits<int>::max()) {
-    int n = g.size();
-    ShortestPathTree<int> res{s, {}, std::vector<int>(n, -1), std::vector<int>(n, -1)};
-    res.dist = internal::bfs(g, s, inf, [&](int to, int from, int id) {
-        res.parent[to] = from;
-        res.parent_edge[to] = id;
-    });
-    return res;
+    return internal::make_shortest_path_tree<int>(
+        g.size(), s, [&](auto &&on_update) { return internal::bfs(g, s, inf, on_update); });
 }

@@ -16,7 +16,7 @@ int main(void) {
     // decrease-key 方式（fibonacci_heap）でも距離が一致することを確かめる。
     // 経路は一意でないため突き合わせない。
     assert(tree.dist == shortest_path_tree<fibonacci_heap>(g, s).dist);
-    if (!tree.reachable(t)) {
+    if (!tree.has_path(t)) {
         std::cout << -1 << '\n';
         return 0;
     }
