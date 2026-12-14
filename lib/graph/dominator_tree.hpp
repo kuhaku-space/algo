@@ -1,16 +1,20 @@
 #pragma once
 #include <algorithm>
+#include <cassert>
 #include <utility>
 #include <vector>
 #include "graph/graph.hpp"
+#include "internal/internal_csr.hpp"
 
 /// @brief 支配木（Lengauer-Tarjan 法）
 /// @details 始点 `root` から到達可能な各頂点 $v$ について、その直接支配点
 ///          (immediate dominator) $\mathrm{idom}(v)$ を計算する。`root` から $v$ への
 ///          すべての経路が必ず通る頂点のうち、$v$ に最も近いものが $\mathrm{idom}(v)$。
 ///          $\mathrm{idom}(root) = root$ とする。`root` から到達不能な頂点は $-1$。
-///          辺の重みは無視する。計算量はほぼ $O((V + E)\alpha(V))$。
-/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
+///          辺の重みは無視し、`g[v]` の各辺を $v$ から `to()` への有向辺として扱う
+///          （無向グラフは往復の 2 本を持つものとして扱う）。
+/// @tparam G グラフ型。`size()` と `g[v]` だけを使うので、`graph_type` を満たせば
+///         `ListGraph<T>` / `CsrGraph<T>` / `GridGraph` のいずれでもよい
 /// @complexity 構築は $O((V+E)\alpha(V))$、問合せは $O(1)$
 template <graph_type G>
 struct dominator_tree {
@@ -19,9 +23,8 @@ struct dominator_tree {
     /// @param root 支配関係の始点
     /// @complexity $O((V+E)\alpha(V))$
     dominator_tree(const G &g, int root = 0) : _size(g.size()), _root(root), _idom(_size, -1) {
-        std::vector<std::vector<int>> radj(_size);
-        for (auto &e : g.all_edges()) radj[e.to()].emplace_back(e.from());
-        build(g, radj);
+        assert(0 <= root && root < _size);
+        build(g);
     }
 
     /// @brief 直接支配点を取得する（root は自分自身、到達不能な頂点は -1）
@@ -35,7 +38,7 @@ struct dominator_tree {
     int _size, _root;
     std::vector<int> _idom;
 
-    void build(const G &g, const std::vector<std::vector<int>> &radj) {
+    void build(const G &g) {
         std::vector<int> ord(_size, -1);       // 頂点 → DFS 番号
         std::vector<int> rev;                  // DFS 番号 → 頂点
         std::vector<int> par(_size, -1);       // DFS 木の親（DFS 番号）
@@ -45,9 +48,12 @@ struct dominator_tree {
         std::vector<int> mn(_size);            // パス上で semi 最小の頂点
         std::vector<std::vector<int>> bucket(_size);
 
-        // root からの DFS で番号付け（明示スタックで非再帰化）
-        // stack には (頂点, 親の DFS 番号) を積む。
-        std::vector<std::pair<int, int>> stk;
+        // root からの DFS で番号付けする（明示スタックで非再帰化）。
+        // stack には (頂点, 親の DFS 番号) を積む。同じ頂点が複数回積まれても、最後に積んだもの
+        // （= 最後に訪れた隣接頂点からのもの）が先に取り出されるので、DFS 木になる。
+        // 支配木は DFS の訪問順に依らないので、隣接辺は前から積む。
+        // 同時に、到達可能な頂点の間の逆辺を (終点, 始点の DFS 番号) として集める。
+        std::vector<std::pair<int, int>> stk, redges;
         stk.emplace_back(_root, -1);
         while (!stk.empty()) {
             auto [v, p] = stk.back();
@@ -58,14 +64,16 @@ struct dominator_tree {
             par[t] = p;
             rev.emplace_back(v);
             uf[t] = mn[t] = semi[t] = t;
-            // 元の再帰と同じ訪問順にするため逆順に積む
-            for (auto it = g[v].rbegin(); it != g[v].rend(); ++it) {
-                int w = it->to();
+            for (auto &&e : g[v]) {
+                int w = e.to();
+                redges.emplace_back(w, t);
                 if (ord[w] == -1) stk.emplace_back(w, t);
             }
         }
 
         int m = rev.size();
+        // 前駆の DFS 番号を頂点ごとにまとめる（到達可能な頂点から出る辺だけを集めてある）
+        internal::Csr<int> radj(_size, redges);
 
         // semi[v] 最小の頂点を返す経路圧縮付き find（明示スタックで非再帰化）
         std::vector<int> path;
@@ -87,9 +95,7 @@ struct dominator_tree {
         // DFS 番号の大きい順に半支配点を確定させる
         for (int t = m - 1; t >= 1; --t) {
             int v = rev[t];
-            for (int u : radj[v]) {
-                if (ord[u] == -1) continue;  // 到達不能な前駆は無視
-                int s = ord[u];
+            for (int s : radj[v]) {
                 eval(s);
                 semi[t] = std::min(semi[t], semi[mn[s]]);
             }
