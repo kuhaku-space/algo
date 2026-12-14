@@ -364,7 +364,7 @@ blockquote {
 
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin: 1.5rem 0;
 }
@@ -403,6 +403,10 @@ blockquote {
     border-bottom: 1px solid var(--border);
   }
   .content { max-width: 100%; }
+}
+
+@media (max-width: 640px) {
+  .category-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- rouge（コードハイライト） ---- */
