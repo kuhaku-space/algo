@@ -1,5 +1,7 @@
 #pragma once
 #include <algorithm>
+#include <cassert>
+#include <deque>
 #include <functional>
 #include <limits>
 #include <queue>
@@ -10,7 +12,8 @@
 /// @file
 /// @brief 単一始点最短路 (shortest_path)
 /// @details グラフの重みに応じた単一始点最短路を提供する。非負重みには Dijkstra 法、負辺を含む場合は
-///          Bellman-Ford 法または SPFA、重みなしグラフには BFS を使用する。
+///          Bellman-Ford 法または SPFA、重みなしグラフには BFS を使用する。重みが 0 か 1 だけなら
+///          `shortest_path_01`（0-1 BFS）で $O(V+E)$ にできる。
 /// @details `ListGraph<T>` と `CsrGraph<T>` の両方に対応する。
 /// @note Dijkstra 版では全辺の重みが非負でなければならない。この条件は実行時には検査しない。
 /// @note 距離の加算が型の範囲を超えないようにする。必要なら問題の上限より十分大きく、
@@ -204,6 +207,36 @@ std::vector<int> bfs(const G &g, int s, int inf, F &&on_update) {
     return dists;
 }
 
+// 0-1 BFS。重み 0 の辺の先は deque の前、重み 1 の辺の先は後ろに積むと、deque の距離が前から
+// 単調になり、最初に取り出したときに距離が確定する。dists[to] を更新するたびに on_update(to, from, 辺 ID) を呼ぶ。
+template <class G, class T, class F>
+std::vector<T> zero_one_bfs(const G &g, int s, T inf, F &&on_update) {
+    int n = g.size();
+    std::vector<T> dists(n, inf);
+    std::vector<bool> done(n, false);
+    std::deque<int> que;
+    dists[s] = T();
+    que.emplace_back(s);
+    while (!que.empty()) {
+        int v = que.front();
+        que.pop_front();
+        if (done[v]) continue;
+        done[v] = true;
+        for (const auto &e : g[v]) {
+            T w = e.weight();
+            assert(w == T(0) || w == T(1));
+            int to = e.to();
+            if (dists[v] + w < dists[to]) {
+                dists[to] = dists[v] + w;
+                on_update(to, v, e.id());
+                if (w == T(0)) que.emplace_front(to);
+                else que.emplace_back(to);
+            }
+        }
+    }
+    return dists;
+}
+
 // ベルマンフォード法。dists[to] を有限の値に更新するたびに on_update(to, from, 辺 ID) を呼ぶ。
 template <class G, class T, class F>
 std::vector<T> bellman_ford(const G &g, int s, T inf, T ninf, F &&on_update) {
@@ -357,6 +390,27 @@ ShortestPathTree<T> shortest_path_spfa_tree(const G &g, int s = 0, T inf = std::
         g.size(), s, [&](auto &&on_update) { return internal::spfa(g, s, inf, on_update); });
     if (res.dist.empty()) res.parent.clear(), res.parent_edge.clear();
     return res;
+}
+
+/// @brief 単一始点最短路（重みが 0 か 1 だけのグラフは 0-1 BFS）
+/// @tparam G 実重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>`、T は非 void）
+/// @pre 全辺の重みが 0 か 1。`assert` で確かめる
+/// @complexity $O(V+E)$
+template <properly_weighted_graph_type G, class T = graph_weight_t<G>>
+std::vector<T> shortest_path_01(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
+    return internal::zero_one_bfs(g, s, inf, [](int, int, int) {});
+}
+
+/// @brief 単一始点最短路木（重みが 0 か 1 だけのグラフは 0-1 BFS）
+/// @details `shortest_path_01` と同じ距離に加えて、各頂点の最短路で直前の頂点と辺を記録する。
+/// @tparam G 実重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>`、T は非 void）
+/// @pre 全辺の重みが 0 か 1。`assert` で確かめる
+/// @return 始点 `s` からの最短路木。経路は `path(t)` / `edge_path(t)` で取り出す
+/// @complexity $O(V+E)$
+template <properly_weighted_graph_type G, class T = graph_weight_t<G>>
+ShortestPathTree<T> shortest_path_01_tree(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
+    return internal::make_shortest_path_tree<T>(
+        g.size(), s, [&](auto &&on_update) { return internal::zero_one_bfs(g, s, inf, on_update); });
 }
 
 /// @brief 単一始点最短路（重みなしグラフは BFS で $O(V+E)$）

@@ -6,6 +6,6 @@ excluded_directories = ["internal", "template"]
 
 # 現在値を下限として、説明の削除や未文書 API の増加を防ぐ。
 minimum_documented_headers = 179
-minimum_entity_pages = 397
-minimum_documented_complexities = 1279
+minimum_entity_pages = 399
+minimum_documented_complexities = 1281
 maximum_undocumented_entities = 0
