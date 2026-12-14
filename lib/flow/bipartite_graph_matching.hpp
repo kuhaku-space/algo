@@ -19,7 +19,7 @@
 ///          ```
 struct BipartiteGraphMatching {
     /// @brief 2彩色済みの無向グラフからマッチングアダプタを構築する
-    /// @param g 無向グラフ（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
+    /// @param g 無向グラフ（`UndirectedListGraph<T>` / `UndirectedCsrGraph<T>` のいずれでも可）
     /// @param color 各頂点の色（0/1）。正当な 2 彩色であること。
     /// @complexity $O(V+E)$
     template <graph_type G>

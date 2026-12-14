@@ -7,11 +7,13 @@
 
 /// @brief 最大独立集合
 /// @see https://www.slideshare.net/wata_orz/ss-12131479
-/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
+/// @tparam G 無向グラフ（`UndirectedListGraph<T>` / `UndirectedCsrGraph<T>` など）。有向グラフ型（`ListGraph<T>` /
+/// `CsrGraph<T>`）は受け付けない
 /// @note 頂点数は 64 以下であること。
 /// @complexity 最悪 $O(2^V V)$
 template <graph_type G>
 std::vector<int> maximum_independent_set(const G &g) {
+    static_assert(!directed_graph_type<G>, "maximum_independent_set には無向グラフを渡す");
     int n = g.size();
     assert(0 <= n && n <= 64);
     std::vector<std::uint64_t> adj(n);
