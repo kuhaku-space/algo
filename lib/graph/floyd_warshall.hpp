@@ -7,8 +7,8 @@
 /// @param inf 到達不能を表す値。`inf` を含む和は計算しないので、`max()` を使っても桁あふれしない。
 /// @note 負閉路があると、その上の頂点 $v$ で `g[v][v] < 0` になる。
 /// @complexity 頂点数を $V$ として $O(V^3)$
-template <class T>
-void floyd_warshall(MatrixGraph<T> &g, T inf = std::numeric_limits<T>::max()) {
+template <class T, bool Directed>
+void floyd_warshall(MatrixGraph<T, Directed> &g, T inf = std::numeric_limits<T>::max()) {
     int n = g.size();
     for (int i = 0; i < n; ++i) {
         if (T() < g[i][i]) g[i][i] = T();

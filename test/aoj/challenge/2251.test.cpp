@@ -12,11 +12,11 @@ int main(void) {
         int n, m, l;
         std::cin >> n >> m >> l;
         if (!n) break;
-        MatrixGraph<int> g(n, Inf);
+        UndirectedMatrixGraph<int> g(n, Inf);
         while (m--) {
             int u, v, w;
             std::cin >> u >> v >> w;
-            g.add_edges(u, v, w);
+            g.add_edge(u, v, w);
         }
         floyd_warshall(g);
         std::vector<std::pair<int, int>> q(l);

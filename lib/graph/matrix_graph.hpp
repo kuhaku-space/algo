@@ -7,15 +7,22 @@
 
 /// @brief 隣接行列
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（隣接の有無を bool で持つ）になる。
-/// @note 距離行列としての利用を前提に、`add_edge` / `add_edges` は同一頂点対の重みを
-///       最小値でマージする（多重辺は最小重みを残す）。全成分は「辺なし」を表す番兵で初期化し、
-///       既定の番兵は `std::numeric_limits<T>::max()`。`mat[a][b]` を直接代入すれば任意の値を上書きできる。
+/// @tparam Directed `true`（既定）なら有向グラフ、`false` なら無向グラフ。無向グラフは
+///         `UndirectedMatrixGraph<T>` とも書ける。
+/// @note 距離行列としての利用を前提に、`add_edge` は同一頂点対の重みを最小値でマージする
+///       （多重辺は最小重みを残す）。全成分は「辺なし」を表す番兵で初期化し、
+///       既定の番兵は `std::numeric_limits<T>::max()`。`g[a][b]` を直接代入すれば任意の値を上書きできる
+///       （無向グラフでも対称性は保たれないので、`g[b][a]` も合わせて書き換える）。
 /// @complexity 構築は $O(V^2)$、辺追加・参照は $O(1)$
-template <class T>
+template <class T, bool Directed = true>
 struct MatrixGraph {
     /// @brief 辺重みの型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+
+    /// @brief 有向グラフなら `true`、無向グラフなら `false`
+    /// @complexity コンパイル時定数で実行時計算量はない
+    static constexpr bool directed = Directed;
 
     /// @brief v頂点の全成分を「辺なし」を表す番兵 e で初期化する
     /// @complexity $O(V^2)$
@@ -55,22 +62,17 @@ struct MatrixGraph {
     /// @complexity $O(1)$
     constexpr int size() const { return _size; }
 
-    /// @brief 有向辺 a→b を重み d で張る（既存の重みとは最小値でマージ）。
+    /// @brief 辺を重み d で張る（既存の重みとは最小値でマージ）。
+    /// @details 有向グラフなら a→b、無向グラフなら a→b と b→a の両方を張る。
     /// @complexity $O(1)$
     void add_edge(int a, int b, T d = T(1)) {
         assert(0 <= a && a < _size);
         assert(0 <= b && b < _size);
         mat[a][b] = std::min<T>(mat[a][b], d);
-    }
-    /// @brief 無向辺 a-b を重み d で張る（既存の重みとは最小値でマージ）。
-    /// @complexity $O(1)$
-    void add_edges(int a, int b, T d = T(1)) {
-        assert(0 <= a && a < _size);
-        assert(0 <= b && b < _size);
-        mat[a][b] = mat[b][a] = std::min<T>(mat[a][b], d);
+        if constexpr (!Directed) mat[b][a] = std::min<T>(mat[b][a], d);
     }
 
-    /// @brief 標準入力からm本の有向辺を追加する
+    /// @brief 標準入力から m 本の辺を追加する（有向か無向かはグラフの型に従う）
     /// @complexity $O(m)$
     void input_edge(int m, int origin = 1) {
         for (int i = 0; i < m; ++i) {
@@ -81,29 +83,23 @@ struct MatrixGraph {
         }
     }
 
-    /// @brief 標準入力からm本の無向辺を追加する
-    /// @complexity $O(m)$
-    void input_edges(int m, int origin = 1) {
-        for (int i = 0; i < m; ++i) {
-            int from, to;
-            T weight;
-            std::cin >> from >> to >> weight;
-            add_edges(from - origin, to - origin, weight);
-        }
-    }
-
   private:
     int _size;
     std::vector<std::vector<T>> mat;
 };
 
 /// @brief 重みなし隣接行列
+/// @tparam Directed `true` なら有向グラフ、`false` なら無向グラフ
 /// @complexity 構築は $O(V^2)$、辺追加・参照は $O(1)$
-template <>
-struct MatrixGraph<void> {
+template <bool Directed>
+struct MatrixGraph<void, Directed> {
     /// @brief 隣接状態の型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = bool;
+
+    /// @brief 有向グラフなら `true`、無向グラフなら `false`
+    /// @complexity コンパイル時定数で実行時計算量はない
+    static constexpr bool directed = Directed;
 
     /// @brief v頂点の空グラフを構築する
     /// @complexity $O(V^2)$
@@ -143,38 +139,22 @@ struct MatrixGraph<void> {
     /// @complexity $O(1)$
     constexpr int size() const { return _size; }
 
-    /// @brief 有向辺 a→b を張る。
+    /// @brief 辺を張る。有向グラフなら a→b、無向グラフなら a→b と b→a の両方を張る。
     /// @complexity $O(1)$
     void add_edge(int a, int b) {
         assert(0 <= a && a < _size);
         assert(0 <= b && b < _size);
         mat[a][b] = true;
-    }
-    /// @brief 無向辺 a-b を張る。
-    /// @complexity $O(1)$
-    void add_edges(int a, int b) {
-        assert(0 <= a && a < _size);
-        assert(0 <= b && b < _size);
-        mat[a][b] = mat[b][a] = true;
+        if constexpr (!Directed) mat[b][a] = true;
     }
 
-    /// @brief 標準入力からm本の有向辺を追加する
+    /// @brief 標準入力から m 本の辺を追加する（有向か無向かはグラフの型に従う）
     /// @complexity $O(m)$
     void input_edge(int m, int origin = 1) {
         for (int i = 0; i < m; ++i) {
             int from, to;
             std::cin >> from >> to;
             add_edge(from - origin, to - origin);
-        }
-    }
-
-    /// @brief 標準入力からm本の無向辺を追加する
-    /// @complexity $O(m)$
-    void input_edges(int m, int origin = 1) {
-        for (int i = 0; i < m; ++i) {
-            int from, to;
-            std::cin >> from >> to;
-            add_edges(from - origin, to - origin);
         }
     }
 
@@ -190,3 +170,10 @@ struct MatrixGraph<void> {
     int _size;
     std::vector<std::vector<bool>> mat;
 };
+
+/// @brief 隣接行列の無向グラフ
+/// @details `add_edge` が両向きの成分を張る。`MatrixGraph<T, false>` の別名。
+/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフになる。
+/// @complexity 型エイリアスで実行時計算量はない
+template <class T>
+using UndirectedMatrixGraph = MatrixGraph<T, false>;

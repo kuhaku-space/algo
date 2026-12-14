@@ -100,7 +100,7 @@ auto tree_info(const G &g, int r = 0) {
             if (res.depth[to] != -1) continue;
             res.parent[to] = v;
             res.depth[to] = res.depth[v] + 1;
-            if constexpr (weighted_graph_type<G>) res.dist[to] = res.dist[v] + static_cast<W>(e.weight());
+            if constexpr (properly_weighted_graph_type<G>) res.dist[to] = res.dist[v] + static_cast<W>(e.weight());
             else res.dist[to] = res.dist[v] + 1;
             stk.emplace_back(to);
         }

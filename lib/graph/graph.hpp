@@ -14,20 +14,15 @@
 /// @details 重み付き・重みなしグラフを、更新しやすい隣接リストまたは連続領域の CSR として表現する。
 ///          共通の concept により各グラフアルゴリズムへ渡せる。
 
-/// @brief 重みなし辺を表す空タグ型（重み 1 として振る舞う）
+/// @brief 重みなし辺を表す空タグ型
+/// @details 数値には変換できないので、重みを数値として足し合わせる処理には渡らない。
+///          重みなしグラフを受け取るアルゴリズムは、辺の長さを 1 として自前で数える（`shortest_path` の BFS など）。
+///          比較演算子は、辺を重みで整列する処理（`minimum_spanning_tree` など）が全辺を等しく扱うためにある。
 /// @complexity すべての演算が $O(1)$
 struct Unweighted {
-    /// @brief 重み1のタグを構築する
+    /// @brief 重みなしのタグを構築する
     /// @complexity $O(1)$
     constexpr Unweighted() = default;
-
-    /// @brief 任意の整数から重み1のタグを構築する
-    /// @complexity $O(1)$
-    constexpr Unweighted(int) {}
-
-    /// @brief 重み1として整数へ変換する
-    /// @complexity $O(1)$
-    constexpr operator int() const { return 1; }
 
     /// @brief 2つの重みなし辺を小なり比較する
     /// @complexity $O(1)$
@@ -48,13 +43,19 @@ namespace internal {
 ///          入力の前後に呼ばれる `begin_input(num_edges, edge_count)` / `end_input()` は
 ///          既定で何もせず、必要な派生型だけが上書きする。
 /// @tparam Derived 派生型
-/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
+/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（辺の重みは `Unweighted`）になる。
 /// @tparam Directed `true` なら有向グラフ、`false` なら無向グラフ
 template <class Derived, class T, bool Directed>
 struct GraphBase {
   private:
     /// 重みの実体型: `void` は `Unweighted` に正規化する
     using weight_type = std::conditional_t<std::is_void_v<T>, Unweighted, T>;
+
+    // add_edge の重みの既定値。Unweighted は整数から作れないので分ける
+    static constexpr weight_type unit_weight() {
+        if constexpr (std::is_void_v<T>) return Unweighted();
+        else return T(1);
+    }
 
     struct Edge {
         constexpr Edge() : _from(), _to(), _id(-1), _weight() {}
@@ -135,7 +136,7 @@ struct GraphBase {
     ///       - 多重辺は別 ID になるため長さ 2 の閉路として検出される
     ///       - 単一辺の往復は同 ID なので「来た辺そのもの」として親辺除外できる
     /// @complexity 償却 $O(1)$
-    void add_edge(int from, int to, weight_type weight = weight_type(1)) {
+    void add_edge(int from, int to, weight_type weight = unit_weight()) {
         assert(0 <= from && from < _size);
         assert(0 <= to && to < _size);
         int id = _num_edges++;
@@ -184,7 +185,7 @@ struct GraphBase {
 }  // namespace internal
 
 /// @brief 隣接リスト形式の重み付きグラフ
-/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
+/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（辺の重みは `Unweighted`）になる。
 /// @tparam Directed `true`（既定）なら有向グラフ、`false` なら無向グラフ。無向グラフは
 ///         `UndirectedListGraph<T>` とも書ける。
 ///
@@ -203,11 +204,11 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
 
     /// @brief 頂点を持たないグラフを構築する
     /// @complexity $O(1)$
-    ListGraph() : Base(), edges(), edge_list() {}
+    ListGraph() : Base(), edges(), pos() {}
 
     /// @brief v頂点のグラフを構築する
     /// @complexity $O(V)$
-    explicit ListGraph(int v) : Base(v), edges(v), edge_list() {}
+    explicit ListGraph(int v) : Base(v), edges(v), pos() {}
 
     /// @brief 頂点iの隣接辺列を取得する
     /// @complexity $O(1)$
@@ -216,36 +217,17 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
         return edges[i];
     }
 
-    /// @brief 頂点iの隣接辺列を変更可能な参照で取得する
-    /// @complexity $O(1)$
-    auto &operator[](int i) {
-        assert(0 <= i && i < _size);
-        return edges[i];
-    }
-
     /// @brief 頂点ごとの隣接辺列の先頭iteratorを返す
     /// @complexity $O(1)$
     auto begin() const { return edges.begin(); }
-
-    /// @brief 頂点ごとの隣接辺列の先頭iteratorを返す
-    /// @complexity $O(1)$
-    auto begin() { return edges.begin(); }
 
     /// @brief 頂点ごとの隣接辺列の終端iteratorを返す
     /// @complexity $O(1)$
     auto end() const { return edges.end(); }
 
-    /// @brief 頂点ごとの隣接辺列の終端iteratorを返す
-    /// @complexity $O(1)$
-    auto end() { return edges.end(); }
-
     /// @brief 全辺を平坦に走査する view
     /// @complexity viewの構築は $O(1)$、走査は $O(E)$
     auto all_edges() const { return edges | std::views::join; }
-
-    /// @brief 全辺を変更可能なviewとして平坦に走査する
-    /// @complexity viewの構築は $O(1)$、走査は $O(E)$
-    auto all_edges() { return edges | std::views::join; }
 
     /// @brief 各頂点の隣接リストにまとめて容量を予約する
     /// @complexity 再確保が起きる場合は現在の次数を $d$ として $O(d)$
@@ -256,15 +238,15 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
 
   private:
     std::vector<std::vector<edge_type>> edges;
-    // ID 順の辺リスト（ID→辺の逆引き）。operator[] で隣接リストを並べ替えられても壊れないよう、
-    // 隣接リスト上の位置ではなく辺そのものを持つ
-    std::vector<edge_type> edge_list;
+    // 辺 ID ごとに、その ID で最初に格納した辺の位置（始点と隣接リスト上の添字）。
+    // 隣接リストは末尾への追加しかしないので位置は変わらず、get_edge はここから引く
+    std::vector<std::pair<int, int>> pos;
 
     void store_edge(const edge_type &e, bool first) {
+        if (first) pos.emplace_back(e.from(), (int)edges[e.from()].size());
         edges[e.from()].emplace_back(e);
-        if (first) edge_list.emplace_back(e);
     }
-    const edge_type &stored_edge(int id) const { return edge_list[id]; }
+    const edge_type &stored_edge(int id) const { return edges[pos[id].first][pos[id].second]; }
     template <class F>
     void for_each_stored_edge(F f) const {
         for (const auto &adj : edges) {
@@ -274,7 +256,7 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
 };
 
 /// @brief CSR（Compressed Sparse Row）形式の重み付きグラフ
-/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（重み 1 固定）になる。
+/// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（辺の重みは `Unweighted`）になる。
 /// @tparam Directed `true`（既定）なら有向グラフ、`false` なら無向グラフ。無向グラフは
 ///         `UndirectedCsrGraph<T>` とも書ける。
 ///
@@ -504,7 +486,7 @@ template <weighted_graph_type G>
 using graph_weight_t = decltype(std::declval<graph_edge_t<G>>().weight());
 
 /// @brief 重みなしグラフの要件
-/// @details `weighted_graph_type` のうち、辺重みが `Unweighted`（重み 1 固定）のもの。
+/// @details `weighted_graph_type` のうち、辺重みが `Unweighted` のもの。
 /// @tparam G 判定対象のグラフ型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class G>
