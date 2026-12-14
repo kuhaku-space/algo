@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "algebra/semiring.hpp"
-#include "linalg/matrix.hpp"
+#include "linear_algebra/matrix.hpp"
 
 using S = SemiringValue<XorAnd<std::uint64_t>>;
 

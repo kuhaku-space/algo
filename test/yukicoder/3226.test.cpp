@@ -2,7 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <iostream>
-#include "linalg/static_matrix.hpp"
+#include "linear_algebra/static_matrix.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = DynamicModint<0>;

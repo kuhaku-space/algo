@@ -2,7 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "data_structure/segment_tree.hpp"
-#include "linalg/static_matrix.hpp"
+#include "linear_algebra/static_matrix.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = DynamicModint<0>;

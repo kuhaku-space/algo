@@ -20,7 +20,7 @@
 /// @warning 要素はオブジェクト内に置くので、大きい行列を自動変数にするとスタックが溢れる
 /// @code
 /// #include <iostream>
-/// #include "linalg/static_matrix.hpp"
+/// #include "linear_algebra/static_matrix.hpp"
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {

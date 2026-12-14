@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "linalg/xor_basis.hpp"
+#include "linear_algebra/xor_basis.hpp"
 
 int main(void) {
     int n;

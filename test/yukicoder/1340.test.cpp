@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include "algebra/semiring.hpp"
-#include "linalg/matrix.hpp"
+#include "linear_algebra/matrix.hpp"
 
 // 辺を 0、辺の無い所を +inf とすると、T 乗の成分が +inf でないことがちょうど T 歩で到達できることを表す
 using S = SemiringValue<MinPlus<int>>;

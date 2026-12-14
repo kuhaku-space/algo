@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <iostream>
 #include "algebra/semiring.hpp"
-#include "linalg/matrix.hpp"
+#include "linear_algebra/matrix.hpp"
 
 using S = SemiringValue<MaxPlus<std::int64_t>>;
 
