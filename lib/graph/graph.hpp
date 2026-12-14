@@ -41,9 +41,10 @@ struct Unweighted {
 namespace internal {
 
 /// @brief `list_graph<T>` / `csr_graph<T>` の共通部分（CRTP）
-/// @details 辺型・辺 ID の採番・ID 順の辺リスト・標準入力からの辺の読み込みを持つ。
-///          派生型は隣接構造へ有向辺を 1 本格納する `store_edge(e)` と、
-///          格納した全有向辺を走査する range を返す `stored_edges()` を持つ。
+/// @details 辺型・辺 ID の採番・標準入力からの辺の読み込みを持つ。
+///          派生型は、有向辺を 1 本格納する `store_edge(e, first)`（`first` はその辺 ID の最初の 1 本か）、
+///          辺 ID から最初に格納した辺を返す `stored_edge(id)`、格納した全有向辺に関数を適用する
+///          `for_each_stored_edge(f)` を持つ。
 ///          入力の前後に呼ばれる `begin_input(num_edges, edge_count)` / `end_input()` は
 ///          既定で何もせず、必要な派生型だけが上書きする。
 /// @tparam Derived 派生型
@@ -92,7 +93,7 @@ struct GraphBase {
     /// @complexity $O(1)$
     const edge_type &get_edge(int id) const {
         assert(0 <= id && id < _num_edges);
-        return edge_list[id];
+        return derived().stored_edge(id);
     }
 
     /// @brief 各頂点の出次数の配列を返す
@@ -102,7 +103,7 @@ struct GraphBase {
     /// @complexity $O(V+E)$
     std::vector<int> out_degrees() const {
         std::vector<int> res(_size);
-        for (const auto &e : derived().stored_edges()) ++res[e.from()];
+        derived().for_each_stored_edge([&](const edge_type &e) { ++res[e.from()]; });
         return res;
     }
 
@@ -113,7 +114,7 @@ struct GraphBase {
     /// @complexity $O(V+E)$
     std::vector<int> in_degrees() const {
         std::vector<int> res(_size);
-        for (const auto &e : derived().stored_edges()) ++res[e.to()];
+        derived().for_each_stored_edge([&](const edge_type &e) { ++res[e.to()]; });
         return res;
     }
 
@@ -127,9 +128,7 @@ struct GraphBase {
         assert(0 <= from && from < _size);
         assert(0 <= to && to < _size);
         int id = _num_edges++;
-        edge_type e(from, to, weight, id);
-        derived().store_edge(e);
-        edge_list.emplace_back(e);
+        derived().store_edge(edge_type(from, to, weight, id), true);
         ++_edge_count;
     }
 
@@ -145,9 +144,8 @@ struct GraphBase {
         assert(0 <= from && from < _size);
         assert(0 <= to && to < _size);
         int id = _num_edges++;
-        derived().store_edge(edge_type(from, to, weight, id));
-        derived().store_edge(edge_type(to, from, weight, id));
-        edge_list.emplace_back(from, to, weight, id);
+        derived().store_edge(edge_type(from, to, weight, id), true);
+        derived().store_edge(edge_type(to, from, weight, id), false);
         _edge_count += 2;
     }
 
@@ -191,10 +189,9 @@ struct GraphBase {
 
   protected:
     int _size, _edge_count, _num_edges;
-    std::vector<edge_type> edge_list;  // ID 順の辺リスト（ID→辺の逆引き）
 
-    GraphBase() : _size(), _edge_count(), _num_edges(), edge_list() {}
-    explicit GraphBase(int v) : _size(v), _edge_count(), _num_edges(), edge_list() {}
+    GraphBase() : _size(), _edge_count(), _num_edges() {}
+    explicit GraphBase(int v) : _size(v), _edge_count(), _num_edges() {}
 
     void begin_input(int, int) {}
     void end_input() {}
@@ -224,11 +221,11 @@ struct list_graph : internal::GraphBase<list_graph<T>, T> {
 
     /// @brief 頂点を持たないグラフを構築する
     /// @complexity $O(1)$
-    list_graph() : Base(), edges() {}
+    list_graph() : Base(), edges(), edge_list() {}
 
     /// @brief v頂点のグラフを構築する
     /// @complexity $O(V)$
-    explicit list_graph(int v) : Base(v), edges(v) {}
+    explicit list_graph(int v) : Base(v), edges(v), edge_list() {}
 
     /// @brief 頂点iの隣接辺列を取得する
     /// @complexity $O(1)$
@@ -277,9 +274,21 @@ struct list_graph : internal::GraphBase<list_graph<T>, T> {
 
   private:
     std::vector<std::vector<edge_type>> edges;
+    // ID 順の辺リスト（ID→辺の逆引き）。operator[] で隣接リストを並べ替えられても壊れないよう、
+    // 隣接リスト上の位置ではなく辺そのものを持つ
+    std::vector<edge_type> edge_list;
 
-    void store_edge(const edge_type &e) { edges[e.from()].emplace_back(e); }
-    auto stored_edges() const { return edges | std::views::join; }
+    void store_edge(const edge_type &e, bool first) {
+        edges[e.from()].emplace_back(e);
+        if (first) edge_list.emplace_back(e);
+    }
+    const edge_type &stored_edge(int id) const { return edge_list[id]; }
+    template <class F>
+    void for_each_stored_edge(F f) const {
+        for (const auto &adj : edges) {
+            for (const auto &e : adj) f(e);
+        }
+    }
 };
 
 /// @brief CSR（Compressed Sparse Row）形式の重み付きグラフ
@@ -298,7 +307,6 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
   private:
     using Base = internal::GraphBase<csr_graph<T>, T>;
     using Base::_size;
-    using Base::edge_list;
     friend Base;
 
   public:
@@ -354,11 +362,11 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
 
     /// @brief 頂点を持たないグラフを構築する
     /// @complexity $O(1)$
-    csr_graph() : Base(), _built(false), start(1), buf(), elist() {}
+    csr_graph() : Base(), _built(false), start(1), elist(), pending(), pos() {}
 
     /// @brief v頂点のグラフを構築する
     /// @complexity $O(V)$
-    explicit csr_graph(int v) : Base(v), _built(false), start(v + 1), buf(), elist() {}
+    explicit csr_graph(int v) : Base(v), _built(false), start(v + 1), elist(), pending(), pos() {}
 
     /// @brief 頂点iの隣接辺viewを返す
     /// @complexity $O(1)$
@@ -383,34 +391,63 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
     /// add_edge / add_edges 中の再確保を避けられる。
     /// @complexity 再確保が起きる場合は現在の辺数を $E$ として $O(E)$
     void reserve_edges(int num_edges, int edge_count) {
-        buf.reserve(edge_count);
-        edge_list.reserve(num_edges);
+        pending.reserve(std::max(0, edge_count - (int)elist.size()));
+        pos.reserve(num_edges);
     }
 
     /// @brief 蓄積した辺を CSR の連続領域に詰めて参照系 API を有効化する
-    /// @details 呼ぶたびにそれまでに追加した全辺から作り直すので、辺を足したあとに何度呼んでもよい。
+    /// @details 呼ぶたびに、詰めてある辺とその後に追加した辺を合わせて詰め直すので、
+    ///          辺を足したあとに何度呼んでもよい。同じ始点の辺は追加順に並ぶ。
+    ///          詰め終えた辺は CSR の領域だけに持ち、追加順の控えは残さない。
     /// @complexity $O(V+E)$
     void build() {
         std::fill(start.begin(), start.end(), 0);
-        for (auto &e : buf) ++start[e.from() + 1];
+        for (auto &e : elist) ++start[e.from() + 1];
+        for (auto &e : pending) ++start[e.from() + 1];
         for (int i = 0; i < _size; ++i) start[i + 1] += start[i];
+        // 詰めてある辺の後ろに追加分を置けば、同じ始点の中で追加順が保たれる。
+        // pos は「elist ++ pending」上の位置なので、各辺の新しい位置へ移す。
         auto counter = start;
-        elist.assign(buf.size(), edge_type());
-        for (auto &e : buf) elist[counter[e.from()]++] = e;
+        std::vector<edge_type> next(elist.size() + pending.size());
+        std::vector<int> next_pos(pos.size());
+        int j = 0;
+        auto place = [&](const edge_type &e) {
+            int k = counter[e.from()]++;
+            if (pos[e.id()] == j) next_pos[e.id()] = k;
+            next[k] = e;
+            ++j;
+        };
+        for (auto &e : elist) place(e);
+        for (auto &e : pending) place(e);
+        elist.swap(next);
+        pos.swap(next_pos);
+        std::vector<edge_type>().swap(pending);  // 追加分の領域を解放する
         _built = true;
     }
 
   private:
     bool _built;
-    std::vector<int> start;        // CSR の境界（start[v]..start[v+1]）
-    std::vector<edge_type> buf;    // 追加した全有向辺（追加順）
-    std::vector<edge_type> elist;  // CSR 本体（from 昇順に詰めた有向辺）
+    std::vector<int> start;          // CSR の境界（start[v]..start[v+1]）
+    std::vector<edge_type> elist;    // CSR 本体（from 昇順に詰めた有向辺）
+    std::vector<edge_type> pending;  // 最後の build 以降に追加した有向辺（追加順）
+    // 辺 ID ごとに、その ID で最初に格納した辺の「elist ++ pending」上の位置。
+    // 辺そのものを ID 順に持つより省メモリで、get_edge はここから引く
+    std::vector<int> pos;
 
-    void store_edge(const edge_type &e) {
-        buf.emplace_back(e);
+    void store_edge(const edge_type &e, bool first) {
+        if (first) pos.emplace_back((int)(elist.size() + pending.size()));
+        pending.emplace_back(e);
         _built = false;
     }
-    const std::vector<edge_type> &stored_edges() const { return buf; }
+    const edge_type &stored_edge(int id) const {
+        int k = pos[id];
+        return k < (int)elist.size() ? elist[k] : pending[k - elist.size()];
+    }
+    template <class F>
+    void for_each_stored_edge(F f) const {
+        for (const auto &e : elist) f(e);
+        for (const auto &e : pending) f(e);
+    }
     void begin_input(int num_edges, int edge_count) { reserve_edges(num_edges, edge_count); }
     void end_input() { build(); }
 };
