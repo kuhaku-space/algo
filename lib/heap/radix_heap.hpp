@@ -18,7 +18,7 @@
 ///               `top() -> Key` の 1 引数 API になる。
 /// @note `void` は内部で `std::monostate` に正規化し、本体を 1 つに保つ。
 template <std::unsigned_integral Key = unsigned, class Value = void>
-struct radix_heap {
+struct RadixHeap {
   private:
     static constexpr bool has_value = !std::is_void_v<Value>;
     // void を保持できる型へ正規化する（メンバに持てるようにする）。
@@ -43,7 +43,7 @@ struct radix_heap {
 
     /// @brief 空の基数ヒープを構築する
     /// @complexity $O(1)$
-    radix_heap() : buckets(), _last(), _size() {}
+    RadixHeap() : buckets(), _last(), _size() {}
 
     /// @brief 要素数を返す
     /// @complexity $O(1)$

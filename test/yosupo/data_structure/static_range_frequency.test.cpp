@@ -11,7 +11,7 @@ int main(void) {
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
     CompressedWaveletMatrix wm(a);
-    merge_sort_tree<int> mst(a);
+    MergeSortTree<int> mst(a);
     while (q--) {
         int l, r, x;
         std::cin >> l >> r >> x;

@@ -58,7 +58,7 @@ std::vector<T> convolution_avx2(const std::vector<T> &a, const std::vector<T> &b
     return c;
 }
 
-/// @brief Montgomery + AVX2 による NTT 畳み込み (static_modint 版)
+/// @brief Montgomery + AVX2 による NTT 畳み込み (StaticModint 版)
 /// @tparam mint NTT-friendly な static modint（$\mathrm{mod} < 2^{30}$）
 /// @param a 入力多項式の係数列
 /// @param b 入力多項式の係数列

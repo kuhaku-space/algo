@@ -3,7 +3,7 @@
 #include <vector>
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 template <typename T>
 void fwt(std::vector<T> &f) {

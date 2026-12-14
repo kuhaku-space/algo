@@ -11,7 +11,7 @@ int main(void) {
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
     OrderedSet<int> os(a);
-    binary_trie<int> bt;
+    BinaryTrie<int> bt;
     for (int e : a) bt.insert(e);
     while (q--) {
         int t, x;

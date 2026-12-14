@@ -5,7 +5,7 @@
 
 /// @brief Undo可能両端キュー
 template <class T>
-struct undo_deque {
+struct UndoDeque {
     /// @brief 先頭の値を返す
     /// @complexity $O(1)$
     T front() const { return data.front(); }

@@ -5,7 +5,7 @@
 
 /// @brief 削除可能優先度付きキュー
 template <class T, class Comp = std::less<>>
-struct erasable_priority_queue {
+struct ErasablePriorityQueue {
     /// @brief 空か返す
     /// @complexity $O(1)$
     bool empty() const { return a.empty(); }

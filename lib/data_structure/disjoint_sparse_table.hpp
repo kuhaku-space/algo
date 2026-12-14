@@ -7,7 +7,7 @@
 /// @brief Disjoint Sparse Table
 /// @complexity 構築は $O(n\log n)$、区間積は $O(1)$
 template <monoid M>
-struct disjoint_sparse_table {
+struct DisjointSparseTable {
   private:
     using T = typename M::value_type;
 
@@ -15,7 +15,7 @@ struct disjoint_sparse_table {
     /// @brief 列vから構築する
     /// @complexity $O(n\log n)$
     template <class U>
-    disjoint_sparse_table(const std::vector<U> &v) {
+    DisjointSparseTable(const std::vector<U> &v) {
         int b = 1;
         while (1 << b < (int)v.size()) ++b;
         data.resize(b, std::vector<T>(v.size(), M::id()));

@@ -20,7 +20,7 @@ struct S {
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    potentialized_union_find<S> uf(n);
+    PotentializedUnionFind<S> uf(n);
     while (m--) {
         int u, v, w;
         std::cin >> u >> v >> w;

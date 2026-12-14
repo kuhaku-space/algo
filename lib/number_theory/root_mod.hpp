@@ -10,14 +10,14 @@
 
 namespace internal {
 
-template <internal::modint mint>
+template <internal::Modint mint>
 bool has_sqrt_mod(mint x) {
     return x == 0 || x.pow(mint::mod() / 2) == 1;
 }
 
 // Adleman-Manders-Miller: mod - 1 = p^s * q (p ∤ q) の下で a の p^e 乗根を1つ求める
 // (e <= s、a は p^e 乗剰余であることが前提)。Tonelli-Shanks を p^e 乗根へ一般化したもの。
-template <internal::modint mint>
+template <internal::Modint mint>
 mint peth_root(mint a, std::int64_t p, int e) {
     const std::int64_t mod = mint::mod();
     std::int64_t q = mod - 1;
@@ -63,7 +63,7 @@ mint peth_root(mint a, std::int64_t p, int e) {
 /// @brief 素数法上で `x` の平方根を 1 つ返す
 /// @return 平方根が存在しなければ `std::nullopt`
 /// @complexity 法を $P$ として $O(\log^2 P)$
-template <internal::modint mint>
+template <internal::Modint mint>
 std::optional<mint> sqrt_mod(mint x) {
     if (!internal::has_sqrt_mod(x)) return std::nullopt;
     const int p = mint::mod();
@@ -99,7 +99,7 @@ std::optional<mint> sqrt_mod(mint x) {
 /// @param k 指数（$0 \le k$）
 /// @return 条件を満たす $x$ の 1 つ。解が存在しないときは `std::nullopt`
 /// @complexity 法を $P$ として $O(\sqrt P\log^2 P)$
-template <internal::modint mint>
+template <internal::Modint mint>
 std::optional<mint> kth_root_mod(mint a, std::int64_t k) {
     assert(k >= 0);
     const std::int64_t mod = mint::mod();

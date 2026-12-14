@@ -9,26 +9,26 @@
 /// 正の有理数を p/q で表す。0 は 0/1、+∞ は 1/0 として扱える。
 /// 比較は __int128 でクロス積を取りオーバーフローを避ける。
 /// @complexity すべての操作が $O(1)$
-struct sbt_fraction {
+struct SbtFraction {
     /// @brief 分子pと分母q
     /// @complexity $O(1)$
     std::int64_t p, q;
 
     /// @brief 0/1を構築する
     /// @complexity $O(1)$
-    constexpr sbt_fraction() : p(0), q(1) {}
+    constexpr SbtFraction() : p(0), q(1) {}
 
     /// @brief 分子p、分母qの分数を構築する
     /// @complexity $O(1)$
-    constexpr sbt_fraction(std::int64_t p, std::int64_t q) : p(p), q(q) {}
+    constexpr SbtFraction(std::int64_t p, std::int64_t q) : p(p), q(q) {}
 
     /// @brief 分子と分母が等しいか返す
     /// @complexity $O(1)$
-    friend constexpr bool operator==(const sbt_fraction &a, const sbt_fraction &b) { return a.p == b.p && a.q == b.q; }
+    friend constexpr bool operator==(const SbtFraction &a, const SbtFraction &b) { return a.p == b.p && a.q == b.q; }
 
     /// @brief クロス積で大小を比較する
     /// @complexity $O(1)$
-    friend constexpr auto operator<=>(const sbt_fraction &a, const sbt_fraction &b) {
+    friend constexpr auto operator<=>(const SbtFraction &a, const SbtFraction &b) {
         return (__int128)a.p * b.q <=> (__int128)b.p * a.q;
     }
 };
@@ -40,10 +40,10 @@ struct sbt_fraction {
 /// そのノードの値になる。左の子へ進む移動を 'L'、右の子へ進む移動を 'R' とし、
 /// パスは連長圧縮 (各要素は (移動文字, 連続回数)) で表す。
 /// @complexity 単純な親子操作は $O(1)$、分数とパスの変換はEuclid法の反復回数に比例
-struct stern_brocot_tree {
+struct SternBrocotTree {
     /// @brief ノードを表す分数型
     /// @complexity 型エイリアスで実行時計算量はない
-    using fraction = sbt_fraction;
+    using fraction = SbtFraction;
 
     /// @brief 根からの連長圧縮パス型
     /// @complexity 型エイリアスで実行時計算量はない
@@ -51,25 +51,25 @@ struct stern_brocot_tree {
 
     /// @brief 根1/1を構築する
     /// @complexity $O(1)$
-    constexpr stern_brocot_tree() : lo(0, 1), hi(1, 0) {}
+    constexpr SternBrocotTree() : lo(0, 1), hi(1, 0) {}
 
     /// @brief 子孫区間(lo, hi)からノードを構築する
     /// @complexity $O(1)$
-    constexpr stern_brocot_tree(fraction lo, fraction hi) : lo(lo), hi(hi) {}
+    constexpr SternBrocotTree(fraction lo, fraction hi) : lo(lo), hi(hi) {}
 
     /// @brief 分数fが表すノードを構築する
     /// @details パスの往復を避け、降下を直接lo/hiへ反映する。
     /// @complexity $O(\log\max(p,q))$ 回のEuclid反復
-    static stern_brocot_tree from_fraction(fraction f) {
-        stern_brocot_tree t;
+    static SternBrocotTree from_fraction(fraction f) {
+        SternBrocotTree t;
         walk(f, [&](char c, std::int64_t k) { t.descend(c, k); });
         return t;
     }
 
     /// @brief 連長圧縮パスを根から辿ったノードを構築する
     /// @complexity パスの要素数を $L$ として $O(L)$
-    static stern_brocot_tree from_path(const path &pth) {
-        stern_brocot_tree t;
+    static SternBrocotTree from_path(const path &pth) {
+        SternBrocotTree t;
         for (auto [c, k] : pth) t.descend(c, k);
         return t;
     }
@@ -88,16 +88,16 @@ struct stern_brocot_tree {
 
     /// @brief 左の子へk回降りた子孫を返す
     /// @complexity $O(1)$
-    constexpr stern_brocot_tree left(std::int64_t k = 1) const {
-        stern_brocot_tree t = *this;
+    constexpr SternBrocotTree left(std::int64_t k = 1) const {
+        SternBrocotTree t = *this;
         t.descend('L', k);
         return t;
     }
 
     /// @brief 右の子へk回降りた子孫を返す
     /// @complexity $O(1)$
-    constexpr stern_brocot_tree right(std::int64_t k = 1) const {
-        stern_brocot_tree t = *this;
+    constexpr SternBrocotTree right(std::int64_t k = 1) const {
+        SternBrocotTree t = *this;
         t.descend('R', k);
         return t;
     }
@@ -172,7 +172,7 @@ struct stern_brocot_tree {
             return v < 0 ? -v : v;
         };
 
-        stern_brocot_tree t;
+        SternBrocotTree t;
         while (true) {
             // 境界がちょうど target なら距離 0 で確定 (分母 <= N なら採用)。
             if (t.lo.q != 0 && diff(t.lo.p, t.lo.q) == 0 && t.lo.q <= N) return t.lo;
@@ -226,7 +226,7 @@ struct stern_brocot_tree {
     template <class F>
     static fraction search(F pred, std::int64_t max_denominator) {
         const std::int64_t N = max_denominator;
-        stern_brocot_tree t;  // pred(lo) は真。lo を最大化していく。
+        SternBrocotTree t;  // pred(lo) は真。lo を最大化していく。
         while (true) {
             fraction m = t.value();
             if (m.q > N) break;  // 分母上限を超える -> これ以上分割不可

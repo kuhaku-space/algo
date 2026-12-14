@@ -4,7 +4,7 @@
 #include "data_structure/dynamic_sequence.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 struct M1 {
     using T = std::pair<Mint, Mint>;

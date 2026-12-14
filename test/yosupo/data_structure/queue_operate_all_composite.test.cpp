@@ -3,7 +3,7 @@
 #include "data_structure/sliding_window_aggregation.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int q;

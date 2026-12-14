@@ -2,7 +2,7 @@
 #include <iostream>
 #include "combinatorics/stirling.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int n;

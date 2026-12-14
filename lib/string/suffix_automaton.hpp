@@ -6,14 +6,14 @@
 
 /// @brief Suffix Automaton
 /// @details 任意の比較可能な要素型に対し、部分文字列を受理する最小DFAをオンライン構築する。
-/// 固定英字向けには `string_suffix_automaton` を利用できる。
-/// @complexity 長さnの構築は `suffix_automaton<T>` が $O(n\log\sigma)$、
-/// `string_suffix_automaton` が $O(n)$。状態数は $O(n)$
+/// 固定英字向けには `StringSuffixAutomaton` を利用できる。
+/// @complexity 長さnの構築は `SuffixAutomaton<T>` が $O(n\log\sigma)$、
+/// `StringSuffixAutomaton` が $O(n)$。状態数は $O(n)$
 template <class T = char>
-struct suffix_automaton {
+struct SuffixAutomaton {
     /// @brief Suffix Automatonの1状態
     /// @complexity 状態の構築は $O(1)$
-    struct node {
+    struct Node {
         /// @brief この状態が表す最長文字列の長さ
         /// @complexity $O(1)$
         int len;
@@ -28,12 +28,12 @@ struct suffix_automaton {
 
         /// @brief 長さとsuffix linkから状態を構築する
         /// @complexity $O(1)$
-        node(int _len, int _link) : len(_len), link(_link) {}
+        Node(int _len, int _link) : len(_len), link(_link) {}
     };
 
     /// @brief 全状態
     /// @complexity 参照は $O(1)$
-    std::vector<node> nodes;
+    std::vector<Node> nodes;
 
     /// @brief 文字列全体に対応する末尾状態
     /// @complexity 参照は $O(1)$
@@ -41,7 +41,7 @@ struct suffix_automaton {
 
     /// @brief 初期状態だけを持つautomatonを構築する
     /// @complexity $O(1)$
-    suffix_automaton() {
+    SuffixAutomaton() {
         nodes.emplace_back(0, -1);
         last = 0;
     }
@@ -49,7 +49,7 @@ struct suffix_automaton {
     /// @brief 列sからautomatonを構築する
     /// @complexity $O(n\log\sigma)$
     template <class Container>
-    explicit suffix_automaton(const Container &s) : suffix_automaton() {
+    explicit SuffixAutomaton(const Container &s) : SuffixAutomaton() {
         for (auto c : s) extend(c);
     }
 
@@ -114,10 +114,10 @@ struct suffix_automaton {
 /// @brief 固定alphabet向けSuffix Automaton
 /// @complexity 長さnの構築は $O(n)$、状態数は $O(n)$
 template <int ALPHABET_SIZE = 26, char BASE = 'a'>
-struct string_suffix_automaton {
+struct StringSuffixAutomaton {
     /// @brief 固定alphabet automatonの1状態
     /// @complexity 構築は $O(ALPHABET_SIZE)$
-    struct node {
+    struct Node {
         /// @brief この状態が表す最長文字列の長さ
         /// @complexity $O(1)$
         int len;
@@ -132,12 +132,12 @@ struct string_suffix_automaton {
 
         /// @brief 長さとsuffix linkから状態を構築する
         /// @complexity $O(ALPHABET_SIZE)$
-        node(int _len, int _link) : len(_len), link(_link) { next.fill(-1); }
+        Node(int _len, int _link) : len(_len), link(_link) { next.fill(-1); }
     };
 
     /// @brief 全状態
     /// @complexity 参照は $O(1)$
-    std::vector<node> nodes;
+    std::vector<Node> nodes;
 
     /// @brief 文字列全体に対応する末尾状態
     /// @complexity 参照は $O(1)$
@@ -145,7 +145,7 @@ struct string_suffix_automaton {
 
     /// @brief 初期状態だけを持つautomatonを構築する
     /// @complexity $O(ALPHABET_SIZE)$
-    string_suffix_automaton() {
+    StringSuffixAutomaton() {
         nodes.emplace_back(0, -1);
         last = 0;
     }
@@ -153,7 +153,7 @@ struct string_suffix_automaton {
     /// @brief 列sからautomatonを構築する
     /// @complexity $O(n\cdot ALPHABET_SIZE)$
     template <class Container>
-    explicit string_suffix_automaton(const Container &s) : string_suffix_automaton() {
+    explicit StringSuffixAutomaton(const Container &s) : StringSuffixAutomaton() {
         for (auto c : s) extend(c);
     }
 

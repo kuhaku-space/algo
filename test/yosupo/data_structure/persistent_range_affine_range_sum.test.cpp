@@ -5,7 +5,7 @@
 #include "number_theory/modint.hpp"
 #include "persistent_ds/persistent_segment_tree.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 struct S {
     using T = std::pair<Mint, Mint>;

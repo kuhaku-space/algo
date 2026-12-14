@@ -4,7 +4,7 @@
 #include "number_theory/modint.hpp"
 #include "number_theory/root_mod.hpp"
 
-using Mint = modint;
+using Mint = Modint;
 
 int main(void) {
     int p, r;

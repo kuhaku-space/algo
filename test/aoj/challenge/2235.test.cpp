@@ -7,7 +7,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    offline_dynamic_connectivity dc(n, q);
+    OfflineDynamicConnectivity dc(n, q);
     std::vector<std::tuple<int, int, int>> v(q);
     for (int i = 0; i < q; ++i) {
         auto &[a, b, c] = v[i];

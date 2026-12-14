@@ -21,19 +21,19 @@ int main(void) {
 
     std::int64_t ans_tree = 0;
     {
-        suffix_tree<char> st(s);
+        SuffixTree<char> st(s);
         for (std::size_t i = 1; i < st.nodes.size(); ++i) ans_tree += st.nodes[i].len();
     }
 
     std::int64_t ans_sam = 0;
     {
-        suffix_automaton<char> sam(s);
+        SuffixAutomaton<char> sam(s);
         for (int i = 1; i < sam.size(); ++i) ans_sam += sam.nodes[i].len - sam.nodes[sam.nodes[i].link].len;
     }
 
     std::int64_t ans_ssam = 0;
     {
-        string_suffix_automaton<> ssam(s);
+        StringSuffixAutomaton<> ssam(s);
         for (int i = 1; i < ssam.size(); ++i) ans_ssam += ssam.nodes[i].len - ssam.nodes[ssam.nodes[i].link].len;
     }
 

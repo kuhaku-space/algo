@@ -5,7 +5,7 @@
 #include "number_theory/prime_number.hpp"
 
 Sieve sieve;
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int n;

@@ -15,7 +15,7 @@ int main(void) {
             else x = a, y = b;
             return f;
         };
-        stern_brocot_tree sbt;
+        SternBrocotTree sbt;
         while (true) {
             auto [s, t] = sbt.value();
             if (s > n || t > n) break;

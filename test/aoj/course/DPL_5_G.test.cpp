@@ -5,7 +5,7 @@
 int main(void) {
     int n, k;
     std::cin >> n >> k;
-    StirlingBell<modint107> enume;
+    StirlingBell<Modint107> enume;
     std::cout << enume.bell(n, k) << '\n';
 
     return 0;

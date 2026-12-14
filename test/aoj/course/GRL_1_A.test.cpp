@@ -16,8 +16,8 @@ int main(void) {
 
     int inf = std::numeric_limits<int>::max();
     auto dist = shortest_path(g, r, inf);
-    auto dist_fib = shortest_path<fibonacci_heap>(g, r, inf);
-    auto dist_dary = shortest_path<quaternary_heap>(g, r, inf);
+    auto dist_fib = shortest_path<FibonacciHeap>(g, r, inf);
+    auto dist_dary = shortest_path<QuaternaryHeap>(g, r, inf);
     assert(dist == dist_fib);
     assert(dist == dist_dary);
 

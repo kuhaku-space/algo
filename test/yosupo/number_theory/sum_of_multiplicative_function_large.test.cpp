@@ -6,7 +6,7 @@
 #include "number_theory/modint.hpp"
 
 // f は f(p^e) = a*e + b*p を満たす乗法的関数。f(p) = a + b*p。
-using Mint = static_modint<469762049>;
+using Mint = StaticModint<469762049>;
 
 int main() {
     int t;

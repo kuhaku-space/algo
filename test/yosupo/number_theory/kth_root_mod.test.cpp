@@ -9,8 +9,8 @@ int main(void) {
     while (t--) {
         long long k, y, p;
         std::cin >> k >> y >> p;
-        modint::set_mod((int)p);
-        modint x(y);
+        Modint::set_mod((int)p);
+        Modint x(y);
         if (auto r = kth_root_mod(x, k)) std::cout << *r << '\n';
         else std::cout << -1 << '\n';
     }

@@ -36,7 +36,7 @@
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {
-///     using mint = modint998;
+///     using mint = Modint998;
 ///     std::vector<mint> f = {1, 2, 3};  // 1 + 2x + 3x^2
 ///     for (auto x : fps::inv(f, 5)) std::cout << x.val() << ' ';
 ///     std::cout << '\n';

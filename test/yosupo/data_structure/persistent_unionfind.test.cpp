@@ -38,7 +38,7 @@ std::vector<bool> solve_undo(int n, int q, const std::vector<std::tuple<int, int
         else pending[k + 1].emplace_back(PendingQuery{i + 1, u, v});
     }
 
-    undo_union_find uf(n);
+    UndoUnionFind uf(n);
     std::vector<int> ans(q + 1, -1);
     auto dfs = [&](auto self, int idx, int par) -> void {
         for (auto &pq : pending[idx]) ans[pq.ans_idx] = uf.same(pq.u, pq.v);

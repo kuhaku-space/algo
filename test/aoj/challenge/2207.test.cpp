@@ -20,7 +20,7 @@ int main(void) {
         if (!n) break;
         std::unordered_map<std::string, int> mp;
         int len = 0;
-        potentialized_union_find<int> uf(n * 2);
+        PotentializedUnionFind<int> uf(n * 2);
         bool ans = true;
         while (n--) {
             auto [s, t, x] = input();

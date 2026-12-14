@@ -5,10 +5,10 @@
 /// @brief 要素の有無を反転できる集合
 /// @tparam T 要素型。std::set のキーとして比較可能であること。
 template <class T>
-struct flip_set {
+struct FlipSet {
     /// @brief 空の集合を構築する
     /// @complexity $O(1)$
-    flip_set() : data() {}
+    FlipSet() : data() {}
 
     /// @brief 先頭要素を指すイテレータを返す
     /// @complexity $O(1)$

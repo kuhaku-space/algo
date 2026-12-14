@@ -13,9 +13,9 @@ int main(void) {
     EdgeInput<std::int64_t> ei(m, 0);
     auto g = ei.to_directed(n);
     auto tree = shortest_path_tree(g, s);
-    // decrease-key 方式（fibonacci_heap）でも距離が一致することを確かめる。
+    // decrease-key 方式（FibonacciHeap）でも距離が一致することを確かめる。
     // 経路は一意でないため突き合わせない。
-    assert(tree.dist == shortest_path_tree<fibonacci_heap>(g, s).dist);
+    assert(tree.dist == shortest_path_tree<FibonacciHeap>(g, s).dist);
     if (!tree.has_path(t)) {
         std::cout << -1 << '\n';
         return 0;

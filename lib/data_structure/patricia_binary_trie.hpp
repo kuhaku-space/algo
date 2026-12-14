@@ -6,7 +6,7 @@
 /// @see https://kyokkounoite.hatenablog.jp/entry/2021/05/17/170000
 /// @complexity 要素数に依らず各操作 $O(B)$、`size` と `empty` は $O(1)$
 template <std::integral T, int B = 31, bool Multi = false>
-struct patricia_binary_trie {
+struct PatriciaBinaryTrie {
   private:
     struct node_t {
         using pointer = node_t *;
@@ -23,7 +23,7 @@ struct patricia_binary_trie {
 
     /// @brief 空のtrieを構築する
     /// @complexity $O(1)$
-    patricia_binary_trie() : root(nullptr) {}
+    PatriciaBinaryTrie() : root(nullptr) {}
 
     /// @brief 0-indexedでk番目に小さい値を返す
     /// @complexity $O(B)$

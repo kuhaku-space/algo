@@ -9,8 +9,8 @@ int main(void) {
     while (t--) {
         int y, p;
         std::cin >> y >> p;
-        modint::set_mod(p);
-        modint x(y);
+        Modint::set_mod(p);
+        Modint x(y);
         if (auto r = sqrt_mod(x)) std::cout << *r << '\n';
         else std::cout << -1 << '\n';
     }

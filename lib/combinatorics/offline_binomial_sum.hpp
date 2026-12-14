@@ -11,7 +11,7 @@
 /// @return queriesと同じ長さの列。i番目はi番目のクエリの二項係数部分和
 /// @complexity クエリ数を $Q$、最大のnを $N$ として
 /// $O((N+Q)\sqrt{Q}+Q\log Q)$
-template <internal::modint mint = modint998>
+template <internal::Modint mint = Modint998>
 std::vector<mint> offline_binomial_sum(const std::vector<std::pair<int, int>> &queries) {
     std::vector<mint> res(queries.size());
     if (queries.empty()) return res;

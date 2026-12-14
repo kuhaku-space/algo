@@ -8,7 +8,7 @@ int main() {
     int n;
     std::cin >> n;
 
-    aho_corasick<26, 'a'> aho;
+    AhoCorasick<26, 'a'> aho;
     std::vector<int> val(n);
 
     for (int i = 0; i < n; ++i) {

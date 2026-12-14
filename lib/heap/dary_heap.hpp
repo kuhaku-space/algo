@@ -6,7 +6,7 @@
 /// @brief D 分ヒープ
 /// @details 順序基準の `Key` と付随データ `Value` を保持し、`Comp` で `Key` を比較する。
 ///          `Comp = std::greater<>` で `Key` 最小をルートにする最小ヒープになる
-///          （`binary_heap` / `fibonacci_heap` と同じ規約）。
+///          （`BinaryHeap` / `FibonacciHeap` と同じ規約）。
 ///          連続領域（`std::vector`）に `{key, value}` を並べる flat 実装。
 ///          decrease-key は持たない。
 /// @tparam Key 順序基準。`Comp` で比較される側。
@@ -15,9 +15,9 @@
 /// @tparam D 分岐数（既定 4）。二分ヒープより木が浅く（log_D N）、`pop` の
 ///           sift-down で子をまとめて見るため比較回数が増えるトレードオフがある。
 /// @note 当環境のベンチでは Dijkstra 用途で `std::priority_queue` と概ね互角だった
-///       （明確な速度優位は確認できなかった）。`binary_heap` と並ぶ汎用ヒープとして提供する。
+///       （明確な速度優位は確認できなかった）。`BinaryHeap` と並ぶ汎用ヒープとして提供する。
 template <class Key, class Value, class Comp = std::less<>, int D = 4>
-struct dary_heap {
+struct DaryHeap {
     static_assert(D >= 2, "D must be >= 2");
 
   private:
@@ -29,7 +29,7 @@ struct dary_heap {
   public:
     /// @brief 空のD分ヒープを構築する
     /// @complexity $O(1)$
-    dary_heap() : data(), comp() {}
+    DaryHeap() : data(), comp() {}
 
     /// @brief 空か返す
     /// @complexity $O(1)$
@@ -86,9 +86,9 @@ struct dary_heap {
     Comp comp;
 };
 
-/// @brief 4 分ヒープ（`dary_heap` の D=4 固定エイリアス）
+/// @brief 4 分ヒープ（`DaryHeap` の D=4 固定エイリアス）
 /// @details `template <class...> class` 形式（型パラメータのみ）にすることで、
-///          `shortest_path<quaternary_heap>` のように template-template 引数として渡せる。
+///          `shortest_path<QuaternaryHeap>` のように template-template 引数として渡せる。
 /// @complexity 型別名であり実行時計算量はない
 template <class Key, class Value, class Comp = std::less<>>
-using quaternary_heap = dary_heap<Key, Value, Comp, 4>;
+using QuaternaryHeap = DaryHeap<Key, Value, Comp, 4>;

@@ -67,7 +67,7 @@ T group_inv(const T &a) {
     return -a;
 }
 
-/// @brief @ref potentialized_union_find が扱える群
+/// @brief @ref PotentializedUnionFind が扱える群
 /// @complexity コンパイル時の型制約のため実行時コストなし
 template <class T>
 concept group = multiplicative_group<T> || additive_group<T>;
@@ -82,13 +82,13 @@ concept group = multiplicative_group<T> || additive_group<T>;
 /// @tparam G 群を表す型
 /// @complexity 群演算を $O(1)$ として、代表・差・併合は償却 $O(\alpha(n))$
 template <internal::group G>
-struct potentialized_union_find {
+struct PotentializedUnionFind {
     /// @brief 空の Union-Find を作る
     /// @complexity $O(1)$
-    potentialized_union_find() = default;
+    PotentializedUnionFind() = default;
     /// @brief `n` 個の単集合を単位ポテンシャルで作る
     /// @complexity $O(n)$
-    explicit potentialized_union_find(int n) : _data(n, -1), _pot(n, internal::group_identity<G>()) {}
+    explicit PotentializedUnionFind(int n) : _data(n, -1), _pot(n, internal::group_identity<G>()) {}
 
     /// @brief x の根を返す（経路圧縮あり）。同時に _pot[x] を根に対する相対値へ更新する。
     /// @complexity 群演算を $O(1)$ として償却 $O(\alpha(n))$

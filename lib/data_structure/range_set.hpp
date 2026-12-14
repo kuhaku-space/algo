@@ -7,10 +7,10 @@
 
 /// @brief 区間をsetで管理するテク
 template <class T>
-struct range_set {
+struct RangeSet {
     /// @brief 空の区間集合を構築する
     /// @complexity $O(1)$
-    range_set() : intervals(), len() {}
+    RangeSet() : intervals(), len() {}
 
     /// @brief 区間集合の先頭イテレータを返す
     /// @complexity $O(1)$

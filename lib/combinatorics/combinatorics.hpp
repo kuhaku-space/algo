@@ -9,7 +9,7 @@
 /// @details 階乗・逆元・逆階乗の表を必要な大きさまで遅延構築する。
 /// テーブルを使う計算では法が素数で、要求する添字が法未満であることを前提とする。
 /// @tparam mint 法が素数の modint 型
-template <internal::modint mint = modint998>
+template <internal::Modint mint = Modint998>
 struct Combinatorics {
     /// @brief 空の計算テーブルを構築する
     /// @complexity $O(1)$

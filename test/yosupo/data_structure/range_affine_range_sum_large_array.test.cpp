@@ -5,7 +5,7 @@
 #include "number_theory/modint.hpp"
 #include "segtree/dynamic_lazy_segment_tree.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 struct S {
     using T = std::pair<Mint, Mint>;

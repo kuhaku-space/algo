@@ -6,7 +6,7 @@
 
 /// @brief Li Chao Tree
 template <class Comp = std::less<>, std::int64_t Inf = std::numeric_limits<std::int64_t>::max()>
-struct li_chao_tree {
+struct LiChaoTree {
   private:
     struct line_t {
         std::int64_t a, b;
@@ -40,11 +40,11 @@ struct li_chao_tree {
 
     /// @brief 定義域を $[0,x_r)$ として構築する
     /// @complexity $O(1)$
-    constexpr li_chao_tree(std::int64_t _xr) : root(nullptr), xl(0), xr(_xr) {}
+    constexpr LiChaoTree(std::int64_t _xr) : root(nullptr), xl(0), xr(_xr) {}
 
     /// @brief 定義域を $[x_l,x_r)$ として構築する
     /// @complexity $O(1)$
-    constexpr li_chao_tree(std::int64_t _xl, std::int64_t _xr) : root(nullptr), xl(_xl), xr(_xr) {}
+    constexpr LiChaoTree(std::int64_t _xl, std::int64_t _xr) : root(nullptr), xl(_xl), xr(_xr) {}
 
     /// @brief Add line ($ax+b$)
     /// @complexity 定義域幅を $C$ として $O(\log C)$

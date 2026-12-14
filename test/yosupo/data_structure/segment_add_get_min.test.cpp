@@ -6,7 +6,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    li_chao_tree lct(-1000000000, 1000000001);
+    LiChaoTree lct(-1000000000, 1000000001);
     while (n--) {
         std::int64_t l, r, a, b;
         std::cin >> l >> r >> a >> b;
