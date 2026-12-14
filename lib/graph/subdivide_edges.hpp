@@ -42,35 +42,17 @@ template <graph_type G>
 auto subdivide_edges(const G &g) {
     using W = graph_weight_arg_t<G>;
     int n = g.size();
-    // 辺 ID ごとに始点・終点を集める（無向辺は往復 2 本のうち最初に見つけた向き）
-    std::vector<int> from, to;
-    std::vector<char> found;
-    std::vector<std::conditional_t<std::is_void_v<W>, char, W>> weight;
-    for (int v = 0; v < n; ++v) {
-        for (auto &e : g[v]) {
-            int id = e.id();
-            if (id >= (int)found.size()) {
-                from.resize(id + 1), to.resize(id + 1), found.resize(id + 1), weight.resize(id + 1);
-            }
-            if (!found[id]) {
-                found[id] = true;
-                from[id] = v, to[id] = e.to();
-                if constexpr (!std::is_void_v<W>) weight[id] = e.weight();
-            }
-        }
-    }
-    int m = found.size();
+    internal::edges_by_id es(g);
+    int m = es.size();
     ListGraph<W, !undirected_graph_type<G>> res(n + m);
     for (int i = 0; i < m; ++i) {
-        if (!found[i]) continue;
-        // 無向辺は走査順だと逆向きに見つかることがあるので、追加時の向きが分かればそれに揃える
-        if constexpr (requires { g.get_edge(i).from(); }) from[i] = g.get_edge(i).from(), to[i] = g.get_edge(i).to();
+        if (!es.found[i]) continue;
         auto add = [&](int a, int b) {
             if constexpr (std::is_void_v<W>) res.add_edge(a, b);
-            else res.add_edge(a, b, weight[i]);
+            else res.add_edge(a, b, es.weight[i]);
         };
-        add(from[i], n + i);
-        add(n + i, to[i]);
+        add(es.from[i], n + i);
+        add(n + i, es.to[i]);
     }
     return res;
 }
