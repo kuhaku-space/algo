@@ -12,7 +12,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
-    edge_input<void> ei(n - 1);
+    EdgeInput<void> ei(n - 1);
     auto g = ei.to_undirected(n);
     CoordinateCompression cps(a);
     a = cps.compress(a);
@@ -30,7 +30,7 @@ int main(void) {
         val[c++] = a[x];
     };
     dfs(dfs, 0, -1);
-    linear_lca lca(g);
+    LinearLca lca(g);
     WaveletMatrixRectangleSum<int, int, 18> wm(val, w);
     while (q--) {
         int u, v, k;

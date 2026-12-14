@@ -10,7 +10,7 @@
 int main(void) {
     int n, m, s, t;
     std::cin >> n >> m >> s >> t;
-    edge_input<std::int64_t> ei(m, 0);
+    EdgeInput<std::int64_t> ei(m, 0);
     auto g = ei.to_directed(n);
     auto tree = shortest_path_tree(g, s);
     // decrease-key 方式（fibonacci_heap）でも距離が一致することを確かめる。

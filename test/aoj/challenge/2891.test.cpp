@@ -6,7 +6,7 @@
 int main(void) {
     int n;
     std::cin >> n;
-    edge_input<void> ei(n);
+    EdgeInput<void> ei(n);
     auto g = ei.to_undirected(n);
     auto parent = cycle_detection_on_namori_graph(g);
     int q;

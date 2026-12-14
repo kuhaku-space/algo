@@ -10,7 +10,7 @@
 int main(void) {
     int n;
     std::cin >> n;
-    edge_input<std::int64_t> ei(n - 1, 0);
+    EdgeInput<std::int64_t> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
     HeavyLightDecomposition hld(g);
     SegmentTree<Add<std::int64_t>> st(n);

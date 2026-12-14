@@ -11,7 +11,7 @@
 int main(void) {
     int n, m, r;
     std::cin >> n >> m >> r;
-    edge_input<int> ei(m, 0);
+    EdgeInput<int> ei(m, 0);
     auto g = ei.to_directed(n);
 
     int inf = std::numeric_limits<int>::max();

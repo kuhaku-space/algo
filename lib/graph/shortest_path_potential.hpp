@@ -61,7 +61,7 @@ struct reduced_cost_graph {
 /// @pre すべての辺 $u \to v$（重み $w$）で $w + p_u - p_v \geq 0$。実行時には検査しない
 /// @return 始点 `s` からの距離。到達できない頂点は `inf`
 /// @complexity 二分ヒープでは $O((V+E)\log V)$
-template <template <class...> class Heap = dijkstra_priority_queue, properly_weighted_graph_type G, class U,
+template <template <class...> class Heap = DijkstraPriorityQueue, properly_weighted_graph_type G, class U,
           class T = graph_weight_t<G>>
 std::vector<T> shortest_path_potential(const G &g, const std::vector<U> &potentials, int s = 0,
                                        T inf = std::numeric_limits<T>::max()) {

@@ -6,7 +6,7 @@
 int main() {
     int n, m, s;
     std::cin >> n >> m >> s;
-    edge_input<void> ei(m, 0);
+    EdgeInput<void> ei(m, 0);
     auto g = ei.to_directed(n);
 
     auto t = dominator_tree(g, s);

@@ -9,7 +9,7 @@
 int main(void) {
     int n;
     std::cin >> n;
-    edge_input<void> ei(n - 1, 0);
+    EdgeInput<void> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
 
     std::vector<std::int64_t> ans(n, 0);  // ans[d] = 距離 d の頂点対 (順序付き) の総数

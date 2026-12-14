@@ -31,14 +31,14 @@ struct F {
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    edge_input<void> ei;
+    EdgeInput<void> ei;
     for (int i = 0; i < n - 1; ++i) {
         int p;
         std::cin >> p;
         ei.emplace(p - 1, i + 1);
     }
     auto g = ei.to_undirected(n);
-    euler_tour et(g);
+    EulerTour et(g);
     std::vector<S> v(n);
     for (int i = 0; i < n; ++i) {
         char c;

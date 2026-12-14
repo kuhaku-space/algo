@@ -12,7 +12,7 @@
 /// `build(graph)` で `add_edge` を持つ任意のグラフ型に流し込める。
 /// @complexity 辺数を $E$ として入力・構築は $O(E)$
 template <class T>
-struct edge_input {
+struct EdgeInput {
     /// 重みの実体型: `void` は空タグ Unweighted に正規化する
     /// @complexity コンパイル時定数で実行時計算量はない
     static constexpr bool weighted = !std::is_void_v<T>;
@@ -23,7 +23,7 @@ struct edge_input {
 
     /// @brief 入力した1本の辺
     /// @complexity データ型で実行時計算量はない
-    struct raw_edge {
+    struct RawEdge {
         /// @brief 辺の始点と終点
         /// @complexity $O(1)$ で参照可能
         int from, to;
@@ -34,11 +34,11 @@ struct edge_input {
 
     /// @brief 空の辺列を構築する
     /// @complexity $O(1)$
-    edge_input() = default;
+    EdgeInput() = default;
 
     /// @brief 標準入力から m 本の辺を読み込む（頂点番号は origin から）
     /// @complexity $O(m)$
-    explicit edge_input(int m, int origin = 1) { input(m, origin); }
+    explicit EdgeInput(int m, int origin = 1) { input(m, origin); }
 
     /// @brief 標準入力から m 本の辺を追加で読み込む
     /// @complexity $O(m)$
@@ -67,7 +67,7 @@ struct edge_input {
 
     /// @brief i番目の辺を返す
     /// @complexity $O(1)$
-    const raw_edge &operator[](int i) const { return edges[i]; }
+    const RawEdge &operator[](int i) const { return edges[i]; }
 
     /// @brief 先頭iteratorを返す
     /// @complexity $O(1)$
@@ -109,7 +109,7 @@ struct edge_input {
     }
 
   private:
-    std::vector<raw_edge> edges;
+    std::vector<RawEdge> edges;
 
     template <class G>
     G to_graph(int n) const {

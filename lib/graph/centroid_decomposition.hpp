@@ -31,13 +31,13 @@ struct CentroidDecomposition {
     };
 
     /// @brief 重心分解を実行する。
-    /// @param g 木（無向辺で構築されていること）
+    /// @param _g 木（無向辺で構築されていること）
     /// @complexity $O(n\log n)$
-    explicit CentroidDecomposition(const G &g)
-        : g_(g), n_(g.size()), used_(n_, false), comp_par_(n_), comp_dep_(n_), comp_top_(n_), comp_sub_(n_) {
-        order_.reserve(n_);
-        if (n_ > 0) {
-            std::vector<int> par(n_, -1);
+    explicit CentroidDecomposition(const G &_g)
+        : g(_g), n(_g.size()), used(n, false), comp_par(n), comp_dep(n), comp_top(n), comp_sub(n) {
+        order.reserve(n);
+        if (n > 0) {
+            std::vector<int> par(n, -1);
             int root = build(0, -1, par);
             _tree = RootedTree(root, std::move(par));
         }
@@ -55,69 +55,69 @@ struct CentroidDecomposition {
     /// @complexity callbackを除き $O(n\log n)$
     template <class F>
     void run(F f) {
-        std::fill(used_.begin(), used_.end(), false);
-        if (n_ > 0) run_dfs(0, std::ref(f));
+        std::fill(used.begin(), used.end(), false);
+        if (n > 0) run_dfs(0, std::ref(f));
     }
 
   private:
-    const G &g_;
-    int n_;
+    const G &g;
+    int n;
     RootedTree _tree;
-    std::vector<bool> used_;
-    std::vector<int> order_;                                      // 連結成分の BFS 行きがけ順（作業領域）
-    std::vector<int> comp_par_, comp_dep_, comp_top_, comp_sub_;  // component 用作業領域
+    std::vector<bool> used;
+    std::vector<int> order;                                   // 連結成分の BFS 行きがけ順（作業領域）
+    std::vector<int> comp_par, comp_dep, comp_top, comp_sub;  // component 用作業領域
 
-    /// @brief root を含む連結成分（used を除く）を BFS 順に order_ へ並べ、par/dep を記録する。
+    /// @brief root を含む連結成分（used を除く）を BFS 順に order へ並べ、par/dep を記録する。
     /// @param root 走査の起点（この回はこれを根とみなす）
     /// @return 連結成分のサイズ
     int traverse(int root) {
-        order_.clear();
-        comp_par_[root] = -1;
-        comp_dep_[root] = 0;
-        order_.push_back(root);
-        for (std::size_t i = 0; i < order_.size(); ++i) {
-            int x = order_[i];
-            for (auto e : g_[x]) {
-                if (used_[e.to()] || e.to() == comp_par_[x]) continue;
-                comp_par_[e.to()] = x;
-                comp_dep_[e.to()] = comp_dep_[x] + 1;
-                order_.push_back(e.to());
+        order.clear();
+        comp_par[root] = -1;
+        comp_dep[root] = 0;
+        order.push_back(root);
+        for (std::size_t i = 0; i < order.size(); ++i) {
+            int x = order[i];
+            for (auto e : g[x]) {
+                if (used[e.to()] || e.to() == comp_par[x]) continue;
+                comp_par[e.to()] = x;
+                comp_dep[e.to()] = comp_dep[x] + 1;
+                order.push_back(e.to());
             }
         }
-        return int(order_.size());
+        return int(order.size());
     }
 
-    /// @brief order_（traverse 済み）から重心を求め、used に登録する。
-    /// @details BFS 逆順に部分木サイズを comp_sub_ へ集計し（子は親より後ろにいるので 1 パス）、
+    /// @brief order（traverse 済み）から重心を求め、used に登録する。
+    /// @details BFS 逆順に部分木サイズを comp_sub へ集計し（子は親より後ろにいるので 1 パス）、
     ///          起点から「過半数を占める子」へ降り続けて重心へ着く。降下経路は重心への一本道
-    ///          だけを辿るので全頂点は見ない。降下中は comp_sub_/comp_par_ を現在地基準に書き換える。
+    ///          だけを辿るので全頂点は見ない。降下中は comp_sub/comp_par を現在地基準に書き換える。
     /// @param total 連結成分のサイズ
     /// @return 重心の頂点番号
     int find_centroid(int total) {
-        for (auto it = order_.rbegin(); it != order_.rend(); ++it) {
+        for (auto it = order.rbegin(); it != order.rend(); ++it) {
             int x = *it;
-            comp_sub_[x] = 1;
-            for (auto e : g_[x]) {
-                if (used_[e.to()] || e.to() == comp_par_[x]) continue;
-                comp_sub_[x] += comp_sub_[e.to()];
+            comp_sub[x] = 1;
+            for (auto e : g[x]) {
+                if (used[e.to()] || e.to() == comp_par[x]) continue;
+                comp_sub[x] += comp_sub[e.to()];
             }
         }
-        int c = order_[0];
+        int c = order[0];
         while (true) {
             int next = -1;
-            for (auto e : g_[c]) {
-                if (used_[e.to()] || e.to() == comp_par_[c]) continue;
-                if (comp_sub_[e.to()] * 2 > total) {
+            for (auto e : g[c]) {
+                if (used[e.to()] || e.to() == comp_par[c]) continue;
+                if (comp_sub[e.to()] * 2 > total) {
                     next = e.to();
                     break;
                 }
             }
             if (next == -1) break;
-            comp_sub_[c] = total - comp_sub_[next];  // 反対側のサイズに更新してから降りる
-            comp_par_[next] = c;
+            comp_sub[c] = total - comp_sub[next];  // 反対側のサイズに更新してから降りる
+            comp_par[next] = c;
             c = next;
         }
-        used_[c] = true;
+        used[c] = true;
         return c;
     }
 
@@ -128,8 +128,8 @@ struct CentroidDecomposition {
         int total = traverse(root);
         int c = find_centroid(total);
         par[c] = p;
-        for (auto e : g_[c]) {
-            if (used_[e.to()]) continue;
+        for (auto e : g[c]) {
+            if (used[e.to()]) continue;
             build(e.to(), c, par);
         }
         return c;
@@ -143,22 +143,22 @@ struct CentroidDecomposition {
         int total = traverse(root);
         int c = find_centroid(total);
 
-        // 重心 c を根に取り直して BFS し、c からの距離（comp_dep_）と部分木サイズを確定する。
+        // 重心 c を根に取り直して BFS し、c からの距離（comp_dep）と部分木サイズを確定する。
         traverse(c);
-        find_centroid(total);  // comp_sub_ を c 基準で埋め直す（戻り値の重心は c に一致、再 used は無害）
+        find_centroid(total);  // comp_sub を c 基準で埋め直す（戻り値の重心は c に一致、再 used は無害）
 
         // top[x] = x が属する c 直下の子。BFS 順なので親から伝播できる。
-        comp_top_[c] = -1;
-        for (int x : order_) {
+        comp_top[c] = -1;
+        for (int x : order) {
             if (x == c) continue;
-            comp_top_[x] = (comp_par_[x] == c) ? x : comp_top_[comp_par_[x]];
+            comp_top[x] = (comp_par[x] == c) ? x : comp_top[comp_par[x]];
         }
 
-        Component info{c, order_, comp_par_, comp_dep_, comp_top_, comp_sub_};
+        Component info{c, order, comp_par, comp_dep, comp_top, comp_sub};
         f(info);
 
-        for (auto e : g_[c]) {
-            if (used_[e.to()]) continue;
+        for (auto e : g[c]) {
+            if (used[e.to()]) continue;
             run_dfs(e.to(), f);
         }
     }

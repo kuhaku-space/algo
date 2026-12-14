@@ -70,6 +70,6 @@ struct AuxiliaryTree {
     }
 
   private:
-    linear_lca lca;
-    euler_tour et;
+    LinearLca lca;
+    EulerTour et;
 };

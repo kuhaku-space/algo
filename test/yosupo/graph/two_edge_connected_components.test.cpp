@@ -10,7 +10,7 @@ int main(void) {
     std::ios::sync_with_stdio(false);
     int n, m;
     std::cin >> n >> m;
-    edge_input<void> ei(m, 0);
+    EdgeInput<void> ei(m, 0);
     auto g = ei.to_undirected(n);
     auto comp = two_edge_connected_components(g);
     int k = n == 0 ? 0 : *std::max_element(comp.begin(), comp.end()) + 1;

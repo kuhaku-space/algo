@@ -11,7 +11,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
-    link_cut_tree<Add<std::int64_t>> lct(n);
+    LinkCutTree<Add<std::int64_t>> lct(n);
     for (int i = 0; i < n; ++i) lct.set(i, a[i]);
     for (int i = 0; i < n - 1; ++i) {
         int u, v;

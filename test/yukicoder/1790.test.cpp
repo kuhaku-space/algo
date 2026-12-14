@@ -33,7 +33,7 @@ int main(void) {
     };
     dfs(dfs, 0, -1);
 
-    euler_tour_tree<Xor<std::int64_t>> et(a);
+    EulerTourTree<Xor<std::int64_t>> et(a);
     for (int i = 0; i < n - 1; ++i) {
         auto [u, v, x] = edge[i];
         et.link(u, n + i);

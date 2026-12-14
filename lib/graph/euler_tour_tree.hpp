@@ -8,14 +8,14 @@
 /// @brief 森への辺の追加・削除と連結成分のモノイド積を管理する Euler Tour Tree
 /// @complexity 構築は $O(n)$、動的操作は償却 $O(\log n)$
 template <monoid M>
-struct euler_tour_tree {
+struct EulerTourTree {
     /// @brief 頂点値と集約値の型
     /// @complexity 型エイリアスのため実行時コストなし
     using T = typename M::value_type;
 
     /// @brief Euler Tour Tree の内部ノード
     /// @complexity 構築は $O(1)$
-    struct node_t {
+    struct Node {
         /// @brief 有向辺の始点と終点（`u == v` なら頂点ノード）
         /// @complexity $O(1)$ で参照可能
         int u, v;
@@ -27,11 +27,11 @@ struct euler_tour_tree {
         int sz;
         /// @brief 親・左子・右子へのポインタ
         /// @complexity $O(1)$ で参照可能
-        node_t *par, *l, *r;
+        Node *par, *l, *r;
 
         /// @brief 端点と初期値を指定してノードを作る
         /// @complexity $O(1)$
-        node_t(int _u, int _v, const T &_val = M::id())
+        Node(int _u, int _v, const T &_val = M::id())
             : u(_u), v(_v), val(_val), sum(_val), sz(u == v ? 1 : 0), par(nullptr), l(nullptr), r(nullptr) {}
     };
 
@@ -40,28 +40,28 @@ struct euler_tour_tree {
     int n;
     /// @brief 各頂点に対応するノード
     /// @complexity $O(1)$ で各要素を参照可能
-    std::vector<node_t *> vertex_node;
+    std::vector<Node *> vertex_node;
     /// @brief 各有向辺に対応するノード
     /// @complexity 1 辺の検索は $O(\log n)$
-    std::map<std::pair<int, int>, node_t *> edge_node;
+    std::map<std::pair<int, int>, Node *> edge_node;
 
     /// @brief `n` 個の孤立頂点を単位元で初期化する
     /// @complexity $O(n)$
-    euler_tour_tree(int _n) : n(_n) {
+    EulerTourTree(int _n) : n(_n) {
         vertex_node.resize(n, nullptr);
-        for (int i = 0; i < n; ++i) vertex_node[i] = new node_t(i, i);
+        for (int i = 0; i < n; ++i) vertex_node[i] = new Node(i, i);
     }
 
     /// @brief 頂点値 `v` を持つ孤立頂点の森を作る
     /// @complexity $O(n)$
-    euler_tour_tree(const std::vector<T> &v) : n(v.size()) {
+    EulerTourTree(const std::vector<T> &v) : n(v.size()) {
         vertex_node.resize(n, nullptr);
-        for (int i = 0; i < n; ++i) vertex_node[i] = new node_t(i, i, v[i]);
+        for (int i = 0; i < n; ++i) vertex_node[i] = new Node(i, i, v[i]);
     }
 
     /// @brief 管理している全ノードを破棄する
     /// @complexity $O(n + m)$（`m` は辺数）
-    ~euler_tour_tree() {
+    ~EulerTourTree() {
         for (auto nd : vertex_node) delete nd;
         for (auto &p : edge_node) delete p.second;
     }
@@ -71,13 +71,13 @@ struct euler_tour_tree {
     void link(int u, int v) {
         reroot(u);
         reroot(v);
-        node_t *uv = new node_t(u, v);
-        node_t *vu = new node_t(v, u);
+        Node *uv = new Node(u, v);
+        Node *vu = new Node(v, u);
         edge_node[{u, v}] = uv;
         edge_node[{v, u}] = vu;
 
-        node_t *tu = vertex_node[u];
-        node_t *tv = vertex_node[v];
+        Node *tu = vertex_node[u];
+        Node *tv = vertex_node[v];
         splay(tu);
         splay(tv);
         join(tu, join(uv, join(tv, vu)));
@@ -86,24 +86,24 @@ struct euler_tour_tree {
     /// @brief 辺 `(u, v)` を削除する
     /// @complexity 償却 $O(\log n)$
     void cut(int u, int v) {
-        node_t *uv = edge_node[{u, v}];
-        node_t *vu = edge_node[{v, u}];
+        Node *uv = edge_node[{u, v}];
+        Node *vu = edge_node[{v, u}];
         edge_node.erase({u, v});
         edge_node.erase({v, u});
 
         reroot(u);
 
         splay(vu);
-        node_t *C = vu->r;
-        node_t *AB_uv = vu->l;
+        Node *C = vu->r;
+        Node *AB_uv = vu->l;
         if (C) C->par = nullptr;
         if (AB_uv) AB_uv->par = nullptr;
         vu->l = vu->r = nullptr;
         update(vu);
 
         splay(uv);
-        node_t *B = uv->r;
-        node_t *A = uv->l;
+        Node *B = uv->r;
+        Node *A = uv->l;
         if (B) B->par = nullptr;
         if (A) A->par = nullptr;
         uv->l = uv->r = nullptr;
@@ -122,7 +122,7 @@ struct euler_tour_tree {
     /// @brief 頂点 `u` の値を `val` に更新する
     /// @complexity 償却 $O(\log n)$
     void set(int u, const T &val) {
-        node_t *nd = vertex_node[u];
+        Node *nd = vertex_node[u];
         splay(nd);
         nd->val = val;
         update(nd);
@@ -131,7 +131,7 @@ struct euler_tour_tree {
     /// @brief 頂点 `u` の値を返す
     /// @complexity 償却 $O(\log n)$
     T get(int u) {
-        node_t *nd = vertex_node[u];
+        Node *nd = vertex_node[u];
         splay(nd);
         return nd->val;
     }
@@ -141,29 +141,29 @@ struct euler_tour_tree {
     /// @complexity 償却 $O(\log n)$
     T get_subtree(int v, int p = -1) {
         if (p == -1 || p == v) {
-            node_t *nd = vertex_node[v];
+            Node *nd = vertex_node[v];
             splay(nd);
             return nd->sum;
         }
 
         auto it_pv = edge_node.find({p, v});
         assert(it_pv != edge_node.end());
-        node_t *pv = it_pv->second;
-        node_t *vp = edge_node[{v, p}];
+        Node *pv = it_pv->second;
+        Node *vp = edge_node[{v, p}];
 
         reroot(p);
 
         splay(vp);
-        node_t *C = vp->r;
-        node_t *AB_pv = vp->l;
+        Node *C = vp->r;
+        Node *AB_pv = vp->l;
         if (C) C->par = nullptr;
         if (AB_pv) AB_pv->par = nullptr;
         vp->l = vp->r = nullptr;
         update(vp);
 
         splay(pv);
-        node_t *B = pv->r;
-        node_t *A = pv->l;
+        Node *B = pv->r;
+        Node *A = pv->l;
         if (B) B->par = nullptr;
         if (A) A->par = nullptr;
         pv->l = pv->r = nullptr;
@@ -191,28 +191,28 @@ struct euler_tour_tree {
     /// @complexity 償却 $O(\log n)$
     int get_size(int v, int p = -1) {
         if (p == -1 || p == v) {
-            node_t *nd = vertex_node[v];
+            Node *nd = vertex_node[v];
             splay(nd);
             return nd->sz;
         }
         auto it_pv = edge_node.find({p, v});
         assert(it_pv != edge_node.end());
-        node_t *pv = it_pv->second;
-        node_t *vp = edge_node[{v, p}];
+        Node *pv = it_pv->second;
+        Node *vp = edge_node[{v, p}];
 
         reroot(p);
 
         splay(vp);
-        node_t *C = vp->r;
-        node_t *AB_pv = vp->l;
+        Node *C = vp->r;
+        Node *AB_pv = vp->l;
         if (C) C->par = nullptr;
         if (AB_pv) AB_pv->par = nullptr;
         vp->l = vp->r = nullptr;
         update(vp);
 
         splay(pv);
-        node_t *B = pv->r;
-        node_t *A = pv->l;
+        Node *B = pv->r;
+        Node *A = pv->l;
         if (B) B->par = nullptr;
         if (A) A->par = nullptr;
         pv->l = pv->r = nullptr;
@@ -236,9 +236,9 @@ struct euler_tour_tree {
     }
 
   private:
-    bool is_root(node_t *t) { return !t->par; }
+    bool is_root(Node *t) { return !t->par; }
 
-    void update(node_t *t) {
+    void update(Node *t) {
         if (!t) return;
         t->sum = t->val;
         t->sz = (t->u == t->v) ? 1 : 0;
@@ -252,9 +252,9 @@ struct euler_tour_tree {
         }
     }
 
-    void rotate(node_t *t) {
-        node_t *p = t->par;
-        node_t *pp = p->par;
+    void rotate(Node *t) {
+        Node *p = t->par;
+        Node *pp = p->par;
         if (p->l == t) {
             p->l = t->r;
             if (t->r) t->r->par = p;
@@ -274,12 +274,12 @@ struct euler_tour_tree {
         update(t);
     }
 
-    void splay(node_t *t) {
+    void splay(Node *t) {
         if (!t) return;
         while (!is_root(t)) {
-            node_t *p = t->par;
+            Node *p = t->par;
             if (!is_root(p)) {
-                node_t *pp = p->par;
+                Node *pp = p->par;
                 if ((pp->l == p) == (p->l == t)) rotate(p);
                 else rotate(t);
             }
@@ -287,7 +287,7 @@ struct euler_tour_tree {
         }
     }
 
-    node_t *join(node_t *l, node_t *r) {
+    Node *join(Node *l, Node *r) {
         if (!l) return r;
         if (!r) return l;
         while (l->r) l = l->r;
@@ -299,9 +299,9 @@ struct euler_tour_tree {
     }
 
     void reroot(int v) {
-        node_t *nd = vertex_node[v];
+        Node *nd = vertex_node[v];
         splay(nd);
-        node_t *l = nd->l;
+        Node *l = nd->l;
         if (l) {
             l->par = nullptr;
             nd->l = nullptr;
@@ -310,7 +310,7 @@ struct euler_tour_tree {
         }
     }
 
-    node_t *get_root(node_t *t) {
+    Node *get_root(Node *t) {
         if (!t) return nullptr;
         splay(t);
         while (t->l) t = t->l;

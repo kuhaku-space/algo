@@ -5,13 +5,13 @@
 
 /// @brief 根付き木を部分木区間へ写すオイラーツアー
 /// @complexity 構築は $O(n)$、各アクセサと区間取得は $O(1)$
-struct euler_tour {
+struct EulerTour {
     /// @brief グラフ `g` を頂点 `r` を根とするオイラーツアーへ変換する
     /// @param g 木を表すグラフ
     /// @param r 根
     /// @complexity $O(n)$
     template <graph_type G>
-    euler_tour(const G &g, int r = 0) : euler_tour(g, g.size(), r) {}
+    EulerTour(const G &g, int r = 0) : EulerTour(g, g.size(), r) {}
 
     /// @brief 頂点 `i` の部分木に対応する半開区間 `[left, right)` を返す
     /// @complexity $O(1)$
@@ -43,7 +43,7 @@ struct euler_tour {
     std::vector<int> ord, ls, rs;
 
     template <class G>
-    euler_tour(const G &g, int n, int r) : _size(n), ord(n), ls(n, -1), rs(n) {
+    EulerTour(const G &g, int n, int r) : _size(n), ord(n), ls(n, -1), rs(n) {
         int c = 0;
         std::vector<int> stk;
         stk.reserve(2 * n);

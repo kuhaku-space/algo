@@ -6,7 +6,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    edge_input<void> ei(n - 1, 0);
+    EdgeInput<void> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
     HeavyLightDecomposition hld(g);
     while (q--) {

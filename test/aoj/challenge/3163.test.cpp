@@ -27,7 +27,7 @@ int main(void) {
     std::cin >> n;
     std::vector<std::int64_t> a(n);
     for (auto &e : a) std::cin >> e;
-    edge_input<void> ei(n - 1);
+    EdgeInput<void> ei(n - 1);
     auto g = ei.to_undirected(n);
 
     Rerooting<Monoid, UndirectedCsrGraph<void>, std::int64_t> rr(g, a);

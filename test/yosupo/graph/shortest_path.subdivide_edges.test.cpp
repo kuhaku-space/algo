@@ -16,7 +16,7 @@
 int main(void) {
     int n, m, s, t;
     std::cin >> n >> m >> s >> t;
-    edge_input<std::int64_t> ei(m, 0);
+    EdgeInput<std::int64_t> ei(m, 0);
     auto g = ei.to_directed(n);
     auto h = subdivide_edges(g);
     assert(h.size() == n + m);

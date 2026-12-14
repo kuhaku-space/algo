@@ -11,7 +11,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
-    edge_input<void> ei(n - 1, 0);
+    EdgeInput<void> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
     HeavyLightDecomposition hld(g);
     FenwickTree<std::int64_t> ft(n);

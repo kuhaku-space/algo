@@ -46,7 +46,7 @@ int main() {
             if (u != -1) g.add_edge(v, u);
         }
     }
-    euler_tour et(g, 0);
+    EulerTour et(g, 0);
 
     FenwickTree<std::int64_t> bit(m);
     auto mark = [&](int v) {
