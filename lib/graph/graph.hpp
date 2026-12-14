@@ -7,6 +7,7 @@
 #include <ranges>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 /// @file
@@ -569,6 +570,44 @@ struct adjacency_ref {
         if constexpr (by_reference) return &g[v];
         else return g[v];
     }
+};
+
+// 辺 ID ごとの始点・終点・重み。found[i] が偽の ID は格納されていない。
+// グラフから辺 ID 順に新しいグラフを作る処理（subdivide_edges・contract）が使う。
+template <graph_type G>
+struct edges_by_id {
+    using weight_arg = graph_weight_arg_t<G>;
+    std::vector<int> from, to;
+    std::vector<char> found;
+    [[no_unique_address]] std::conditional_t<std::is_void_v<weight_arg>, std::monostate, std::vector<weight_arg>>
+        weight;
+
+    explicit edges_by_id(const G &g) {
+        int n = g.size();
+        // 無向辺は往復 2 本のうち最初に見つけた向きで記録する
+        for (int v = 0; v < n; ++v) {
+            for (auto &e : g[v]) {
+                int id = e.id();
+                if (id >= (int)found.size()) {
+                    from.resize(id + 1), to.resize(id + 1), found.resize(id + 1);
+                    if constexpr (!std::is_void_v<weight_arg>) weight.resize(id + 1);
+                }
+                if (found[id]) continue;
+                found[id] = true;
+                from[id] = v, to[id] = e.to();
+                if constexpr (!std::is_void_v<weight_arg>) weight[id] = e.weight();
+            }
+        }
+        // 走査順だと逆向きに見つかることがあるので、追加時の向きが分かればそれに揃える
+        if constexpr (requires { g.get_edge(0).from(); }) {
+            for (int i = 0; i < size(); ++i) {
+                if (found[i]) from[i] = g.get_edge(i).from(), to[i] = g.get_edge(i).to();
+            }
+        }
+    }
+
+    // 辺 ID の最大値 + 1
+    int size() const { return found.size(); }
 };
 
 }  // namespace internal
