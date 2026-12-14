@@ -22,7 +22,7 @@ int main(void) {
             while (idx < (int)b.size() && b[idx] - b[i] < m) ++idx;
             to[i] = idx;
         }
-        functional_graph fg(to);
+        FunctionalGraph fg(to);
         auto v = fg.jump_all(k);
         bool f = false;
         for (int i = 0; i < n; ++i) {

@@ -7,15 +7,15 @@
 
 /// @brief 各頂点の出次数が1のfunctional graph
 /// @complexity 構築は $O(V)$、単一頂点の遷移・距離問合せは $O(\log V)$
-struct functional_graph {
+struct FunctionalGraph {
     /// @brief 空のfunctional graphを構築する
     /// @complexity $O(1)$
-    functional_graph() = default;
+    FunctionalGraph() = default;
 
     /// @brief 各頂点の遷移先toから構築する
     /// @details `_to` はコピーして保持するので、一時オブジェクトを渡してもよい。
     /// @complexity $O(V)$
-    functional_graph(std::vector<int> _to) : _size(_to.size()), to(std::move(_to)), _root(_size, -1), g(), hld() {
+    FunctionalGraph(std::vector<int> _to) : _size(_to.size()), to(std::move(_to)), _root(_size, -1), g(), hld() {
         for (int i = 0; i < _size; ++i) {
             int x = i;
             while (_root[x] == -1) {
@@ -84,14 +84,26 @@ struct functional_graph {
         }
         internal::Csr<int> query_csr(_size, edges);
 
-        std::vector<int> path;
-        auto dfs = [&](auto self, int v) -> void {
+        // 反復 DFS（再帰だと長い鎖でスタックオーバーフローしうる）。
+        // path は反転木の根から今の頂点までの道、pos は path[i] の子を走査する elist 上の位置。
+        std::vector<int> path, pos;
+        auto enter = [&](int v) {
             path.emplace_back(v);
+            pos.emplace_back(g.start[v]);
             for (int id : query_csr[v]) res[query[id].first] = path[path.size() - 1 - query[id].second];
-            for (int u : g[v]) self(self, u);
-            path.pop_back();
         };
-        for (int u : g[_size]) dfs(dfs, u);
+        for (int u : g[_size]) {
+            enter(u);
+            while (!path.empty()) {
+                int v = path.back();
+                if (pos.back() < g.start[v + 1]) {
+                    enter(g.elist[pos.back()++]);
+                } else {
+                    path.pop_back();
+                    pos.pop_back();
+                }
+            }
+        }
         return res;
     }
 
