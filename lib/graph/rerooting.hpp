@@ -66,7 +66,7 @@ struct Rerooting {
   public:
     /// @brief グラフ `g` と各頂点のデータ `v` から全ての根に対する DP 値を計算する
     /// @complexity $O(V + E)$
-    Rerooting(const G &g, const std::vector<U> &v) : g_(g), data(v), dp(g.size()), values(g.size()) { build(); }
+    Rerooting(const G &_g, const std::vector<U> &v) : g(_g), data(v), dp(_g.size()), values(_g.size()) { build(); }
 
     /// @brief 頂点 `i` を根とした結果を読み取り専用で返す
     /// @complexity $O(1)$
@@ -88,13 +88,13 @@ struct Rerooting {
     auto end() { return values.end(); }
 
   private:
-    G g_;
+    G g;
     const std::vector<U> &data;
     std::vector<std::vector<Sum>> dp;
     std::vector<Key> values;
 
     void build() {
-        if ((int)g_.size() == 0) return;
+        if ((int)g.size() == 0) return;
         dfs_iter();
         bfs_iter();
     }
@@ -104,7 +104,7 @@ struct Rerooting {
     // 親側の dp[親][自分への辺] = M::f(ret[v], 辺重み) を更新する。
     // 森に対応するため、未訪問の各頂点を根として回す。
     void dfs_iter() {
-        int n = g_.size();
+        int n = g.size();
         std::vector<Key> ret(n);                 // 各頂点の確定値（設定直後に親側で消費）
         std::vector<Sum> res(n, M::id());        // 各頂点の子 dp の op 集約
         std::vector<int> par(n, -1), pe(n, -1);  // 親と「親→自分」の辺添字
@@ -114,7 +114,7 @@ struct Rerooting {
         };
         std::vector<frame> stk;
         stk.reserve(n);
-        for (int i = 0; i < n; ++i) dp[i] = std::vector<Sum>(g_[i].size(), M::id());
+        for (int i = 0; i < n; ++i) dp[i] = std::vector<Sum>(g[i].size(), M::id());
         for (int s = 0; s < n; ++s) {
             if (visited[s]) continue;
             visited[s] = true;
@@ -122,9 +122,9 @@ struct Rerooting {
             while (!stk.empty()) {
                 frame &f = stk.back();
                 int v = f.v;
-                if (f.idx < (int)g_[v].size()) {
+                if (f.idx < (int)g[v].size()) {
                     int i = f.idx++;
-                    auto e = g_[v][i];
+                    auto e = g[v][i];
                     if (e.to() == f.p) continue;
                     par[e.to()] = v;
                     pe[e.to()] = i;
@@ -135,7 +135,7 @@ struct Rerooting {
                     int p = par[v];
                     stk.pop_back();
                     if (p != -1) {
-                        dp[p][pe[v]] = M::f(ret[v], g_[p][pe[v]].weight());
+                        dp[p][pe[v]] = M::f(ret[v], g[p][pe[v]].weight());
                         res[p] = M::op(res[p], dp[p][pe[v]]);
                     }
                 }
@@ -146,7 +146,7 @@ struct Rerooting {
     // 反復版の bfs（行きがけに親から伝播する確定値 dp_p を渡しながら values を確定）。
     // 森に対応するため、未訪問の各頂点を根として回す。
     void bfs_iter() {
-        int n = g_.size();
+        int n = g.size();
         std::vector<int> par(n, -1);
         std::vector<Key> dp_p_of(n);          // 各頂点が親から受け取る確定値 dp_p（根では未使用）
         std::vector<bool> visited(n, false);  // 連結成分ごとに 1 度だけ根にするための訪問印
@@ -162,16 +162,16 @@ struct Rerooting {
                 stk.pop_back();
                 int p = par[v];
                 Key dp_p = dp_p_of[v];
-                int deg = g_[v].size();
+                int deg = g[v].size();
                 std::vector<Sum> dp_r(deg + 1, M::id());
                 for (int i = deg - 1; i >= 0; --i) {
-                    auto e = g_[v][i];
+                    auto e = g[v][i];
                     if (e.to() == p) dp[v][i] = M::f(dp_p, e.weight());
                     dp_r[i] = M::op(dp[v][i], dp_r[i + 1]);
                 }
                 Sum dp_l = M::id();
                 for (int i = 0; i < deg; ++i) {
-                    int u = g_[v][i].to();
+                    int u = g[v][i].to();
                     if (u != p) {
                         par[u] = v;
                         visited[u] = true;

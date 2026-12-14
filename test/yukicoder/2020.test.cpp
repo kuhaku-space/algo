@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 #include "data_structure/fenwick_tree.hpp"
+#include "graph/euler_tour.hpp"
 #include "graph/graph.hpp"
 #include "string/trie.hpp"
-#include "tree/euler_tour.hpp"
 
 int main() {
     int n;
@@ -46,7 +46,7 @@ int main() {
             if (u != -1) g.add_edge(v, u);
         }
     }
-    euler_tour et(g, 0);
+    EulerTour et(g, 0);
 
     FenwickTree<std::int64_t> bit(m);
     auto mark = [&](int v) {

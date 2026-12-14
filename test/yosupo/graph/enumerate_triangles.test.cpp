@@ -13,7 +13,7 @@ int main(void) {
     std::cin >> n >> m;
     std::vector<std::uint64_t> x(n);
     for (auto &a : x) std::cin >> a;
-    edge_input<void> ei(m, 0);
+    EdgeInput<void> ei(m, 0);
     auto g = ei.to_undirected(n);
     std::uint64_t ans = 0;
     enumerate_triangles(g, [&](int a, int b, int c) { ans += x[a] * x[b] % mod * x[c] % mod; });

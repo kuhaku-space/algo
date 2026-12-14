@@ -6,6 +6,7 @@
 - データ構造は `lib/data_structure/` に置き、ファミリ専用のディレクトリを作らない。例外は名前で判別できる `segtree/`・`heap/`・`persistent_ds/`（名前に `persistent` を含むものすべて）だけ。
 - 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`string_suffix_automaton`、`static_modint`。
 - 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。
+- グラフと木のアルゴリズム・データ構造は、木専用のもの（HLD・link-cut tree など）も `lib/graph/` に置く。
 
 ## 基本
 

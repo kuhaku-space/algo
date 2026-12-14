@@ -7,18 +7,18 @@
 #include <vector>
 #include "data_structure/fenwick_tree.hpp"
 #include "data_structure/union_find.hpp"
+#include "graph/dsu_on_tree.hpp"
 #include "graph/edge_input.hpp"
+#include "graph/euler_tour.hpp"
 #include "segtree/segment_tree.hpp"
-#include "tree/dsu_on_tree.hpp"
-#include "tree/euler_tour.hpp"
 
 // オイラーツアー + セグメント木でオンラインに処理する版。
 std::vector<std::int64_t> solve_euler_tour(int n, const std::vector<int> &a, const std::vector<int> &p,
                                            const std::vector<std::tuple<int, int, int>> &ops) {
-    edge_input<void> ei;
+    EdgeInput<void> ei;
     for (int i = 0; i < n - 1; ++i) ei.emplace(i + 1, p[i]);
     auto g = ei.to_undirected(n);
-    euler_tour et(g);
+    EulerTour et(g);
     SegmentTree<Add<std::int64_t>> st(n);
     for (int i = 0; i < n; ++i) st.set(et.left(i), a[i]);
 
@@ -37,7 +37,7 @@ std::vector<std::int64_t> solve_euler_tour(int n, const std::vector<int> &a, con
 // dsu on tree + フェニック木でオフラインに処理する版。
 std::vector<std::int64_t> solve_dsu_on_tree(int n, const std::vector<int> &a, const std::vector<int> &p,
                                             const std::vector<std::tuple<int, int, int>> &ops) {
-    edge_input<void> ei;
+    EdgeInput<void> ei;
     for (int i = 0; i < n - 1; ++i) ei.emplace(p[i], i + 1);
     auto g = ei.to_directed(n);
     std::vector<std::vector<std::pair<int, int>>> sol(n);
@@ -53,7 +53,7 @@ std::vector<std::int64_t> solve_dsu_on_tree(int n, const std::vector<int> &a, co
     }
     std::vector<int> corr(queries.size());
     for (int i = 0; i < (int)queries.size(); ++i) corr[i] = queries[i].first;
-    dsu_on_tree dsu(g, corr);
+    DsuOnTree dsu(g, corr);
     std::vector<std::int64_t> ans(solve_count);
     FenwickTree<std::int64_t> ft(queries.size());
     std::vector<std::pair<int, int>> history;

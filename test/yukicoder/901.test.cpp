@@ -2,15 +2,15 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include "graph/auxiliary_tree.hpp"
 #include "graph/edge_input.hpp"
+#include "graph/heavy_light_decomposition.hpp"
 #include "segtree/segment_tree.hpp"
-#include "tree/auxiliary_tree.hpp"
-#include "tree/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n;
     std::cin >> n;
-    edge_input<std::int64_t> ei(n - 1, 0);
+    EdgeInput<std::int64_t> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
     HeavyLightDecomposition hld(g);
     SegmentTree<Add<std::int64_t>> st(n);
@@ -23,7 +23,7 @@ int main(void) {
     };
     f(f, 0, -1);
 
-    auxiliary_tree at(g);
+    AuxiliaryTree at(g);
     int q;
     std::cin >> q;
     while (q--) {

@@ -8,10 +8,10 @@
 /// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity 前処理 $O(n+q)$、solveはcallback呼出し $O((n+q)\log n)$ 回
 template <graph_type G>
-struct dsu_on_tree {
+struct DsuOnTree {
     /// @brief 頂点ごとのquery列に対するDSU on Tree順序を構築する
     /// @complexity $O(n+q)$
-    dsu_on_tree(const G &_g, const std::vector<int> &query, int r = 0)
+    DsuOnTree(const G &_g, const std::vector<int> &query, int r = 0)
         : g(_g), size(_g.size()), root(r), par(size, -1), sub(), euler(size), left(size), right(size),
           heavy_path(size, -1), query_order(query.size()), query_size(size) {
         if (size == 0) return;
@@ -28,7 +28,7 @@ struct dsu_on_tree {
 
     /// @brief 各頂点を1queryとしたDSU on Tree順序を構築する
     /// @complexity $O(n)$
-    dsu_on_tree(const G &_g, int r = 0)
+    DsuOnTree(const G &_g, int r = 0)
         : g(_g), size(_g.size()), root(r), par(size, -1), sub(size, 1), euler(size), left(size), right(size),
           heavy_path(size, -1), query_order(), query_size(size, 1) {
         if (size == 0) return;

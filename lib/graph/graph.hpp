@@ -354,7 +354,7 @@ struct CsrGraph : internal::GraphBase<CsrGraph<T, Directed>, T, Directed> {
     /// @param num_edges `add_edge` の総呼び出し回数（= 辺 ID 数）の見積もり
     /// @param edge_count 有向辺の総数の見積もり（無向辺は 2 と数える）
     ///
-    /// 辺数が事前に分かっている場合（`edge_input` 経由など）に呼ぶと、
+    /// 辺数が事前に分かっている場合（`EdgeInput` 経由など）に呼ぶと、
     /// `add_edge` 中の再確保を避けられる。
     /// @complexity 再確保が起きる場合は現在の辺数を $E$ として $O(E)$
     void reserve_edges(int num_edges, int edge_count) {

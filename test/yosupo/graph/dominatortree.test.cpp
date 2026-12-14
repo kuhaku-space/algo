@@ -6,11 +6,11 @@
 int main() {
     int n, m, s;
     std::cin >> n >> m >> s;
-    edge_input<void> ei(m, 0);
+    EdgeInput<void> ei(m, 0);
     auto g = ei.to_directed(n);
 
-    dominator_tree dt(g, s);
-    for (int i = 0; i < n; ++i) std::cout << dt.idom(i) << " \n"[i + 1 == n];
+    auto t = dominator_tree(g, s);
+    for (int i = 0; i < n; ++i) std::cout << (i == s ? s : t.parent(i)) << " \n"[i + 1 == n];
 
     return 0;
 }

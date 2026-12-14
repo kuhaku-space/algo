@@ -8,7 +8,7 @@ int main(void) {
     std::ios::sync_with_stdio(false);
     int n, m;
     std::cin >> n >> m;
-    edge_input<void> ei(m, 0);
+    EdgeInput<void> ei(m, 0);
     auto g = ei.to_undirected(n);
     auto bcc = biconnected_components(g);
     std::cout << bcc.vertices.size() << '\n';

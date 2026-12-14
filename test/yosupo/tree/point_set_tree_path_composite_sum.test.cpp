@@ -1,8 +1,8 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/point_set_tree_path_composite_sum
 #include <iostream>
 #include <vector>
+#include "graph/dynamic_top_tree.hpp"
 #include "number_theory/modint.hpp"
-#include "tree/dynamic_top_tree.hpp"
 
 using Mint = modint998;
 

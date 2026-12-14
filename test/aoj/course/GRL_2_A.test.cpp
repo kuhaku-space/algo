@@ -15,7 +15,7 @@ struct adjacency_only {
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    edge_input<int> ei(m, 0);
+    EdgeInput<int> ei(m, 0);
     auto g = ei.to_undirected(n);
 
     auto sum = [](const auto &edges) {

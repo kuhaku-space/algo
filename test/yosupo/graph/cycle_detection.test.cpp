@@ -7,7 +7,7 @@
 int main() {
     int n, m;
     std::cin >> n >> m;
-    edge_input<void> ei(m, 0);
+    EdgeInput<void> ei(m, 0);
     auto g = ei.to_directed(n);  // 各辺 ID は入力順 0..m-1
 
     auto [vs, cycle] = cycle_detection(g);

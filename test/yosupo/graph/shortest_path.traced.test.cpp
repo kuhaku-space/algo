@@ -40,7 +40,7 @@ std::vector<Dist> dijkstra_traced(const CsrGraph<std::int64_t> &g, int s, std::i
 int main(void) {
     int n, m, s, t;
     std::cin >> n >> m >> s >> t;
-    edge_input<std::int64_t> ei(m, 0);
+    EdgeInput<std::int64_t> ei(m, 0);
     auto g = ei.to_directed(n);
     constexpr std::int64_t inf = std::numeric_limits<std::int64_t>::max();
 

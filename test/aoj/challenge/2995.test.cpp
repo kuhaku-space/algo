@@ -6,12 +6,12 @@
 #include <vector>
 #include "data_structure/dynamic_union_find.hpp"
 #include "data_structure/union_find.hpp"
+#include "graph/dsu_on_tree.hpp"
 #include "graph/edge_input.hpp"
-#include "tree/dsu_on_tree.hpp"
 
 // 固定サイズ UnionFind を使う版。
 template <class G>
-std::vector<int> solve_static(dsu_on_tree<G> &dsu, int n, int k, const std::vector<std::pair<int, int>> &a) {
+std::vector<int> solve_static(DsuOnTree<G> &dsu, int n, int k, const std::vector<std::pair<int, int>> &a) {
     std::vector<int> ans(n);
     int sum = 0;
     UnionFind uf(k);
@@ -49,7 +49,7 @@ std::vector<int> solve_static(dsu_on_tree<G> &dsu, int n, int k, const std::vect
 
 // unordered_map ベースの動的 UnionFind を使う版。
 template <class G>
-std::vector<int> solve_dynamic(dsu_on_tree<G> &dsu, int n, const std::vector<std::pair<int, int>> &a) {
+std::vector<int> solve_dynamic(DsuOnTree<G> &dsu, int n, const std::vector<std::pair<int, int>> &a) {
     std::vector<int> ans(n);
     int sum = 0;
     dynamic_union_find duf;
@@ -82,9 +82,9 @@ std::vector<int> solve_dynamic(dsu_on_tree<G> &dsu, int n, const std::vector<std
 int main(void) {
     int n, k;
     std::cin >> n >> k;
-    edge_input<void> ei(n - 1);
+    EdgeInput<void> ei(n - 1);
     auto g = ei.to_undirected(n);
-    dsu_on_tree dsu(g);
+    DsuOnTree dsu(g);
     std::vector<std::pair<int, int>> a(n);
     for (auto &[x, y] : a) std::cin >> x >> y, --x, --y;
 

@@ -1,12 +1,12 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/jump_on_tree
 #include <iostream>
 #include "graph/edge_input.hpp"
-#include "tree/heavy_light_decomposition.hpp"
+#include "graph/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    edge_input<void> ei(n - 1, 0);
+    EdgeInput<void> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
     HeavyLightDecomposition hld(g);
     while (q--) {

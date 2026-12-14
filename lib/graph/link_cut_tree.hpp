@@ -6,16 +6,16 @@
 /// @brief Link-Cut Tree
 /// @complexity 構築は $O(n)$、link・cut・reroot・exposeは償却 $O(\log n)$
 template <monoid M>
-struct link_cut_tree {
+struct LinkCutTree {
   private:
     using T = typename M::value_type;
 
-    struct node_t {
-        using pointer = node_t *;
+    struct Node {
+        using pointer = Node *;
 
-        constexpr node_t() : parent(), left(), right(), is_flip(), value(), total() {}
-        constexpr node_t(const T &val) : parent(), left(), right(), is_flip(), value(val), total(val) {}
-        constexpr node_t(T &&val) : parent(), left(), right(), is_flip(), value(val), total(val) {}
+        constexpr Node() : parent(), left(), right(), is_flip(), value(), total() {}
+        constexpr Node(const T &val) : parent(), left(), right(), is_flip(), value(val), total(val) {}
+        constexpr Node(T &&val) : parent(), left(), right(), is_flip(), value(val), total(val) {}
 
         constexpr T get_value() const { return value; }
         constexpr T get_total() const { return total; }
@@ -115,22 +115,22 @@ struct link_cut_tree {
   public:
     /// @brief 内部ノード型
     /// @complexity 型エイリアスで実行時計算量はない
-    using node_type = node_t;
+    using node_type = Node;
 
     /// @brief 内部ノードへのpointer型
     /// @complexity 型エイリアスで実行時計算量はない
-    using node_ptr = typename node_t::pointer;
+    using node_ptr = typename Node::pointer;
 
     /// @brief n個の単位元頂点を構築する
     /// @complexity $O(n)$
-    link_cut_tree(int n) : nodes(n, nullptr) {
-        for (int i = 0; i < n; ++i) nodes[i] = new node_t();
+    LinkCutTree(int n) : nodes(n, nullptr) {
+        for (int i = 0; i < n; ++i) nodes[i] = new Node();
     }
 
     /// @brief 頂点値vから構築する
     /// @complexity $O(n)$
-    link_cut_tree(const std::vector<T> &v) : nodes(v.size(), nullptr) {
-        for (int i = 0; i < (int)v.size(); ++i) nodes[i] = new node_t(v[i]);
+    LinkCutTree(const std::vector<T> &v) : nodes(v.size(), nullptr) {
+        for (int i = 0; i < (int)v.size(); ++i) nodes[i] = new Node(v[i]);
     }
 
     /// @brief 頂点vの値をvalへ変更する

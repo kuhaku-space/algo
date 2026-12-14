@@ -4,12 +4,12 @@
 #include <iostream>
 #include <vector>
 #include "graph/edge_input.hpp"
-#include "tree/tree_function.hpp"
+#include "graph/tree_function.hpp"
 
 int main(void) {
     int n;
     std::cin >> n;
-    edge_input<int> ei(n - 1, 0);
+    EdgeInput<int> ei(n - 1, 0);
     auto g = ei.to_undirected(n);
     auto d = tree_info<std::int64_t>(g, 0).dist;
     int st = std::max_element(d.begin(), d.end()) - d.begin();

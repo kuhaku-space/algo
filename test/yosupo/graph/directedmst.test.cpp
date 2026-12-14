@@ -9,7 +9,7 @@ int main(void) {
     std::ios::sync_with_stdio(false);
     int n, m, s;
     std::cin >> n >> m >> s;
-    edge_input<std::int64_t> ei(m, 0);
+    EdgeInput<std::int64_t> ei(m, 0);
     auto g = ei.to_directed(n);
     auto t = directed_minimum_spanning_tree(g, s);
     std::cout << t->cost << '\n';

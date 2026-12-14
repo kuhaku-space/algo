@@ -11,7 +11,7 @@ int main(void) {
     while (t--) {
         int n, m;
         std::cin >> n >> m;
-        edge_input<void> ei(m, 0);
+        EdgeInput<void> ei(m, 0);
         auto g = ei.to_undirected(n);
         auto trail = eulerian_trail(g);
         if (!trail) {

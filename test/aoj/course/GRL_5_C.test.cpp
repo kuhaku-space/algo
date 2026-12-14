@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/GRL_5_C
 #include <iostream>
 #include "graph/graph.hpp"
-#include "tree/heavy_light_decomposition.hpp"
+#include "graph/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n;

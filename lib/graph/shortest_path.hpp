@@ -52,7 +52,7 @@
 ///          （`Heap<Key, Value, Comp>`）で渡せるよう薄く包む。decrease-key は持たない。
 /// @complexity 各更新は $O(\log n)$、`empty` と `top` は $O(1)$
 template <class Key, class Value, class Comp = std::less<>>
-struct dijkstra_priority_queue {
+struct DijkstraPriorityQueue {
     /// @brief ヒープに格納する順序基準と付随データの組
     /// @complexity 型エイリアスで実行時計算量はない
     using node = std::pair<Key, Value>;
@@ -78,7 +78,7 @@ struct dijkstra_priority_queue {
 };
 
 /// @brief decrease-key（`update`）を持つヒープか
-/// @details `binary_heap` / `fibonacci_heap` は満たし、`dijkstra_priority_queue` は満たさない。
+/// @details `binary_heap` / `fibonacci_heap` は満たし、`DijkstraPriorityQueue` は満たさない。
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class Heap, class Key, class Value>
 concept decrease_key_heap = requires(Heap &h, Key key, Value value) {
@@ -321,7 +321,7 @@ ShortestPathTree<T> make_shortest_path_tree(int n, int s, Solve &&solve) {
 ///       ヒープ内要素を高々 V 個に保つ。持たないヒープでは緩和のたびに push して
 ///       取り出し時に stale をスキップする lazy-deletion 方式になる。
 /// @complexity 二分ヒープでは $O((V+E)\log V)$
-template <template <class...> class Heap = dijkstra_priority_queue, properly_weighted_graph_type G,
+template <template <class...> class Heap = DijkstraPriorityQueue, properly_weighted_graph_type G,
           class T = graph_weight_t<G>>
 std::vector<T> shortest_path(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
     return internal::dijkstra<Heap>(g, s, inf, [](int, int, int) {});
@@ -332,7 +332,7 @@ std::vector<T> shortest_path(const G &g, int s = 0, T inf = std::numeric_limits<
 ///          `Heap` と `G` の要件は `shortest_path` と同じ。
 /// @return 始点 `s` からの最短路木。経路は `path(t)` / `edge_path(t)` で取り出す
 /// @complexity 二分ヒープでは $O((V+E)\log V)$
-template <template <class...> class Heap = dijkstra_priority_queue, properly_weighted_graph_type G,
+template <template <class...> class Heap = DijkstraPriorityQueue, properly_weighted_graph_type G,
           class T = graph_weight_t<G>>
 ShortestPathTree<T> shortest_path_tree(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
     return internal::make_shortest_path_tree<T>(
