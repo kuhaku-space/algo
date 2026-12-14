@@ -12,14 +12,14 @@
 struct auxiliary_tree {
     /// @brief build が返す圧縮木。元の木の頂点番号・親・指定頂点フラグを保持する。
     /// @complexity 構築は補助木頂点数を $k$ として $O(k)$、参照は $O(1)$
-    struct tree : public list_graph<void> {
+    struct tree : public UndirectedListGraph<void> {
         /// @brief 元頂点列・親列・指定頂点flagから圧縮木を構築する
         /// @complexity $O(k)$
         tree(const std::vector<int> &_ord, const std::vector<int> &_par, const std::vector<bool> &_f)
-            : list_graph::list_graph(_par.size()), ord(_ord), par(_par), f(_f) {
+            : UndirectedListGraph<void>(_par.size()), ord(_ord), par(_par), f(_f) {
             int n = _par.size();
             for (int i = 0; i < n; ++i) {
-                if (par[i] != -1) add_edges(par[i], i);
+                if (par[i] != -1) add_edge(par[i], i);
             }
         }
 

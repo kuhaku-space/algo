@@ -17,7 +17,7 @@
 /// #include "graph/shortest_path_potential.hpp"
 ///
 /// int main() {
-///     list_graph<long long> g(3);
+///     ListGraph<long long> g(3);
 ///     g.add_edge(0, 1, 4);
 ///     g.add_edge(0, 2, 1);
 ///     g.add_edge(2, 1, -2);
@@ -56,7 +56,7 @@ struct reduced_cost_graph {
 /// @brief ポテンシャル付き単一始点最短路（Johnson 法で使うダイクストラ法）
 /// @details 重みを $w + p_u - p_v$ に置き換えたグラフでダイクストラ法を回し、最後に $p_t - p_s$ を足して戻す。
 /// @tparam Heap 使用するヒープ。`shortest_path` と同じ
-/// @tparam G 実重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 実重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @param potentials 長さ $V$ のポテンシャル $p$
 /// @pre すべての辺 $u \to v$（重み $w$）で $w + p_u - p_v \geq 0$。実行時には検査しない
 /// @return 始点 `s` からの距離。到達できない頂点は `inf`

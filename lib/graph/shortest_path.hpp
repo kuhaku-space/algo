@@ -11,7 +11,7 @@
 /// @brief 単一始点最短路 (shortest_path)
 /// @details グラフの重みに応じた単一始点最短路を提供する。非負重みには Dijkstra 法、負辺を含む場合は
 ///          Bellman-Ford 法または SPFA、重みなしグラフには BFS を使用する。
-/// @details `list_graph<T>` と `csr_graph<T>` の両方に対応する。
+/// @details `ListGraph<T>` と `CsrGraph<T>` の両方に対応する。
 /// @note Dijkstra 版では全辺の重みが非負でなければならない。この条件は実行時には検査しない。
 /// @note 距離の加算が型の範囲を超えないようにする。必要なら問題の上限より十分大きく、
 ///       加算してもオーバーフローしない `inf` を渡す。
@@ -28,7 +28,7 @@
 /// #include "graph/shortest_path.hpp"
 ///
 /// int main() {
-///     list_graph<long long> graph(4);
+///     ListGraph<long long> graph(4);
 ///     graph.add_edge(0, 1, 2);
 ///     graph.add_edge(1, 2, 3);
 ///     graph.add_edge(0, 2, 10);
@@ -282,7 +282,7 @@ ShortestPathTree<T> make_shortest_path_tree(int n, int s, Solve &&solve) {
 ///         `binary_heap` / `fibonacci_heap` を渡すと decrease-key 方式に切り替わる。
 ///         いずれも `Heap<Key, Value, Comp>`（Key=順序基準, Value=付随データ）形式で
 ///         `push(key, value)` / `top() -> pair<key, value>` / `pop` / `empty` を持つこと。
-/// @tparam G 実重み付きグラフ型（`list_graph<T>` / `csr_graph<T>`、T は非 void）
+/// @tparam G 実重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>`、T は非 void）
 /// @note 重みなしグラフ（`*_graph<void>`）は下の BFS 版が選ばれる。
 /// @note `update` を持つヒープでは頂点ごとにハンドルを保持して decrease-key し、
 ///       ヒープ内要素を高々 V 個に保つ。持たないヒープでは緩和のたびに push して
@@ -308,7 +308,7 @@ ShortestPathTree<T> shortest_path_tree(const G &g, int s = 0, T inf = std::numer
 
 /// @brief 単一始点最短路（負辺ありはベルマンフォード法）
 /// @note 負閉路から到達できる頂点の距離は `ninf`（既定で `lowest()`）になる。
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(VE)$
 template <weighted_graph_type G, class T = graph_weight_t<G>>
 std::vector<T> shortest_path_negative(const G &g, int s = 0, T inf = std::numeric_limits<T>::max(),
@@ -319,7 +319,7 @@ std::vector<T> shortest_path_negative(const G &g, int s = 0, T inf = std::numeri
 /// @brief 単一始点最短路木（負辺ありはベルマンフォード法）
 /// @details `shortest_path_negative` と同じ距離に加えて、各頂点の最短路で直前の頂点と辺を記録する。
 ///          負閉路から到達できる頂点（距離が `ninf`）は最短路を持たず、`has_path` が `false` になる。
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @return 始点 `s` からの最短路木。経路は `path(t)` / `edge_path(t)` で取り出す
 /// @complexity $O(VE)$
 template <weighted_graph_type G, class T = graph_weight_t<G>>
@@ -338,7 +338,7 @@ ShortestPathTree<T> shortest_path_negative_tree(const G &g, int s = 0, T inf = s
 /// @note 負閉路を検出した場合は空の `vector` を返す。
 /// @see https://hogloid.hatenablog.com/entry/20120409/1333973448
 /// @see https://ei1333.github.io/luzhiled/snippets/graph/shortest-path-faster-algorithm.html
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity 平均 $O(E)$、最悪 $O(VE)$
 template <weighted_graph_type G, class T = graph_weight_t<G>>
 std::vector<T> shortest_path_spfa(const G &g, int s = 0, T inf = std::numeric_limits<T>::max()) {
@@ -347,7 +347,7 @@ std::vector<T> shortest_path_spfa(const G &g, int s = 0, T inf = std::numeric_li
 
 /// @brief 単一始点最短路木（負辺ありは SPFA）
 /// @details `shortest_path_spfa` と同じ距離に加えて、各頂点の最短路で直前の頂点と辺を記録する。
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @return 始点 `s` からの最短路木。負閉路を検出した場合は `dist`・`parent`・`parent_edge` が空の木を返し、
 ///         そのときは `has_path`・`path`・`edge_path` を呼ばない
 /// @complexity 平均 $O(E)$、最悪 $O(VE)$
@@ -360,7 +360,7 @@ ShortestPathTree<T> shortest_path_spfa_tree(const G &g, int s = 0, T inf = std::
 }
 
 /// @brief 単一始点最短路（重みなしグラフは BFS で $O(V+E)$）
-/// @tparam G 重みなしグラフ型（`list_graph<void>` / `csr_graph<void>` のいずれでも可）
+/// @tparam G 重みなしグラフ型（`ListGraph<void>` / `CsrGraph<void>` のいずれでも可）
 /// @note 重みが $1$ 固定なので `priority_queue` 不要。`unweighted_graph_type` と
 ///       `properly_weighted_graph_type` は排他なので、重みなしグラフではこちらが選ばれる。
 /// @complexity $O(V+E)$
@@ -371,7 +371,7 @@ std::vector<int> shortest_path(const G &g, int s = 0, int inf = std::numeric_lim
 
 /// @brief 単一始点最短路木（重みなしグラフは BFS で $O(V+E)$）
 /// @details 重みなしグラフでの `shortest_path` と同じ距離に加えて、各頂点の最短路で直前の頂点と辺を記録する。
-/// @tparam G 重みなしグラフ型（`list_graph<void>` / `csr_graph<void>` のいずれでも可）
+/// @tparam G 重みなしグラフ型（`ListGraph<void>` / `CsrGraph<void>` のいずれでも可）
 /// @return 始点 `s` からの最短路木。経路は `path(t)` / `edge_path(t)` で取り出す
 /// @complexity $O(V+E)$
 template <unweighted_graph_type G>

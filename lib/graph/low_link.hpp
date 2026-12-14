@@ -4,9 +4,9 @@
 #include "graph/graph.hpp"
 
 /// @brief LowLink
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 無向グラフ型（`UndirectedListGraph<T>` / `UndirectedCsrGraph<T>` のいずれでも可）
 /// @complexity 構築は $O(V+E)$、取得は $O(1)$
-template <graph_type G>
+template <undirected_graph_type G>
 struct LowLink {
     /// @brief 無向グラフgの関節点と橋を列挙する
     /// @complexity $O(V+E)$
@@ -38,6 +38,7 @@ struct LowLink {
         struct frame {
             int v, parent_edge_id, idx, count;
             bool is_articulation;
+            internal::adjacency_ref<G> adj;  // 1 回だけ評価した g[v]
         };
         std::vector<frame> stk;
         stk.reserve(g.size());
@@ -45,12 +46,12 @@ struct LowLink {
             if (used[s]) continue;
             used[s] = true;
             ord[s] = low[s] = number++;
-            stk.push_back({s, -1, 0, 0, false});
+            stk.push_back({s, -1, 0, 0, false, {g, s}});
             while (!stk.empty()) {
                 frame &f = stk.back();
                 int v = f.v;
-                if (f.idx < (int)g[v].size()) {
-                    auto e = g[v][f.idx++];
+                if (f.idx < (int)f.adj.get().size()) {
+                    auto e = f.adj.get()[f.idx++];
                     if (e.id() == f.parent_edge_id) continue;  // 親へ来た辺そのものは無視
                     int to = e.to();
                     if (!used[to]) {
@@ -58,7 +59,7 @@ struct LowLink {
                         used[to] = true;
                         ord[to] = low[to] = number++;
                         // 復帰時に f.idx-1 の辺で子を処理するため、子フレームを積む
-                        stk.push_back({to, e.id(), 0, 0, false});
+                        stk.push_back({to, e.id(), 0, 0, false, {g, to}});
                     } else {
                         low[v] = std::min(low[v], ord[to]);
                     }

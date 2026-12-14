@@ -50,7 +50,7 @@ struct TreeInfo {
 /// @details 反復 DFS 1 回で構築するので、深い木でもスタックオーバーフローしない。
 /// @tparam U 距離の型。省略すると実重み付きグラフでは辺重みの型、重みなしでは `int`。
 /// 和があふれるときは `tree_info<std::int64_t>(g, r)` のように指定する
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @param g 木
 /// @param r 根
 /// @complexity $O(V)$
@@ -61,10 +61,10 @@ struct TreeInfo {
 ///
 /// int main() {
 ///     // 1 -(5)- 0 -(1)- 2 -(2)- 3
-///     list_graph<int> g(4);
-///     g.add_edges(0, 1, 5);
-///     g.add_edges(0, 2, 1);
-///     g.add_edges(2, 3, 2);
+///     UndirectedListGraph<int> g(4);
+///     g.add_edge(0, 1, 5);
+///     g.add_edge(0, 2, 1);
+///     g.add_edge(2, 3, 2);
 ///     auto t = tree_info(g, 0);
 ///     for (int v = 0; v < 4; ++v)
 ///         std::cout << t.parent[v] << ' ' << t.depth[v] << ' ' << t.dist[v] << ' ' << t.size[v] << '\n';
@@ -129,7 +129,7 @@ auto tree_info(const G &g, int r = 0) {
 /// @complexity $O(V)$
 inline TreeInfo<int> tree_info(const std::vector<int> &parents) {
     int n = parents.size();
-    csr_graph<void> g(n);
+    UndirectedCsrGraph<void> g(n);
     if (n > 0) g.reserve_edges(n - 1, 2 * (n - 1));
     int r = 0;
     for (int i = 0; i < n; ++i) {
@@ -137,7 +137,7 @@ inline TreeInfo<int> tree_info(const std::vector<int> &parents) {
             r = i;
             continue;
         }
-        g.add_edges(i, parents[i]);
+        g.add_edge(i, parents[i]);
     }
     g.build();
     return tree_info(g, r);
@@ -165,7 +165,7 @@ struct TreeCenter {
 /// 頂点 `v` が直径の端点になるのは `dist[v] == diameter / 2` のときに限る。
 /// @note 中心を常に 1 頂点にしたいときは、`subdivide_edges`（`graph/subdivide_edges.hpp`）で
 /// 各辺に中点を追加した木に適用する。距離と直径は 2 倍になる。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @param g 木。頂点数は $1$ 以上
 /// @complexity $O(V)$
 /// @code
@@ -175,10 +175,10 @@ struct TreeCenter {
 ///
 /// int main() {
 ///     // 0 - 1 - 2 - 3
-///     list_graph<void> g(4);
-///     g.add_edges(0, 1);
-///     g.add_edges(1, 2);
-///     g.add_edges(2, 3);
+///     UndirectedListGraph<void> g(4);
+///     g.add_edge(0, 1);
+///     g.add_edge(1, 2);
+///     g.add_edge(2, 3);
 ///     auto tc = tree_center(g);
 ///     std::cout << tc.diameter << ' ' << tc.centers.size() << '\n';
 ///     for (int v = 0; v < 4; ++v) std::cout << tc.nearest[v] << ' ' << tc.dist[v] << '\n';

@@ -8,11 +8,13 @@
 ///          各成分で大きい側を色 0 に選ぶことで色 0 の頂点数を全体で最大化する
 ///          （同数なら成分の代表頂点側を色 0 とする）。
 ///          色 1 を最大化したい場合は全頂点の色を反転すればよい。
-/// @tparam G グラフ型（無向グラフを想定、`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G 無向グラフ（`UndirectedListGraph<T>` / `UndirectedCsrGraph<T>` / `GridGraph`
+/// など）。有向グラフ型（`ListGraph<T>` / `CsrGraph<T>`）は受け付けない
 /// @return 二部グラフなら各頂点の色（0/1）の割り当て、そうでなければ `std::nullopt`
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::optional<std::vector<int>> bipartite_coloring(const G &g) {
+    static_assert(!directed_graph_type<G>, "bipartite_coloring には無向グラフを渡す");
     int n = g.size();
     std::vector<int> color(n, -1);
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）

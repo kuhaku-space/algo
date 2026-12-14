@@ -12,12 +12,12 @@
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    list_graph<void> g(n);
+    UndirectedListGraph<void> g(n);
     UnionFind uf(n);
     for (int i = 0; i < m; ++i) {
         int a, b;
         std::cin >> a >> b;
-        g.add_edges(a - 1, b - 1);
+        g.add_edge(a - 1, b - 1);
         uf.unite(a - 1, b - 1);
     }
     // 奇閉路があれば二部グラフでない

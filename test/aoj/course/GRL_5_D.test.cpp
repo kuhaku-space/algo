@@ -8,14 +8,14 @@
 int main(void) {
     int n;
     std::cin >> n;
-    list_graph<void> g(n);
+    UndirectedListGraph<void> g(n);
     for (int i = 0; i < n; ++i) {
         int k;
         std::cin >> k;
         while (k--) {
             int c;
             std::cin >> c;
-            g.add_edges(i, c);
+            g.add_edge(i, c);
         }
     }
 

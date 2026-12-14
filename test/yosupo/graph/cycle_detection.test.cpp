@@ -10,7 +10,7 @@ int main() {
     edge_input<void> ei(m, 0);
     auto g = ei.to_directed(n);  // 各辺 ID は入力順 0..m-1
 
-    auto cycle = cycle_detection_directed(g);
+    auto [vs, cycle] = cycle_detection(g);
     if (cycle.empty()) {
         std::cout << -1 << '\n';
     } else {

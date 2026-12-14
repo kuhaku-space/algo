@@ -11,7 +11,7 @@ int main(void) {
     --s, --t;
     std::vector<int> d(n);
     for (auto &e : d) std::cin >> e;
-    list_graph<std::int64_t> g(n * 2);
+    ListGraph<std::int64_t> g(n * 2);
     for (int i = 0; i < m; ++i) {
         int a, b;
         std::cin >> a >> b;

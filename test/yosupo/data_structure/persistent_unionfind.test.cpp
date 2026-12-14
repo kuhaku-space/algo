@@ -30,11 +30,11 @@ std::vector<bool> solve_undo(int n, int q, const std::vector<std::tuple<int, int
     struct PendingQuery {
         int ans_idx, u, v;
     };
-    list_graph<std::pair<int, int>> g(q + 1);
+    UndirectedListGraph<std::pair<int, int>> g(q + 1);
     std::vector<std::vector<PendingQuery>> pending(q + 1);
     for (int i = 0; i < q; ++i) {
         auto &[t, k, u, v] = queries[i];
-        if (t == 0) g.add_edges(k + 1, i + 1, {u, v});
+        if (t == 0) g.add_edge(k + 1, i + 1, {u, v});
         else pending[k + 1].emplace_back(PendingQuery{i + 1, u, v});
     }
 

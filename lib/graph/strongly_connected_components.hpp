@@ -31,21 +31,25 @@ std::vector<int> scc_impl(const G &g) {
     Csr<int> rg(n, redges);
 
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）
-    // stk には頂点と隣接リストの走査位置を積む。子を処理し終えた後に
+    // stk には頂点・隣接リストの走査位置と、1 回だけ評価した g[v] を積む。子を処理し終えた後に
     // order へ push することで、再帰版と同じ帰りがけ順を再現する。
-    std::vector<std::pair<int, int>> stk;
+    struct frame {
+        int v, idx;
+        adjacency_ref<G> adj;
+    };
+    std::vector<frame> stk;
     stk.reserve(n);
     for (int s = 0; s < n; ++s) {
         if (used[s]) continue;
         used[s] = true;
-        stk.emplace_back(s, 0);
+        stk.push_back({s, 0, {g, s}});
         while (!stk.empty()) {
-            auto &[v, idx] = stk.back();
-            if (idx < (int)g[v].size()) {
-                int to = scc_head(g[v][idx++]);
+            auto &[v, idx, adj] = stk.back();
+            if (idx < (int)adj.get().size()) {
+                int to = scc_head(adj.get()[idx++]);
                 if (!used[to]) {
                     used[to] = true;
-                    stk.emplace_back(to, 0);
+                    stk.push_back({to, 0, {g, to}});
                 }
             } else {
                 order.emplace_back(v);
@@ -82,7 +86,7 @@ std::vector<int> scc_impl(const G &g) {
 /// @brief 強連結成分分解
 /// @return 各頂点の成分番号（0 始まり）。番号はトポロジカル順で、辺 $u \to v$ があれば
 ///         `comp[u] <= comp[v]` になる。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::vector<int> strongly_connected_components(const G &g) {
@@ -97,17 +101,17 @@ inline std::vector<int> strongly_connected_components(const internal::Csr<int> &
 /// @brief 強連結成分を 1 頂点に縮約したグラフ（DAG）を返す
 /// @param comp `strongly_connected_components(g)` が返す各頂点の成分番号
 /// @return 頂点数が成分数の有向グラフ。成分をまたぐ辺を重みを保ってすべて残す（多重辺もそのまま）。
-///         重みなしグラフなら `list_graph<void>` を返す。
-/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+///         重みなしグラフなら `ListGraph<void>` を返す。
+/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
-list_graph<graph_weight_arg_t<G>> condensation(const G &g, const std::vector<int> &comp) {
+ListGraph<graph_weight_arg_t<G>> condensation(const G &g, const std::vector<int> &comp) {
     using W = graph_weight_arg_t<G>;
     int n = g.size();
     assert((int)comp.size() == n);
     int k = 0;
     for (int c : comp) k = std::max(k, c + 1);
-    list_graph<W> res(k);
+    ListGraph<W> res(k);
     for (int v = 0; v < n; ++v) {
         for (auto &e : g[v]) {
             int x = comp[v], y = comp[e.to()];

@@ -22,8 +22,8 @@ int main(void) {
     };
 
     std::vector<int> child_idx(n, -1);  // c 直下の子 -> dists の添字 (使用後に -1 へ戻す)
-    centroid_decomposition<csr_graph<void>> cd(g);
-    cd.run([&](const centroid_decomposition<csr_graph<void>>::component &c) {
+    centroid_decomposition<UndirectedCsrGraph<void>> cd(g);
+    cd.run([&](const centroid_decomposition<UndirectedCsrGraph<void>>::component &c) {
         // c を通る同じ子部分木のパスは二重計上なので、各子部分木の距離分布を引く。
         // c 全体の距離分布 (c は depth 0) を足す。
         std::vector<std::int64_t> whole = {1};  // 重心自身 (depth 0)

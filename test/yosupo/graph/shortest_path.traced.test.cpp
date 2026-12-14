@@ -17,7 +17,7 @@ using Dist = Traced<std::int64_t>;
 
 // DP 値を Traced にしたダイクストラ法。prev 配列も復元ループも持たず、経路は Traced が運ぶ。
 // 比較は cost のみなので、距離だけを求める版と時間計算量は変わらない。
-std::vector<Dist> dijkstra_traced(const csr_graph<std::int64_t> &g, int s, std::int64_t inf) {
+std::vector<Dist> dijkstra_traced(const CsrGraph<std::int64_t> &g, int s, std::int64_t inf) {
     using node = std::pair<std::int64_t, int>;
     std::vector<Dist> dp(g.size(), Dist(inf));
     std::priority_queue<node, std::vector<node>, std::greater<>> que;
