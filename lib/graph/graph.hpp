@@ -42,7 +42,8 @@ namespace internal {
 
 /// @brief `list_graph<T>` / `csr_graph<T>` の共通部分（CRTP）
 /// @details 辺型・辺 ID の採番・ID 順の辺リスト・標準入力からの辺の読み込みを持つ。
-///          派生型は隣接構造へ有向辺を 1 本格納する `store_edge(e)` を持つ。
+///          派生型は隣接構造へ有向辺を 1 本格納する `store_edge(e)` と、
+///          格納した全有向辺を走査する range を返す `stored_edges()` を持つ。
 ///          入力の前後に呼ばれる `begin_input(num_edges, edge_count)` / `end_input()` は
 ///          既定で何もせず、必要な派生型だけが上書きする。
 /// @tparam Derived 派生型
@@ -92,6 +93,28 @@ struct GraphBase {
     const edge_type &get_edge(int id) const {
         assert(0 <= id && id < _num_edges);
         return edge_list[id];
+    }
+
+    /// @brief 各頂点の出次数の配列を返す
+    /// @details 無向辺は両端点の出次数に 1 ずつ数えるので、無向グラフでは次数の配列になる。
+    ///          自己ループの無向辺はその頂点に 2 と数える。`csr_graph<T>` でも `build()` 前に呼べる。
+    /// @return 長さ $V$ の配列。$i$ 番目が頂点 $i$ の出次数
+    /// @complexity $O(V+E)$
+    std::vector<int> out_degrees() const {
+        std::vector<int> res(_size);
+        for (const auto &e : derived().stored_edges()) ++res[e.from()];
+        return res;
+    }
+
+    /// @brief 各頂点の入次数の配列を返す
+    /// @details 無向辺は両端点の入次数に 1 ずつ数えるので、無向グラフでは `out_degrees()` と一致する。
+    ///          `csr_graph<T>` でも `build()` 前に呼べる。
+    /// @return 長さ $V$ の配列。$i$ 番目が頂点 $i$ の入次数
+    /// @complexity $O(V+E)$
+    std::vector<int> in_degrees() const {
+        std::vector<int> res(_size);
+        for (const auto &e : derived().stored_edges()) ++res[e.to()];
+        return res;
     }
 
     /// @brief 有向辺を追加する。重みは e のものを使い、ID は新たに振り直す。
@@ -178,6 +201,7 @@ struct GraphBase {
 
   private:
     Derived &derived() { return static_cast<Derived &>(*this); }
+    const Derived &derived() const { return static_cast<const Derived &>(*this); }
 };
 
 }  // namespace internal
@@ -255,6 +279,7 @@ struct list_graph : internal::GraphBase<list_graph<T>, T> {
     std::vector<std::vector<edge_type>> edges;
 
     void store_edge(const edge_type &e) { edges[e.from()].emplace_back(e); }
+    auto stored_edges() const { return edges | std::views::join; }
 };
 
 /// @brief CSR（Compressed Sparse Row）形式の重み付きグラフ
@@ -385,6 +410,7 @@ struct csr_graph : internal::GraphBase<csr_graph<T>, T> {
         buf.emplace_back(e);
         _built = false;
     }
+    const std::vector<edge_type> &stored_edges() const { return buf; }
     void begin_input(int num_edges, int edge_count) { reserve_edges(num_edges, edge_count); }
     void end_input() { build(); }
 };
