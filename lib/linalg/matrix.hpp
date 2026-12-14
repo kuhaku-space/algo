@@ -230,8 +230,8 @@ struct Matrix {
     /// @return 正則でなければ `std::nullopt`
     /// @pre 正方行列であること (`assert`)
     /// @complexity $O(n^3)$
-    std::optional<Matrix> inverse() const {
-        static_assert(!std::is_integral_v<T>, "inverse は体でのみ使える");
+    std::optional<Matrix> inv() const {
+        static_assert(!std::is_integral_v<T>, "inv は体でのみ使える");
         assert(h == w);
         const int n = h;
         // [A | I] を被約階段行列にすると [I | A^{-1}] になる
