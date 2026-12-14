@@ -451,7 +451,7 @@ concept graph_type = requires(const G &g, int v) {
 
 /// @brief 重み付きグラフの要件
 /// @details `graph_type` に加えて、隣接辺が `weighted_graph_edge`（重み付き）であること。
-///          辺重みを参照する最短路系アルゴリズム（shortest_path / prim 等）で使う。
+///          辺重みを参照するアルゴリズム（shortest_path / minimum_spanning_tree 等）で使う。
 /// @tparam G 判定対象のグラフ型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class G>

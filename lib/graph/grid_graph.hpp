@@ -20,7 +20,7 @@
 ///          `bool` を返すと重みなしグラフ（`true` なら辺あり）、`std::optional<T>` を返すと
 ///          重み $T$ のグラフ（`std::nullopt` なら辺なし）になる。範囲外への移動は呼ばれない。
 /// @note 辺を保持しないので、全辺を列挙する `all_edges()` や `edge_count()` は持たない。
-///       それらを使うアルゴリズム（`scc`、`kruskal` など）には `to_list_graph()` で詰め替えて渡す。
+///       それらを使うアルゴリズム（`dominator_tree` など）には `to_list_graph()` で詰め替えて渡す。
 /// @note 辺 ID は有向辺ごとに `v * K + k`（`k` は方向の添字）で、無向辺の往復は別 ID になる。
 ///       そのため、往復が同じ ID であることを前提にする `LowLink` や `cycle_detection_undirected` には使えない。
 /// @code
@@ -227,7 +227,7 @@ struct GridGraph {
 
     /// @brief 全辺を有向辺として持つ `list_graph` に詰め替える
     /// @details 重みなしなら `list_graph<void>`、重み付きなら `list_graph<weight_type>` を返す。
-    ///          全辺を使うアルゴリズム（`scc`、`kruskal` など）に渡すときに使う。
+    ///          全辺を使うアルゴリズム（`dominator_tree` など）に渡すときに使う。
     /// @note 辺 ID は詰め替え後のグラフで追加順に振り直され、無向辺の往復も別 ID になる。
     /// @complexity $O(HWK)$ 回のコールバック呼び出し
     auto to_list_graph() const {
