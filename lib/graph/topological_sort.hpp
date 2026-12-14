@@ -1,6 +1,5 @@
 #pragma once
 #include <algorithm>
-#include <utility>
 #include <vector>
 #include "graph/graph.hpp"
 
@@ -19,20 +18,25 @@ std::vector<int> topological_sort(const G &g) {
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）。
     // 子を処理し終えた後に res へ push する帰りがけ順を再現し、最後に反転する。
     // 探索中（on_stack）の頂点へ戻る辺があれば閉路がある。
-    std::vector<std::pair<int, int>> stk;
+    // 各フレームは頂点・隣接の走査位置と、1 回だけ評価した g[v] を持つ。
+    struct frame {
+        int v, idx;
+        internal::adjacency_ref<G> adj;
+    };
+    std::vector<frame> stk;
     stk.reserve(n);
     for (int i = 0; i < n; ++i) {
         if (state[i] != unvisited) continue;
         state[i] = on_stack;
-        stk.emplace_back(i, 0);
+        stk.push_back({i, 0, {g, i}});
         while (!stk.empty()) {
-            auto &[v, idx] = stk.back();
-            if (idx < (int)g[v].size()) {
-                int to = g[v][idx++].to();
+            auto &[v, idx, adj] = stk.back();
+            if (idx < (int)adj.get().size()) {
+                int to = adj.get()[idx++].to();
                 if (state[to] == on_stack) return {};
                 if (state[to] == unvisited) {
                     state[to] = on_stack;
-                    stk.emplace_back(to, 0);
+                    stk.push_back({to, 0, {g, to}});
                 }
             } else {
                 state[v] = done;

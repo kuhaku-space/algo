@@ -31,21 +31,25 @@ std::vector<int> scc_impl(const G &g) {
     Csr<int> rg(n, redges);
 
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）
-    // stk には頂点と隣接リストの走査位置を積む。子を処理し終えた後に
+    // stk には頂点・隣接リストの走査位置と、1 回だけ評価した g[v] を積む。子を処理し終えた後に
     // order へ push することで、再帰版と同じ帰りがけ順を再現する。
-    std::vector<std::pair<int, int>> stk;
+    struct frame {
+        int v, idx;
+        adjacency_ref<G> adj;
+    };
+    std::vector<frame> stk;
     stk.reserve(n);
     for (int s = 0; s < n; ++s) {
         if (used[s]) continue;
         used[s] = true;
-        stk.emplace_back(s, 0);
+        stk.push_back({s, 0, {g, s}});
         while (!stk.empty()) {
-            auto &[v, idx] = stk.back();
-            if (idx < (int)g[v].size()) {
-                int to = scc_head(g[v][idx++]);
+            auto &[v, idx, adj] = stk.back();
+            if (idx < (int)adj.get().size()) {
+                int to = scc_head(adj.get()[idx++]);
                 if (!used[to]) {
                     used[to] = true;
-                    stk.emplace_back(to, 0);
+                    stk.push_back({to, 0, {g, to}});
                 }
             } else {
                 order.emplace_back(v);

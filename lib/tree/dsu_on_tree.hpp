@@ -52,10 +52,11 @@ struct dsu_on_tree {
         struct frame {
             int v, idx;
             bool heavy_done, pending_clear;
+            internal::adjacency_ref<G> adj;  // 1 回だけ評価した g[v]
         };
         std::vector<frame> stk;
         stk.reserve(size);
-        stk.push_back({root, 0, false, false});
+        stk.push_back({root, 0, false, false, {g, root}});
         while (!stk.empty()) {
             frame &f = stk.back();
             int v = f.v, hp = heavy_path[v];
@@ -72,18 +73,18 @@ struct dsu_on_tree {
             }
             // light 子を順に処理（戻ってきたら上の pending_clear で clear）
             bool descended = false;
-            while (f.idx < (int)g[v].size()) {
-                int u = g[v][f.idx++].to();
+            while (f.idx < (int)f.adj.get().size()) {
+                int u = f.adj.get()[f.idx++].to();
                 if (u == par[v] || u == hp) continue;
                 f.pending_clear = true;
-                stk.push_back({u, 0, false, false});
+                stk.push_back({u, 0, false, false, {g, u}});
                 descended = true;
                 break;
             }
             if (descended) continue;  // light 子の dsu へ降りる
             if (!f.heavy_done) {
                 f.heavy_done = true;
-                stk.push_back({hp, 0, false, false});
+                stk.push_back({hp, 0, false, false, {g, hp}});
                 continue;
             }
             // heavy 子の処理完了後: 残り区間を query して rem
@@ -102,17 +103,22 @@ struct dsu_on_tree {
     // 反復 DFS（再帰だと深い木でスタックオーバーフローしうる）。
     // 帰りがけに部分木サイズを集計し、最大の子を heavy_path に記録する。
     void dfs_sz(int v) {
-        std::vector<std::pair<int, int>> stk;  // (頂点, 隣接走査位置)
+        // 各フレームは頂点・隣接走査位置と、1 回だけ評価した g[v] を持つ
+        struct frame {
+            int v, idx;
+            internal::adjacency_ref<G> adj;
+        };
+        std::vector<frame> stk;
         stk.reserve(size);
         std::vector<int> max_sub(size, 0);
-        stk.emplace_back(v, 0);
+        stk.push_back({v, 0, {g, v}});
         while (!stk.empty()) {
-            auto &[u, idx] = stk.back();
-            if (idx < (int)g[u].size()) {
-                int w = g[u][idx++].to();
+            auto &[u, idx, adj] = stk.back();
+            if (idx < (int)adj.get().size()) {
+                int w = adj.get()[idx++].to();
                 if (w == par[u]) continue;
                 par[w] = u;
-                stk.emplace_back(w, 0);
+                stk.push_back({w, 0, {g, w}});
             } else {
                 int p = par[u];
                 stk.pop_back();
@@ -133,10 +139,11 @@ struct dsu_on_tree {
         struct frame {
             int v, idx;
             bool entered;
+            internal::adjacency_ref<G> adj;  // 1 回だけ評価した g[v]
         };
         std::vector<frame> stk;
         stk.reserve(size);
-        stk.push_back({v, 0, false});
+        stk.push_back({v, 0, false, {g, v}});
         while (!stk.empty()) {
             frame &f = stk.back();
             int u = f.v;
@@ -152,16 +159,16 @@ struct dsu_on_tree {
                     continue;
                 }
                 // heavy 子を最初に処理する
-                stk.push_back({heavy_path[u], 0, false});
+                stk.push_back({heavy_path[u], 0, false, {g, heavy_path[u]}});
                 continue;
             }
             // heavy 子の処理が終わった後、light 子を左から順に処理する
             int hp = heavy_path[u];
             bool descended = false;
-            while (f.idx < (int)g[u].size()) {
-                int w = g[u][f.idx++].to();
+            while (f.idx < (int)f.adj.get().size()) {
+                int w = f.adj.get()[f.idx++].to();
                 if (w == par[u] || w == hp) continue;
-                stk.push_back({w, 0, false});
+                stk.push_back({w, 0, false, {g, w}});
                 descended = true;
                 break;
             }

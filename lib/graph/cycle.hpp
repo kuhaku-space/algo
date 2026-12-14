@@ -11,6 +11,10 @@
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::vector<int> cycle_detection_directed(const G &g) {
+    struct cursor {
+        int idx;
+        internal::adjacency_ref<G> adj;
+    };
     int n = g.size();
     enum { unvisited, on_stack, done };
     std::vector<int> state(n, unvisited);
@@ -21,22 +25,23 @@ std::vector<int> cycle_detection_directed(const G &g) {
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）
     for (int s = 0; s < n && cycle.empty(); ++s) {
         if (state[s] != unvisited) continue;
-        std::vector<int> idx_stack;  // 各頂点の隣接リスト走査位置
+        std::vector<cursor> idx_stack;  // 各頂点の隣接リスト走査位置と、1 回だけ評価した g[v]
         vertices.emplace_back(s);
         in_edge.emplace_back(-1);
-        idx_stack.emplace_back(0);
+        idx_stack.push_back({0, {g, s}});
         state[s] = on_stack;
         while (!vertices.empty()) {
             int v = vertices.back();
-            if (idx_stack.back() < (int)g[v].size()) {
-                auto e = g[v][idx_stack.back()++];
+            auto &cur = idx_stack.back();
+            if (cur.idx < (int)cur.adj.get().size()) {
+                auto e = cur.adj.get()[cur.idx++];
                 int to = e.to();
                 int eid = e.id();
                 if (state[to] == unvisited) {
                     state[to] = on_stack;
                     vertices.emplace_back(to);
                     in_edge.emplace_back(eid);
-                    idx_stack.emplace_back(0);
+                    idx_stack.push_back({0, {g, to}});
                 } else if (state[to] == on_stack) {
                     // back edge 発見: パス上の to から現在の v までが閉路。
                     // vertices 上で to の位置を探し、そこから末尾までの in_edge と
@@ -71,6 +76,10 @@ std::vector<int> cycle_detection_directed(const G &g) {
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::pair<std::vector<int>, std::vector<int>> cycle_detection_undirected(const G &g) {
+    struct cursor {
+        int idx;
+        internal::adjacency_ref<G> adj;
+    };
     int n = g.size();
     // 自己ループは長さ 1 の閉路
     for (int v = 0; v < n; ++v) {
@@ -87,15 +96,16 @@ std::pair<std::vector<int>, std::vector<int>> cycle_detection_undirected(const G
 
     for (int s = 0; s < n && cyc_v.empty(); ++s) {
         if (state[s] != unvisited) continue;
-        std::vector<int> idx_stack;
+        std::vector<cursor> idx_stack;  // 各頂点の隣接リスト走査位置と、1 回だけ評価した g[v]
         vertices.emplace_back(s);
         in_edge.emplace_back(-1);
-        idx_stack.emplace_back(0);
+        idx_stack.push_back({0, {g, s}});
         state[s] = on_stack;
         while (!vertices.empty()) {
             int v = vertices.back();
-            if (idx_stack.back() < (int)g[v].size()) {
-                auto e = g[v][idx_stack.back()++];
+            auto &cur = idx_stack.back();
+            if (cur.idx < (int)cur.adj.get().size()) {
+                auto e = cur.adj.get()[cur.idx++];
                 int to = e.to();
                 int eid = e.id();
                 // 親へ戻る辺（来た辺そのもの）は無視。多重辺は ID が異なるので
@@ -105,7 +115,7 @@ std::pair<std::vector<int>, std::vector<int>> cycle_detection_undirected(const G
                     state[to] = on_stack;
                     vertices.emplace_back(to);
                     in_edge.emplace_back(eid);
-                    idx_stack.emplace_back(0);
+                    idx_stack.push_back({0, {g, to}});
                 } else if (state[to] == on_stack) {
                     // back edge 発見: パス上の to から現在の v までが閉路。
                     int pos = (int)vertices.size() - 1;

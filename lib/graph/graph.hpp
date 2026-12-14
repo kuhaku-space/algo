@@ -506,3 +506,32 @@ struct graph_weight_arg<G> {
 /// @complexity 型エイリアスで実行時計算量はない
 template <graph_type G>
 using graph_weight_arg_t = typename internal::graph_weight_arg<G>::type;
+
+namespace internal {
+
+// g[v] を 1 回だけ評価して保持する。反復 DFS の各フレームに持たせ、隣接を辿るたびに
+// g[v] を作り直さないようにする（GridGraph の g[v] はコールバックを K 回呼ぶ）。
+// g[v] が参照を返すグラフ（list_graph）は参照を、値を返すグラフ（csr_graph・GridGraph）は値を持つ。
+template <class G>
+struct adjacency_ref {
+    using reference = decltype(std::declval<const G &>()[0]);
+    using value_type = std::remove_cvref_t<reference>;
+    static constexpr bool by_reference = std::is_lvalue_reference_v<reference>;
+
+    adjacency_ref(const G &g, int v) : adj(make(g, v)) {}
+
+    const value_type &get() const {
+        if constexpr (by_reference) return *adj;
+        else return adj;
+    }
+
+  private:
+    std::conditional_t<by_reference, const value_type *, value_type> adj;
+
+    static auto make(const G &g, int v) {
+        if constexpr (by_reference) return &g[v];
+        else return g[v];
+    }
+};
+
+}  // namespace internal
