@@ -1,9 +1,11 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <concepts>
 #include <cstdint>
 #include <iostream>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -18,13 +20,13 @@ struct Matrix {
     Matrix() = default;
     /// @brief `x` 行 `x` 列の零行列を作る
     /// @complexity $O(x^2)$
-    Matrix(int x) : v(x, std::vector<T>(x)) {}
+    explicit Matrix(int x) : v(x, std::vector<T>(x)) {}
     /// @brief `x` 行 `y` 列の零行列を作る
     /// @complexity $O(xy)$
-    Matrix(int x, int y) : v(x, std::vector<T>(y)) {}
+    explicit Matrix(int x, int y) : v(x, std::vector<T>(y)) {}
     /// @brief 二次元配列 `_v` をコピーして行列を作る
     /// @complexity $O(rc)$
-    Matrix(const std::vector<std::vector<T>> &_v) : v(_v) {}
+    explicit Matrix(const std::vector<std::vector<T>> &_v) : v(_v) {}
 
     /// @brief `i` 行目を読み取り専用で返す
     /// @complexity $O(1)$
@@ -136,34 +138,61 @@ struct Matrix {
     }
 
     /// @brief 正方行列の行列式を返す
-    /// @complexity $O(n^3)$
+    /// @details 0 行 0 列の行列では `1` を返す。`T` が整数型なら Bareiss
+    /// 法で割り算を整数の割り切れる除算だけにし、それ以外は `T` を体とみなして `T(1) / x`
+    /// で逆元を取る。浮動小数点数では絶対値最大の要素をピボットに選ぶ
+    /// @warning 整数型では途中の値が、部分行列の行列式 2 つの積の大きさになるので、それが `T` に収まる必要がある
+    /// @pre 正方行列であること (`assert`)
+    /// @complexity $O(n^3)$。体では他に逆元を $n$ 回取る
     T det() const {
-        assert(v.size() == v[0].size());
+        assert(v.empty() || v.size() == v[0].size());
         std::vector<std::vector<T>> u(v);
-        int n = u.size();
-        T ans = 1;
-        for (int i = 0; i < n; ++i) {
-            if (u[i][i] == T(0)) {
-                for (int j = i + 1; j < n; ++j) {
-                    if (u[j][i] != T(0)) {
-                        std::swap(u[j], u[i]);
-                        ans *= -1;
-                        break;
-                    }
+        const int n = u.size();
+        bool negative = false;
+        // i 列目の i 行目以降から非零のピボットを選んで i 行目へ移す。無ければ false
+        auto select_pivot = [&](int i) {
+            int p = i;
+            if constexpr (std::is_floating_point_v<T>) {
+                for (int k = i + 1; k < n; ++k) {
+                    if (std::abs(u[k][i]) > std::abs(u[p][i])) p = k;
                 }
-                if (u[i][i] == T(0)) return T(0);
+            } else {
+                while (p < n && u[p][i] == T(0)) ++p;
+                if (p == n) return false;
             }
-            ans *= u[i][i];
-            T t = T(1) / u[i][i];
-            for (int j = i; j < n; ++j) u[i][j] *= t;
-            for (int k = i + 1; k < n; ++k) {
-                if (u[k][i] == T(0)) continue;
-                ans *= u[k][i];
-                t = T(1) / u[k][i];
-                for (int j = i; j < n; ++j) u[k][j] = u[k][j] * t - u[i][j];
+            if (u[p][i] == T(0)) return false;
+            if (p != i) {
+                std::swap(u[p], u[i]);
+                negative = !negative;
             }
+            return true;
+        };
+        if constexpr (std::is_integral_v<T>) {
+            // Bareiss 法: 消去後の u[k][j] は部分行列の行列式になり、直前のピボットで必ず割り切れる
+            T prev = 1;
+            for (int i = 0; i < n; ++i) {
+                if (!select_pivot(i)) return T(0);
+                for (int k = i + 1; k < n; ++k) {
+                    for (int j = i + 1; j < n; ++j) u[k][j] = (u[k][j] * u[i][i] - u[k][i] * u[i][j]) / prev;
+                }
+                prev = u[i][i];
+            }
+            if (n == 0) return T(1);
+            return negative ? -u[n - 1][n - 1] : u[n - 1][n - 1];
+        } else {
+            T ans = 1;
+            for (int i = 0; i < n; ++i) {
+                if (!select_pivot(i)) return T(0);
+                ans *= u[i][i];
+                const T inv = T(1) / u[i][i];
+                for (int k = i + 1; k < n; ++k) {
+                    if (u[k][i] == T(0)) continue;
+                    const T c = u[k][i] * inv;
+                    for (int j = i + 1; j < n; ++j) u[k][j] -= c * u[i][j];
+                }
+            }
+            return negative ? -ans : ans;
         }
-        return ans;
     }
 
     /// @brief 正方行列の `k` 乗を返す
