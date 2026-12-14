@@ -2,7 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/edge_input.hpp"
-#include "graph/scc.hpp"
+#include "graph/strongly_connected_components.hpp"
 
 int main(void) {
     int n, m;
@@ -10,7 +10,7 @@ int main(void) {
     edge_input<void> ei(m, 0);
     auto g = ei.to_directed(n);
 
-    auto v = scc(g);
+    auto v = strongly_connected_components(g);
     int q;
     std::cin >> q;
     while (q--) {

@@ -2,7 +2,7 @@
 #include <cassert>
 #include <utility>
 #include <vector>
-#include "graph/scc.hpp"
+#include "graph/strongly_connected_components.hpp"
 #include "internal/internal_csr.hpp"
 
 /// @brief 2-SAT
@@ -26,8 +26,8 @@ struct TwoSat {
     /// @brief 充足可能か判定し、可能なら `answer()` で解を取れるようにする
     /// @complexity $O(V+C)$
     bool satisfiable() {
-        // scc の成分番号はトポロジカル順なので、後ろの成分にある側を真にすれば矛盾しない
-        auto comp = scc(internal::Csr<int>(2 * _size, edges));
+        // strongly_connected_components の成分番号はトポロジカル順なので、後ろの成分にある側を真にすれば矛盾しない
+        auto comp = strongly_connected_components(internal::Csr<int>(2 * _size, edges));
         for (int i = 0; i < _size; ++i) {
             if (comp[2 * i] == comp[2 * i + 1]) return false;
             _answer[i] = comp[2 * i] < comp[2 * i + 1];

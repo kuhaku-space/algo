@@ -85,23 +85,23 @@ std::vector<int> scc_impl(const G &g) {
 /// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
-std::vector<int> scc(const G &g) {
+std::vector<int> strongly_connected_components(const G &g) {
     return internal::scc_impl(g);
 }
 
 /// @brief 辺の重みも ID も持たない `internal::Csr<int>` の強連結成分分解（`TwoSat` などが使う）
-/// @return `scc(const G &)` と同じくトポロジカル順の成分番号
+/// @return `strongly_connected_components(const G &)` と同じくトポロジカル順の成分番号
 /// @complexity $O(V+E)$
-inline std::vector<int> scc(const internal::Csr<int> &g) { return internal::scc_impl(g); }
+inline std::vector<int> strongly_connected_components(const internal::Csr<int> &g) { return internal::scc_impl(g); }
 
 /// @brief 強連結成分を 1 頂点に縮約したグラフ（DAG）を返す
-/// @param comp `scc(g)` が返す各頂点の成分番号
+/// @param comp `strongly_connected_components(g)` が返す各頂点の成分番号
 /// @return 頂点数が成分数の有向グラフ。成分をまたぐ辺を重みを保ってすべて残す（多重辺もそのまま）。
 ///         重みなしグラフなら `list_graph<void>` を返す。
 /// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
-list_graph<graph_weight_arg_t<G>> make_directed_acyclic_graph(const G &g, const std::vector<int> &comp) {
+list_graph<graph_weight_arg_t<G>> condensation(const G &g, const std::vector<int> &comp) {
     using W = graph_weight_arg_t<G>;
     int n = g.size();
     assert((int)comp.size() == n);
