@@ -1,16 +1,18 @@
 #pragma once
-#include <utility>
 #include <vector>
+#include "data_structure/union_find.hpp"
 #include "graph/graph.hpp"
-#include "internal/internal_csr.hpp"
 
 /// @brief 連結成分分解
 /// @details 辺の向きを無視して互いに行き来できる頂点を同じ成分にまとめる（有向グラフでは弱連結成分）。
 ///          成分には、成分内で最小の頂点番号の昇順に 0 から番号を振る。孤立点は 1 頂点の成分になる。
 ///          各成分を別々のグラフとして取り出すには、結果を `induced_subgraphs` に渡す。
-/// @tparam G グラフ型（`ListGraph<T, Directed>` / `CsrGraph<T, Directed>` のいずれでも可）
+/// @note 無向グラフ型でない `GridGraph` も有向グラフとして扱うので、`f(i, j, ni, nj)` が行き先のマスだけを
+///       見ると、壁のマスから出る辺で壁と隣の領域が同じ成分になる。マスの領域に分けるときは、
+///       `s[i][j] == s[ni][nj]` のように両方のマスを見るコールバックにする。
+/// @tparam G グラフ型（`ListGraph<T, Directed>` / `CsrGraph<T, Directed>` / `GridGraph` など）
 /// @return 各頂点の成分番号（0 始まり）。成分数は最大値 + 1。頂点数 0 なら空
-/// @complexity $O(V+E)$
+/// @complexity 無向グラフ型なら $O(V+E)$、それ以外なら $O((V+E)\alpha(V))$
 /// @code
 /// #include <iostream>
 /// #include "graph/connected_components.hpp"
@@ -29,34 +31,39 @@
 template <graph_type G>
 std::vector<int> connected_components(const G &g) {
     int n = g.size();
-    // 無向グラフ型でなければ、辺を逆向きにも辿れるよう逆辺を用意する
-    constexpr bool need_reverse = !undirected_graph_type<G>;
-    internal::Csr<int> rev;
-    if constexpr (need_reverse) {
-        std::vector<std::pair<int, int>> es;
-        for (int v = 0; v < n; ++v) {
-            for (auto &e : g[v]) es.emplace_back(e.to(), v);
-        }
-        rev = internal::Csr<int>(n, es);
-    }
-    std::vector<int> comp(n, -1), que(n);
-    int head = 0, tail = 0, k = 0;
-    auto visit = [&](int v) {
-        if (comp[v] != -1) return;
-        comp[v] = k;
-        que[tail++] = v;
-    };
-    for (int s = 0; s < n; ++s) {
-        if (comp[s] != -1) continue;
-        visit(s);
-        while (head < tail) {
-            int v = que[head++];
-            for (auto &e : g[v]) visit(e.to());
-            if constexpr (need_reverse) {
-                for (int u : rev[v]) visit(u);
+    std::vector<int> comp(n, -1);
+    int k = 0;
+    if constexpr (undirected_graph_type<G>) {
+        // 往復の辺があるので、出る辺だけを辿る BFS で成分を塗れる
+        std::vector<int> que(n);
+        int head = 0, tail = 0;
+        for (int s = 0; s < n; ++s) {
+            if (comp[s] != -1) continue;
+            comp[s] = k;
+            que[tail++] = s;
+            while (head < tail) {
+                int v = que[head++];
+                for (auto &e : g[v]) {
+                    if (comp[e.to()] != -1) continue;
+                    comp[e.to()] = k;
+                    que[tail++] = e.to();
+                }
             }
+            ++k;
         }
-        ++k;
+    } else {
+        // 逆向きの辺を辿れないので、辺の両端を併合する。逆辺の表を作る BFS より速く、
+        // 追加の領域も O(V) で済む（GridGraph では表を作る分だけコールバックの呼び出しも増える）
+        UnionFind uf(n);
+        for (int v = 0; v < n; ++v) {
+            for (auto &e : g[v]) uf.unite(v, e.to());
+        }
+        // 根ごとの成分番号を、根を見つけた順（成分内の最小頂点の昇順）に振る
+        for (int v = 0; v < n; ++v) {
+            int r = uf.root(v);
+            if (comp[r] == -1) comp[r] = k++;
+            comp[v] = comp[r];
+        }
     }
     return comp;
 }
