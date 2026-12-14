@@ -2,8 +2,8 @@
 #include <cassert>
 #include <iostream>
 #include <vector>
-#include "convolution/convolution.hpp"
-#include "convolution/convolution_avx2.hpp"
+#include "polynomial/convolution.hpp"
+#include "polynomial/convolution_avx2.hpp"
 
 int main(void) {
     int n, m;

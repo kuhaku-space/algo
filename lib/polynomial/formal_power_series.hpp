@@ -7,10 +7,10 @@
 #include <optional>
 #include <vector>
 #include "combinatorics/combinatorics.hpp"
-#include "convolution/convolution.hpp"
-#include "convolution/convolution_avx2.hpp"
 #include "internal/internal_fps_avx2.hpp"
 #include "number_theory/root_mod.hpp"
+#include "polynomial/convolution.hpp"
+#include "polynomial/convolution_avx2.hpp"
 
 /// @file
 /// @brief 形式的冪級数 (FPS)
@@ -32,7 +32,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "convolution/formal_power_series.hpp"
+/// #include "polynomial/formal_power_series.hpp"
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {

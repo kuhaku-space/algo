@@ -4,8 +4,8 @@
 #include <concepts>
 #include <cstdint>
 #include <vector>
-#include "convolution/convolution.hpp"
 #include "internal/internal_fft_avx2.hpp"
+#include "polynomial/convolution.hpp"
 
 namespace internal {
 // 実行時に AVX2 が使えるか。x86 (GCC/Clang) では CPU 機能を実行時判定し、

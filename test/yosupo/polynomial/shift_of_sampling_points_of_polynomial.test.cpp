@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/shift_of_sampling_points_of_polynomial
 #include <iostream>
 #include <vector>
-#include "convolution/formal_power_series.hpp"
+#include "polynomial/formal_power_series.hpp"
 
 using Mint = Modint998;
 

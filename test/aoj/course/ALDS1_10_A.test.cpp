@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "convolution/linear_recurrence.hpp"
+#include "polynomial/linear_recurrence.hpp"
 
 int main(void) {
     int n;

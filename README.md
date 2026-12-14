@@ -38,11 +38,11 @@ g++ -std=c++23 -I lib your_solution.cpp
 | [`lib/algorithm/`](lib/algorithm/) | 二分探索・Mo's algorithm・LIS・転倒数・最大長方形・区間演算・monotone minima・部分和 など |
 | [`lib/data_structure/`](lib/data_structure/) | セグメント木（遅延・双対・動的・2D）・ヒープ（Binary / Fibonacci / Radix / Interval など）・Fenwick Tree・累積和・座標圧縮・ダブリング・Sparse Table・Union-Find・Wavelet Matrix・順序集合・Binary Trie・SWAG・領域木・Mex・hash-consing・Convex Hull Trick・Li Chao Tree・Slope Trick・DP の経路復元 など |
 | [`lib/algebra/`](lib/algebra/) | モノイド・半環の定義 |
-| [`lib/persistent_ds/`](lib/persistent_ds/)   | 永続・部分永続データ構造（配列・セグメント木・スタック/キュー・Union-Find）                |
+| [`lib/persistent/`](lib/persistent/)   | 永続・部分永続データ構造（配列・セグメント木・スタック/キュー・Union-Find）                |
 | [`lib/number_theory/`](lib/number_theory/) | modint・ハッシュ用整数（法 2^61−1）・多倍長整数・分数・素数判定/列挙・篩・素因数分解・CRT・Garner・floor sum・mod 平方根 など |
 | [`lib/combinatorics/`](lib/combinatorics/) | 二項係数・スターリング数等の列挙・ベル数・分割数・整数分割の列挙・offline binomial sum |
 | [`lib/linalg/`](lib/linalg/) | 行列・XOR 基底 |
-| [`lib/convolution/`](lib/convolution/) | FFT・NTT・形式的冪級数・subset convolution・Berlekamp-Massey・きたまさ法（線形漸化式） |
+| [`lib/polynomial/`](lib/polynomial/) | FFT・NTT・形式的冪級数・subset convolution・Berlekamp-Massey・きたまさ法（線形漸化式） |
 | [`lib/graph/`](lib/graph/) | Dijkstra・Bellman-Ford・SCC・2-SAT・最小全域木・グリッドグラフ・functional graph・トポロジカルソート・HLD・LCA・重心分解・Euler Tour・Link-Cut Tree・全方位木 DP・Static Top Tree・グラフ上の文脈自由到達可能性 など |
 | [`lib/flow/`](lib/flow/)                     | 最大流・下限付き最大流・最小費用流・Hopcroft-Karp                                         |
 | [`lib/string/`](lib/string/)                 | Suffix Array・Z-algorithm・KMP・Aho-Corasick・Rolling Hash・回文木 など |

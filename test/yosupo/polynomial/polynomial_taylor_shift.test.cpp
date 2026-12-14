@@ -1,8 +1,8 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/polynomial_taylor_shift
 #include <iostream>
 #include <vector>
-#include "convolution/formal_power_series.hpp"
 #include "number_theory/modint.hpp"
+#include "polynomial/formal_power_series.hpp"
 
 using Mint = Modint998;
 

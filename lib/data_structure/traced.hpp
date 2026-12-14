@@ -2,7 +2,7 @@
 #include <compare>
 #include <utility>
 #include <vector>
-#include "persistent_ds/persistent_stack.hpp"
+#include "persistent/persistent_stack.hpp"
 
 /// @file
 /// @brief 経路つき DP 値 (Traced)
