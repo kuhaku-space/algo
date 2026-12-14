@@ -2,7 +2,6 @@
 #include <algorithm>
 #include <cassert>
 #include <concepts>
-#include <iostream>
 #include <iterator>
 #include <ranges>
 #include <type_traits>
@@ -37,12 +36,10 @@ struct Unweighted {
 namespace internal {
 
 /// @brief `ListGraph<T>` / `CsrGraph<T>` の共通部分（CRTP）
-/// @details 辺型・辺 ID の採番・標準入力からの辺の読み込みを持つ。
+/// @details 辺型・辺 ID の採番を持つ。
 ///          派生型は、有向辺を 1 本格納する `store_edge(e, first)`（`first` はその辺 ID の最初の 1 本か）、
 ///          辺 ID から最初に格納した辺を返す `stored_edge(id)`、格納した全有向辺に関数を適用する
 ///          `for_each_stored_edge(f)` を持つ。
-///          入力の前後に呼ばれる `begin_input(num_edges, edge_count)` / `end_input()` は
-///          既定で何もせず、必要な派生型だけが上書きする。
 /// @tparam Derived 派生型
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（辺の重みは `Unweighted`）になる。
 /// @tparam Directed `true` なら有向グラフ、`false` なら無向グラフ
@@ -150,33 +147,11 @@ struct GraphBase {
         }
     }
 
-    /// @brief 標準入力から m 本の辺を追加する（有向か無向かはグラフの型に従う）
-    /// @details `CsrGraph<T>` では読み込み後に `build()` まで行う。
-    /// @complexity $O(m)$（`CsrGraph<T>` は構築を含めて $O(V+m)$）
-    void input_edge(int m, int origin = 1) {
-        derived().begin_input(m, Directed ? m : 2 * m);
-        for (int i = 0; i < m; ++i) {
-            int from, to;
-            std::cin >> from >> to;
-            if constexpr (std::is_void_v<T>) {
-                add_edge(from - origin, to - origin);
-            } else {
-                T weight;
-                std::cin >> weight;
-                add_edge(from - origin, to - origin, weight);
-            }
-        }
-        derived().end_input();
-    }
-
   protected:
     int _size, _edge_count, _num_edges;
 
     GraphBase() : _size(), _edge_count(), _num_edges() {}
     explicit GraphBase(int v) : _size(v), _edge_count(), _num_edges() {}
-
-    void begin_input(int, int) {}
-    void end_input() {}
 
   private:
     Derived &derived() { return static_cast<Derived &>(*this); }
@@ -415,8 +390,6 @@ struct CsrGraph : internal::GraphBase<CsrGraph<T, Directed>, T, Directed> {
         for (const auto &e : elist) f(e);
         for (const auto &e : pending) f(e);
     }
-    void begin_input(int num_edges, int edge_count) { reserve_edges(num_edges, edge_count); }
-    void end_input() { build(); }
 };
 
 /// @brief 隣接リスト形式の無向グラフ

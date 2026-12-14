@@ -2,14 +2,14 @@
 #include <algorithm>
 #include <iostream>
 #include "graph/contract.hpp"
+#include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/strongly_connected_components.hpp"
 
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    ListGraph<void> g(n);
-    g.input_edge(m);
+    auto g = EdgeInput<void>(m).to_directed<ListGraph>(n);
     auto dag = contract(g, strongly_connected_components(g));
     if (dag.size() == 1) {
         std::cout << 0 << '\n';

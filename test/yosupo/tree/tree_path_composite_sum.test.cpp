@@ -2,6 +2,7 @@
 #include <iostream>
 #include <utility>
 #include <vector>
+#include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/rerooting.hpp"
 #include "number_theory/modint.hpp"
@@ -35,8 +36,7 @@ int main(void) {
     std::cin >> n;
     std::vector<Mint> a(n);
     for (auto &e : a) std::cin >> e;
-    UndirectedListGraph<std::pair<Mint, Mint>> g(n);
-    g.input_edge(n - 1, 0);
+    auto g = EdgeInput<std::pair<Mint, Mint>>(n - 1, 0).to_undirected<ListGraph>(n);
     Rerooting<Monoid, UndirectedListGraph<std::pair<Mint, Mint>>, Mint> rr(g, a);
     std::vector<Mint> ans;
     for (int i = 0; i < n; ++i) ans.emplace_back(rr[i].first);

@@ -1,14 +1,14 @@
 // competitive-verifier: PROBLEM https://yukicoder.me/problems/no/1326
 #include <iostream>
 #include "graph/block_cut_tree.hpp"
+#include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    UndirectedListGraph<void> g(n);
-    g.input_edge(m);
+    auto g = EdgeInput<void>(m).to_undirected<ListGraph>(n);
     auto tree = block_cut_tree(g);
     HeavyLightDecomposition hld(tree);
     int q;

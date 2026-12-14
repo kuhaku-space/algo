@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
+#include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/rerooting.hpp"
 
@@ -24,8 +25,7 @@ struct Monoid {
 int main() {
     int n;
     std::cin >> n;
-    UndirectedListGraph<long long> g(n);
-    g.input_edge(n - 1, 0);
+    auto g = EdgeInput<long long>(n - 1, 0).to_undirected<ListGraph>(n);
     std::vector<int> data(n, 0);  // 頂点データは未使用（ダミー）
     Rerooting<Monoid, UndirectedListGraph<long long>, int> rr(g, data);
     for (int i = 0; i < n; ++i) std::cout << rr[i] << '\n';
