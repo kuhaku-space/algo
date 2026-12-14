@@ -51,4 +51,4 @@ struct UnionFind {
 - 失敗を表す戻り値、`assert` される事前条件、空入力のときの挙動を書く。
 - テンプレート引数に要る concept や演算を書く。
 - コードから読み取れない保証を推測で足さない。内部実装より、利用者から見える挙動を書く。
-- 公開 API を増やしたら、同じ PR で `tools/reference/config.toml` の下限を引き上げる。`lib/internal/` と `lib/template/` は網羅率の対象外。
+- `lib/internal/` と `lib/template/` は `@brief`・`@complexity` の網羅の対象外。

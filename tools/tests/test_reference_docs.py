@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from reference.check import liquid_syntax, load_config, unformatted_math
+from reference.check import is_public, liquid_syntax, unformatted_math
 from reference.model import DocBlock, Entity, Header, Overload
 from reference.parse import (
     extract_entities,
@@ -345,13 +345,8 @@ class LibraryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         problems = problem_index()
-        cls.config = load_config()
         cls.headers = [parse_header(path, problems) for path in library_headers()]
-        cls.public = [
-            header
-            for header in cls.headers
-            if header.category not in cls.config.excluded_directories
-        ]
+        cls.public = [header for header in cls.headers if is_public(header)]
         cls.renderer = ReferenceRenderer(cls.headers)
         cls.files = cls.renderer.render_all()
 

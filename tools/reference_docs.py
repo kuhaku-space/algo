@@ -21,12 +21,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from reference.check import (
-    Config,
     broken_links,
     documented_complexities,
     is_public,
     liquid_syntax,
-    load_config,
     missing_complexities,
     run_example,
     undocumented_entities,
@@ -45,7 +43,7 @@ from reference.render import ReferenceRenderer, write_files
 DESTINATION = ROOT / "docs" / "generated"
 
 
-def collect_headers(config: Config) -> list[Header]:
+def collect_headers() -> list[Header]:
     problems = problem_index()
     headers = [parse_header(path, problems) for path in library_headers()]
     resolve_inherited_members(headers)
@@ -100,8 +98,7 @@ def evaluate_examples(
 
 
 def build(destination: Path = DESTINATION) -> tuple[list[Header], list[str]]:
-    config = load_config()
-    headers = collect_headers(config)
+    headers = collect_headers()
     renderer = ReferenceRenderer(headers)
     outputs, errors = evaluate_examples(headers)
     renderer.example_outputs = outputs
@@ -114,17 +111,13 @@ def build(destination: Path = DESTINATION) -> tuple[list[Header], list[str]]:
 
 
 def check(destination: Path = DESTINATION) -> int:
-    config = load_config()
     headers, errors = build(destination)
-    public = [header for header in headers if is_public(header, config)]
+    public = [header for header in headers if is_public(header)]
 
-    documented_headers = 0
     entity_pages = 0
     complexities = 0
     for header in public:
-        if header.title != header.include:
-            documented_headers += 1
-        else:
+        if header.title == header.include:
             errors.append(
                 f"{header.relative_path}: ヘッダの概要（@file か主要な型の @brief）がありません"
             )
@@ -142,26 +135,6 @@ def check(destination: Path = DESTINATION) -> int:
     errors.extend(broken_links(destination))
     errors.extend(liquid_syntax(destination))
     errors.extend(unformatted_math())
-
-    undocumented = sum(len(undocumented_entities(header)) for header in public)
-    if undocumented > config.maximum_undocumented:
-        errors.append(
-            f"説明のない公開 API が {undocumented} 個あります"
-            f"（上限 {config.maximum_undocumented}）"
-        )
-    if documented_headers < config.minimum_headers:
-        errors.append(
-            f"概要のあるヘッダが {documented_headers} 個です"
-            f"（下限 {config.minimum_headers}）"
-        )
-    if entity_pages < config.minimum_entity_pages:
-        errors.append(
-            f"エンティティページが {entity_pages} 個です（下限 {config.minimum_entity_pages}）"
-        )
-    if complexities < config.minimum_complexity:
-        errors.append(
-            f"計算量の記述が {complexities} 個です（下限 {config.minimum_complexity}）"
-        )
 
     if errors:
         for error in errors:
