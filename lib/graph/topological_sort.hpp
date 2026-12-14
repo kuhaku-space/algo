@@ -1,39 +1,29 @@
 #pragma once
-#include <algorithm>
-#include <utility>
 #include <vector>
 #include "graph/graph.hpp"
 
-/// @brief トポロジカルソート
+/// @brief トポロジカルソート（Kahn 法）
 /// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @return すべての辺 $u \to v$ で $u$ が $v$ より前に来る頂点の列。閉路があれば空。
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::vector<int> topological_sort(const G &g) {
     int n = g.size();
+    std::vector<int> indeg(n);
+    for (int v = 0; v < n; ++v) {
+        for (auto &e : g[v]) ++indeg[e.to()];
+    }
+    // res を入次数 0 の頂点のキューとしても使う
     std::vector<int> res;
-    std::vector<bool> seen(n);
-    // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）。
-    // 子を処理し終えた後に res へ push する帰りがけ順を再現し、最後に反転する。
-    std::vector<std::pair<int, int>> stk;
-    stk.reserve(n);
-    for (int i = 0; i < n; ++i) {
-        if (seen[i]) continue;
-        seen[i] = true;
-        stk.emplace_back(i, 0);
-        while (!stk.empty()) {
-            auto &[v, idx] = stk.back();
-            if (idx < (int)g[v].size()) {
-                int to = g[v][idx++].to();
-                if (!seen[to]) {
-                    seen[to] = true;
-                    stk.emplace_back(to, 0);
-                }
-            } else {
-                res.emplace_back(v);
-                stk.pop_back();
-            }
+    res.reserve(n);
+    for (int v = 0; v < n; ++v) {
+        if (indeg[v] == 0) res.emplace_back(v);
+    }
+    for (int i = 0; i < (int)res.size(); ++i) {
+        for (auto &e : g[res[i]]) {
+            if (--indeg[e.to()] == 0) res.emplace_back(e.to());
         }
     }
-    std::reverse(res.begin(), res.end());
+    if ((int)res.size() < n) return {};
     return res;
 }
