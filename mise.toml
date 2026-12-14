@@ -70,6 +70,33 @@ run = [
   "python3 tools/render_reference_site.py --offline --destination _jekyll",
 ]
 
+# wslc（WSL のコンテナ CLI、Windows 側の wslc.exe）でチェックを動かす。WSL の PATH に Windows の
+# PATH を足していない環境でも動くよう既定の場所を使い、別の場所なら環境変数 WSLC で指定する。
+[tasks.container-build]
+description = "チェック用イメージ algo-check を wslc でビルドする（定義は tools/Containerfile）"
+run = """
+#!/bin/bash
+set -eo pipefail
+# コンテキストは tar で 2 ファイルだけ渡す。ディレクトリを渡すと \\\\wsl.localhost 越しにリポジトリ全体を送る。
+tar -c -C tools Containerfile -C .. mise.toml \\
+  | "${WSLC:-/mnt/c/Program Files/WSL/wslc.exe}" build -f Containerfile -t algo-check -
+"""
+
+[tasks.container]
+description = "作業ツリーの複製を入れた algo-check でコマンドを実行する（例: mise run container mise run syntax-check）"
+run = """
+#!/bin/bash
+set -eo pipefail
+[ $# -gt 0 ] || { echo "使い方: mise run container <cmd> [args...]" >&2; exit 2; }
+# -v でのマウントは Windows 経由の virtiofs で、ファイルごとに遅い（docs-check が約 8 倍）。代わりに追跡中と
+# 未追跡（無視以外）のファイルと .git を tar で stdin から渡し、コンテナ内に展開して実行する。
+# そのため変更（生成物・整形）はホストに戻らず、コマンドは stdin を読めない。
+{ git ls-files -z -co --exclude-standard; printf '.git\\0'; } \\
+  | tar -c --null --ignore-failed-read --warning=no-failed-read -T - \\
+  | "${WSLC:-/mnt/c/Program Files/WSL/wslc.exe}" run -i --rm algo-check \\
+      bash -c 'tar -x --no-same-owner -C /work && exec "$@"' bash "$@"
+"""
+
 [tasks.setup]
 description = "Setup project（ツール・oj-tools・shim を一括導入）"
 run = [

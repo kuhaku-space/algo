@@ -70,6 +70,15 @@ verify で使用するコンパイラオプションは
 [AtCoder の言語アップデート](https://img.atcoder.jp/file/language-update/2025-10/language-list.html)
 を参考にしています。
 
+WSL では、CI と同じ Ubuntu 26.04 のコンテナでチェックを実行できます
+（WSL のコンテナ CLI `wslc` を使います）。
+コンテナには作業ツリーの複製を渡すので、コンテナ内での変更はホストに反映されません。
+
+```sh
+mise run container-build                        # イメージ algo-check を作る（mise.toml を変えたら作り直す）
+mise run container mise run syntax-check        # 任意のコマンドをコンテナ内で実行する
+```
+
 ## ドキュメント
 
 公開 API の日本語リファレンスは

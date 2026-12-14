@@ -1,0 +1,22 @@
+# ライブラリ開発のチェック（syntax-check・lint・docs-check など）を動かすイメージ。
+# `mise run container-build` で作り、`mise run container <cmd>` で使う。
+# ビルドコンテキストはこのファイルと mise.toml だけ（タスクが tar で渡す）。mise.toml を変えたら作り直す。
+# CI（verify.yml の ubuntu-26.04）と同じ版の Ubuntu にして、既定の g++ の版をそろえる。
+FROM ubuntu:26.04
+
+RUN apt-get update -qq \
+  && apt-get install -qq --no-install-recommends ca-certificates curl g++ git python3 \
+  && rm -rf /var/lib/apt/lists/*
+
+# mise.toml を読める版なら良く、ホストと合わせる必要はない。
+ARG MISE_VERSION=v2026.12.7
+RUN curl -fsSL https://mise.run | MISE_VERSION=$MISE_VERSION MISE_INSTALL_PATH=/usr/local/bin/mise sh
+
+# mise.lock はコミットせず版は mise.toml で固定するので、紛れ込んだ lock で版が変わらないよう無効にする。
+ENV MISE_LOCKFILE=false \
+    MISE_TRUSTED_CONFIG_PATHS=/work \
+    PATH=/root/.local/share/mise/shims:$PATH
+WORKDIR /work
+COPY mise.toml ./
+# 全ツールを入れる。一部だけにすると mise run が残りを実行時に入れようとする。
+RUN mise install && rm mise.toml
