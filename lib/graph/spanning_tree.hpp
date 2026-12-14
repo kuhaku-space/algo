@@ -1,28 +1,32 @@
 #pragma once
-#include <queue>
+#include <type_traits>
 #include <vector>
 #include "graph/graph.hpp"
 
-/// @brief 全域木（入力辺の重みを保ったまま無向 list_graph として返す）
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @brief 頂点 r を含む連結成分の BFS 木（全域木）を無向グラフとして返す
+/// @details 木の辺は入力の辺の重みを保つ。重みなしグラフなら `list_graph<void>` を返す。
+///          r から到達できない頂点は孤立点になる。
+/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
-template <weighted_graph_type G>
-list_graph<graph_weight_t<G>> spanning_tree(const G &g, int r = 0) {
+template <graph_type G>
+list_graph<graph_weight_arg_t<G>> spanning_tree(const G &g, int r = 0) {
+    using W = graph_weight_arg_t<G>;
     int n = g.size();
-    list_graph<graph_weight_t<G>> res(n);
-    std::queue<int> que;
+    list_graph<W> res(n);
     std::vector<bool> visited(n);
-    que.emplace(r);
+    // que を BFS のキューとして使う
+    std::vector<int> que{r};
+    que.reserve(n);
     visited[r] = true;
-    while (!que.empty()) {
-        int x = que.front();
-        que.pop();
+    for (int i = 0; i < (int)que.size(); ++i) {
+        int x = que[i];
         for (auto &e : g[x]) {
-            if (!visited[e.to()]) {
-                res.add_edges(e.from(), e.to(), e.weight());
-                que.emplace(e.to());
-                visited[e.to()] = true;
-            }
+            int to = e.to();
+            if (visited[to]) continue;
+            visited[to] = true;
+            que.emplace_back(to);
+            if constexpr (std::is_void_v<W>) res.add_edges(x, to);
+            else res.add_edges(x, to, e.weight());
         }
     }
     return res;

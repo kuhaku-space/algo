@@ -11,7 +11,7 @@ int main(void) {
     for (int &e : p) std::cin >> e, --e;
     for (int &e : q) std::cin >> e, --e;
 
-    functional_graph fg(q);
+    FunctionalGraph fg(q);
     std::vector<int> b(n), m(n);
     for (int i = 0; i < n; ++i) {
         b[i] = fg.dist(p[i], i);

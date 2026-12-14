@@ -451,7 +451,7 @@ concept graph_type = requires(const G &g, int v) {
 
 /// @brief 重み付きグラフの要件
 /// @details `graph_type` に加えて、隣接辺が `weighted_graph_edge`（重み付き）であること。
-///          辺重みを参照する最短路系アルゴリズム（shortest_path / prim 等）で使う。
+///          辺重みを参照するアルゴリズム（shortest_path / minimum_spanning_tree 等）で使う。
 /// @tparam G 判定対象のグラフ型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class G>
@@ -484,3 +484,25 @@ concept unweighted_graph_type =
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class G>
 concept properly_weighted_graph_type = weighted_graph_type<G> && !unweighted_graph_type<G>;
+
+namespace internal {
+
+template <graph_type G>
+struct graph_weight_arg {
+    using type = void;
+};
+
+template <properly_weighted_graph_type G>
+struct graph_weight_arg<G> {
+    using type = std::remove_cvref_t<graph_weight_t<G>>;
+};
+
+}  // namespace internal
+
+/// @brief グラフ型 G と同じ重みを持つ `list_graph` / `csr_graph` のテンプレート引数
+/// @details 実重み付きなら重みの型、重みなし（`Unweighted`）や重みを持たないグラフなら `void`。
+///          `graph_weight_t<G>` をそのまま渡すと重みなしで `list_graph<Unweighted>` になってしまうので、
+///          G から新しいグラフを作るときはこちらを使う。
+/// @complexity 型エイリアスで実行時計算量はない
+template <graph_type G>
+using graph_weight_arg_t = typename internal::graph_weight_arg<G>::type;

@@ -2,23 +2,24 @@
 #include <algorithm>
 #include <cassert>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 /// @brief 隣接行列
 /// @tparam T 辺の重みの型。`void` を指定すると重みなしグラフ（隣接の有無を bool で持つ）になる。
 /// @note 距離行列としての利用を前提に、`add_edge` / `add_edges` は同一頂点対の重みを
-///       最小値でマージする（多重辺は最小重みを残す）。「辺なし」を表す番兵（INF など）で
-///       初期化しておくこと。`mat[a][b]` を直接代入すれば任意の値を上書きできる。
+///       最小値でマージする（多重辺は最小重みを残す）。全成分は「辺なし」を表す番兵で初期化し、
+///       既定の番兵は `std::numeric_limits<T>::max()`。`mat[a][b]` を直接代入すれば任意の値を上書きできる。
 /// @complexity 構築は $O(V^2)$、辺追加・参照は $O(1)$
 template <class T>
-struct matrix_graph {
+struct MatrixGraph {
     /// @brief 辺重みの型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
 
-    /// @brief v頂点の全成分をeで初期化する
+    /// @brief v頂点の全成分を「辺なし」を表す番兵 e で初期化する
     /// @complexity $O(V^2)$
-    explicit matrix_graph(int v, T e = T()) : _size(v), mat(v, std::vector<T>(v, e)) {}
+    explicit MatrixGraph(int v, T e = std::numeric_limits<T>::max()) : _size(v), mat(v, std::vector<T>(v, e)) {}
 
     /// @brief 頂点iからの行を返す
     /// @complexity $O(1)$
@@ -99,14 +100,14 @@ struct matrix_graph {
 /// @brief 重みなし隣接行列
 /// @complexity 構築は $O(V^2)$、辺追加・参照は $O(1)$
 template <>
-struct matrix_graph<void> {
+struct MatrixGraph<void> {
     /// @brief 隣接状態の型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = bool;
 
     /// @brief v頂点の空グラフを構築する
     /// @complexity $O(V^2)$
-    explicit matrix_graph(int v) : _size(v), mat(v, std::vector<bool>(v)) {}
+    explicit MatrixGraph(int v) : _size(v), mat(v, std::vector<bool>(v)) {}
 
     /// @brief 頂点iからの行を返す
     /// @complexity $O(1)$

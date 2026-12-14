@@ -5,7 +5,7 @@
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    matrix_graph<void> g(n);
+    MatrixGraph<void> g(n);
     g.input_edges(m, 0);
     std::cout << chromatic_number(g) << '\n';
 

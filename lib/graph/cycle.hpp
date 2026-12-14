@@ -130,41 +130,10 @@ std::pair<std::vector<int>, std::vector<int>> cycle_detection_undirected(const G
     return {cyc_v, cyc_e};
 }
 
-/// @brief 閉路検出
+/// @brief 有向グラフに閉路があるか返す
 /// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
 template <graph_type G>
 bool has_cycle(const G &g) {
-    int n = g.size();
-    std::vector<bool> seen(n), finished(n);
-    bool res = false;
-
-    // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）。
-    // seen はパス上（灰）を、finished は探索完了（黒）を表し、
-    // パス上の頂点へ戻る辺を見つけたら閉路あり。
-    std::vector<std::pair<int, int>> stk;
-    stk.reserve(n);
-    for (int i = 0; i < n && !res; ++i) {
-        if (finished[i] || seen[i]) continue;
-        seen[i] = true;
-        stk.emplace_back(i, 0);
-        while (!stk.empty() && !res) {
-            auto &[v, idx] = stk.back();
-            if (idx < (int)g[v].size()) {
-                int to = g[v][idx++].to();
-                if (seen[to]) {
-                    res = true;
-                } else if (!finished[to]) {
-                    seen[to] = true;
-                    stk.emplace_back(to, 0);
-                }
-            } else {
-                seen[v] = false;
-                finished[v] = true;
-                stk.pop_back();
-            }
-        }
-        if (res) break;
-    }
-    return res;
+    return !cycle_detection_directed(g).empty();
 }

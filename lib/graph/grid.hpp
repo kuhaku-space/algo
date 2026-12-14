@@ -7,7 +7,10 @@ namespace internal {
 template <int Index>
 struct grid_impl {
     template <class Head, class... Tail>
-    constexpr grid_impl(Head &&head, Tail &&...tail) : limit(head), impl(std::forward<Tail>(tail)...) {}
+    constexpr grid_impl(Head &&head, Tail &&...tail)
+        : limit(head), impl(std::forward<Tail>(tail)...), stride(impl.volume()) {}
+
+    constexpr std::int64_t volume() const { return limit * stride; }
 
     template <class Head, class... Tail>
     constexpr bool in_field(Head x, Tail &&...tail) const {
@@ -16,12 +19,13 @@ struct grid_impl {
 
     template <class Head, class... Tail>
     constexpr std::int64_t flatten(Head x, Tail &&...tail) const {
-        return x + limit * impl.flatten(std::forward<Tail>(tail)...);
+        return x * stride + impl.flatten(std::forward<Tail>(tail)...);
     }
 
   private:
     std::int64_t limit;
     grid_impl<Index - 1> impl;
+    std::int64_t stride;  // 後ろの次元の大きさの積
 };
 
 template <>
@@ -29,6 +33,8 @@ struct grid_impl<0> {
     constexpr grid_impl() {}
 
     constexpr bool in_field() const { return true; }
+
+    constexpr std::int64_t volume() const { return 1; }
 
     constexpr std::int64_t flatten() const { return 0; }
 };
@@ -56,6 +62,7 @@ struct Grid {
     }
 
     /// @brief 座標を行優先の一次元indexへ変換する
+    /// @details 最後の座標が最も速く変わる。2 次元 $H \times W$ なら $(i, j)$ を $iW + j$ にする。
     /// @complexity $O(Index)$
     template <class... Args>
     constexpr std::int64_t flatten(Args &&...args) const {

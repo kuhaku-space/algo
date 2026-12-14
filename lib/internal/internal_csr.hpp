@@ -32,6 +32,8 @@ struct Csr {
 
         const_iterator begin() const { return _first; }
         const_iterator end() const { return _last; }
+        int size() const { return (int)(_last - _first); }
+        const E &operator[](int i) const { return _first[i]; }
 
       private:
         const_iterator _first, _last;

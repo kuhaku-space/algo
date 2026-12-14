@@ -10,7 +10,7 @@ template <graph_type G>
 struct LowLink {
     /// @brief 無向グラフgの関節点と橋を列挙する
     /// @complexity $O(V+E)$
-    LowLink(const G &_g) : LowLink(_g, _g.size()) {}
+    LowLink(const G &g) : ord(g.size()), low(g.size()), used(g.size()) { build(g); }
 
     /// @brief 関節点（頂点番号）の一覧を取得する
     /// @complexity $O(1)$
@@ -20,15 +20,12 @@ struct LowLink {
     const std::vector<int> &get_bridges() const { return bridges; }
 
   private:
-    const G &g;
     std::vector<int> ord, low;
     std::vector<bool> used;
     std::vector<int> articulation_points;  // 関節点（頂点番号）
     std::vector<int> bridges;              // 橋（辺 ID）
 
-    LowLink(const G &_g, int n) : g(_g), ord(n), low(n), used(n) { build(); }
-
-    void build() {
+    void build(const G &g) {
         int number = 0;
         // parent_edge_id: index に入ってきた辺の ID（根は -1）。
         // 親へ戻る辺は「同じ ID の辺」で除外する。多重辺は ID が異なるため
