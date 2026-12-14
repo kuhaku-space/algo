@@ -4,7 +4,7 @@
 #include "data_structure/potentialized_union_find.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 /// SL(2, MOD)：det = 1 の 2x2 行列がなす非可換群
 struct sl2 {
@@ -37,7 +37,7 @@ struct sl2 {
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    potentialized_union_find<sl2> uf(n);
+    PotentializedUnionFind<sl2> uf(n);
     while (q--) {
         int t, u, v;
         std::cin >> t >> u >> v;

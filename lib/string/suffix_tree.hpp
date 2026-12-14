@@ -7,10 +7,10 @@
 /// @details 文字列または終端記号付きの列から、辺を元列上の半開区間で保持する接尾辞木を構築する。
 /// @complexity 長さを $n$、遷移の辞書サイズを $\sigma$ として $O(n\log\sigma)$
 template <class T>
-struct suffix_tree {
+struct SuffixTree {
     /// @brief 接尾辞木の1ノード
     /// @complexity 遷移の参照・更新は $O(\log\sigma)$
-    struct node {
+    struct Node {
         /// @brief 親辺が表す元列上の半開区間[start,end)
         /// @complexity $O(1)$
         int start, end;
@@ -25,7 +25,7 @@ struct suffix_tree {
 
         /// @brief 親辺の区間からノードを構築する
         /// @complexity $O(1)$
-        node(int start, int end) : start(start), end(end), link(0) {}
+        Node(int start, int end) : start(start), end(end), link(0) {}
 
         /// @brief 親辺の長さを返す
         /// @complexity $O(1)$
@@ -38,7 +38,7 @@ struct suffix_tree {
 
     /// @brief 全ノード
     /// @complexity 参照は $O(1)$
-    std::vector<node> nodes;
+    std::vector<Node> nodes;
 
     /// @brief 根ノードID
     /// @complexity 参照は $O(1)$
@@ -62,15 +62,14 @@ struct suffix_tree {
 
     /// @brief 列sから接尾辞木を構築する
     /// @complexity $O(n\log\sigma)$
-    suffix_tree(const std::vector<T> &_s)
-        : s(_s), root(0), active_node(0), active_edge(0), active_len(0), remainder(0) {
+    SuffixTree(const std::vector<T> &_s) : s(_s), root(0), active_node(0), active_edge(0), active_len(0), remainder(0) {
         nodes.emplace_back(-1, -1);
         for (int i = 0; i < (int)s.size(); ++i) { extend(i); }
     }
 
     /// @brief 文字列sから接尾辞木を構築する
     /// @complexity $O(n\log\sigma)$
-    suffix_tree(const std::string &_s) : root(0), active_node(0), active_edge(0), active_len(0), remainder(0) {
+    SuffixTree(const std::string &_s) : root(0), active_node(0), active_edge(0), active_len(0), remainder(0) {
         for (auto c : _s) s.emplace_back(c);
         nodes.emplace_back(-1, -1);
         for (int i = 0; i < (int)s.size(); ++i) { extend(i); }

@@ -5,7 +5,7 @@
 #include "number_theory/modint.hpp"
 #include "segtree/segment_tree.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int n, q;

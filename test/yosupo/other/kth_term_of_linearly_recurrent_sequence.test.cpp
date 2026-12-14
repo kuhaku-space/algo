@@ -4,7 +4,7 @@
 #include "linalg/linear_recurrence.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main() {
     int d;

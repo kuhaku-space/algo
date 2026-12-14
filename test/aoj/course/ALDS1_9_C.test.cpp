@@ -8,8 +8,8 @@
 #include "template/sonic.hpp"
 
 int main(void) {
-    interval_heap<int> interval;
-    dary_heap<int, int> dary;
+    IntervalHeap<int> interval;
+    DaryHeap<int, int> dary;
     MeldableHeap<int> leftist;
     MeldableHeap<int, std::less<>, false> skew;
     while (true) {

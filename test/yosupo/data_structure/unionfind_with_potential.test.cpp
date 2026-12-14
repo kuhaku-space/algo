@@ -4,12 +4,12 @@
 #include "data_structure/potentialized_union_find.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    potentialized_union_find<Mint> uf(n);
+    PotentializedUnionFind<Mint> uf(n);
     while (q--) {
         int t;
         std::cin >> t;

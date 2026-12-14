@@ -4,7 +4,7 @@
 
 - include ルートは `lib/`。ヘッダ間も `lib/` からの相対パスで書く（`#include "number_theory/modint.hpp"`）。
 - データ構造は `lib/data_structure/` に置き、ファミリ専用のディレクトリを作らない。例外は名前で判別できる `segtree/`・`heap/`・`persistent_ds/`（名前に `persistent` を含むものすべて）だけ。
-- 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`string_suffix_automaton`、`static_modint`。
+- 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`StringSuffixAutomaton`、`StaticModint`。
 - 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。
 - グラフと木のアルゴリズム・データ構造は、木専用のもの（HLD・link-cut tree など）も `lib/graph/` に置く。
 
@@ -24,13 +24,12 @@
 - ファイル名は中身の公開名に合わせる（`CoordinateCompression` なら `coordinate_compression.hpp`）。
 - メンバ変数に `_` を付けない。同名のアクセサと衝突するときだけ付ける（`_size`）。コンストラクタ引数がメンバと衝突するときは引数側に付ける（`PrefixSum(int _n) : n(_n)`）。
 - 同じ役割の引数は、構造をまたいで同じ名前・同じ順序にする（`Mo`・`RollbackMo` の `solve` はコールバックを先に、`answer` を最後に置く）。
-- 旧命名（`li_chao_tree` など）を一括で改名しない。そのライブラリを変えるついでに PascalCase にし、`lib/`・`test/` の参照も同時に直す。
 
 ## ドメイン別
 
 - グラフ: `graph_type` / `weighted_graph_type` の concept で書き、`ListGraph<T>` と `CsrGraph<T>` の両方に対応させる。
 - ヒープ: `Key` が順序の基準、`Value` が付随データ。API は `push(key, value)` / `top() -> pair<key, value>` / `update(handle, key)`。`shortest_path` では `Heap<距離, 頂点, Comp>` として使う。
-- 「付随データなし」を表す型引数 `void` は、部分特殊化せず `std::conditional_t<std::is_void_v<V>, std::monostate, V>` に正規化して本体を 1 つにする（API の差は `if constexpr`、空のメンバは `[[no_unique_address]]`）。例: `radix_heap`、`Doubling`。`void` で別のデータ構造を選ぶもの（`matrix_graph<void>` が `vector<vector<bool>>` を持つなど）は部分特殊化のままにする。
+- 「付随データなし」を表す型引数 `void` は、部分特殊化せず `std::conditional_t<std::is_void_v<V>, std::monostate, V>` に正規化して本体を 1 つにする（API の差は `if constexpr`、空のメンバは `[[no_unique_address]]`）。例: `RadixHeap`、`Doubling`。`void` で別のデータ構造を選ぶもの（`MatrixGraph<void>` が `vector<vector<bool>>` を持つなど）は部分特殊化のままにする。
 
 ## 変更の方針
 

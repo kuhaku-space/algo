@@ -6,10 +6,10 @@
 /// @brief interval heap
 /// @see https://scrapbox.io/data-structures/Interval_Heap
 template <class T>
-struct interval_heap {
+struct IntervalHeap {
     /// @brief 空のinterval heapを構築する
     /// @complexity $O(1)$
-    constexpr interval_heap() : _size(), data(1) {}
+    constexpr IntervalHeap() : _size(), data(1) {}
 
     /// @brief 空か返す
     /// @complexity $O(1)$

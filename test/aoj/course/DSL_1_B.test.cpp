@@ -5,7 +5,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    potentialized_union_find<int> uf(n);
+    PotentializedUnionFind<int> uf(n);
     while (q--) {
         int com;
         std::cin >> com;

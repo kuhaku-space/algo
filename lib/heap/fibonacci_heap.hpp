@@ -6,13 +6,13 @@
 /// @brief フィボナッチヒープ（decrease-key 対応）
 /// @details 順序基準の `Key` と付随データ `Value` を保持し、`Comp` で `Key` を比較する。
 ///          `Comp = std::greater<>` で `Key` 最小をルートにする最小ヒープになる
-///          （`binary_heap` / `dary_heap` と同じ規約）。
+///          （`BinaryHeap` / `DaryHeap` と同じ規約）。
 ///          ノードを `std::vector` のプールに置き `int` インデックスで連結する index-pool
 ///          実装で、`new`/`delete` を一切行わない（コピー・ムーブも自動で正しい）。
 ///          `push` は安定なハンドルを返し、`update` で decrease-key できる。
 /// @note `pop` したノードはプールから物理削除しない（ハンドルの寿命は呼び出し側管理）。
 template <class Key, class Value, class Comp = std::less<>>
-struct fibonacci_heap {
+struct FibonacciHeap {
   private:
     static constexpr int nil = -1;
 
@@ -27,28 +27,28 @@ struct fibonacci_heap {
 
   public:
     /// @brief `push` が返す安定ハンドル。`update` に渡してその要素を decrease-key する。
-    /// @details 既定構築（`handle{}`）は無効値で `bool` 文脈で `false`。
+    /// @details 既定構築（`Handle{}`）は無効値で `bool` 文脈で `false`。
     /// @complexity 構築・比較は $O(1)$
-    struct handle {
+    struct Handle {
         /// @brief 無効なハンドルを作る
         /// @complexity $O(1)$
-        constexpr handle() : idx(nil) {}
+        constexpr Handle() : idx(nil) {}
         /// @brief 有効なハンドルなら true を返す
         /// @complexity $O(1)$
         constexpr explicit operator bool() const { return idx >= 0; }
         /// @brief 2 つのハンドルが同じ要素を指すか比較する
         /// @complexity $O(1)$
-        constexpr bool operator==(const handle &) const = default;
+        constexpr bool operator==(const Handle &) const = default;
 
       private:
-        friend struct fibonacci_heap;
-        constexpr explicit handle(int i) : idx(i) {}
+        friend struct FibonacciHeap;
+        constexpr explicit Handle(int i) : idx(i) {}
         int idx;
     };
 
     /// @brief 空のフィボナッチヒープを構築する
     /// @complexity $O(1)$
-    fibonacci_heap() : pool(), _root(nil), _size(), comp() {}
+    FibonacciHeap() : pool(), _root(nil), _size(), comp() {}
 
     /// @brief 空か返す
     /// @complexity $O(1)$
@@ -64,7 +64,7 @@ struct fibonacci_heap {
 
     /// @brief 要素を追加して安定ハンドルを返す
     /// @complexity 償却 $O(1)$
-    handle push(Key key, Value value) {
+    Handle push(Key key, Value value) {
         ++_size;
         int node = make_node(std::move(key), std::move(value));
         if (_root == nil) {
@@ -73,11 +73,11 @@ struct fibonacci_heap {
             insert_left(_root, node);
             if (comp(pool[_root].key, pool[node].key)) _root = node;
         }
-        return handle(node);
+        return Handle(node);
     }
     /// @brief 要素を追加して安定ハンドルを返す
     /// @complexity 償却 $O(1)$
-    handle emplace(Key key, Value value) { return push(std::move(key), std::move(value)); }
+    Handle emplace(Key key, Value value) { return push(std::move(key), std::move(value)); }
 
     /// @brief 最上位の要素を削除する
     /// @complexity 償却 $O(\log n)$
@@ -135,7 +135,7 @@ struct fibonacci_heap {
     /// @details 最小ヒープ（`greater<>`）では「より小さい key」への更新、つまり
     ///          decrease-key に対応する。逆向きの更新は無視する。
     /// @complexity 償却 $O(1)$
-    void update(handle h, Key key) {
+    void update(Handle h, Key key) {
         int node = h.idx;
         if (!comp(pool[node].key, key)) return;
         pool[node].key = std::move(key);

@@ -6,15 +6,15 @@
 /// @details 根の整列済み列と、各段で「左の子から来た要素数」の累積だけを持つ（fractional cascading）。
 ///          根で 1 回二分探索した位置を子へ $O(1)$ で引き継ぐので、各クエリは $O(\log n)$ になる。
 template <class T>
-struct merge_sort_tree {
+struct MergeSortTree {
     /// @brief 空のmerge-sort treeを構築する
     /// @complexity $O(1)$
-    merge_sort_tree() = default;
+    MergeSortTree() = default;
 
     /// @brief 列からmerge-sort treeを構築する
     /// @complexity 要素数を $n$ として時間・空間ともに $O(n\log n)$
     template <class U>
-    explicit merge_sort_tree(const std::vector<U> &v) : _n(v.size()), _log(0) {
+    explicit MergeSortTree(const std::vector<U> &v) : _n(v.size()), _log(0) {
         while ((1 << _log) < _n) ++_log;
         std::vector<T> cur(v.begin(), v.end()), nxt(_n);
         from_left.assign(_log, std::vector<int>(_n + 1, 0));

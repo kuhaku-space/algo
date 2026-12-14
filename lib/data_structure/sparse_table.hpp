@@ -19,7 +19,7 @@
 ///
 /// int main() {
 ///     std::vector<int> a = {5, 2, 7, 1, 3};
-///     sparse_table<Min<int>> table(a);
+///     SparseTable<Min<int>> table(a);
 ///     std::cout << table.prod(1, 4) << '\n';  // min(2, 7, 1)
 /// }
 /// @endcode
@@ -28,18 +28,18 @@
 /// @details 冪等なモノイドを仮定する。
 /// @complexity 構築は $O(n\log n)$、区間積は $O(1)$
 template <monoid M>
-struct sparse_table {
+struct SparseTable {
   private:
     using T = typename M::value_type;
 
   public:
     /// @brief 空のtableを構築する
     /// @complexity $O(1)$
-    sparse_table() = default;
+    SparseTable() = default;
 
     /// @brief 列vから構築する
     /// @complexity $O(n\log n)$
-    sparse_table(const std::vector<T> &v) : _size(v.size()), data() {
+    SparseTable(const std::vector<T> &v) : _size(v.size()), data() {
         int b = std::max(1, std::countr_zero(std::bit_ceil<unsigned>(_size)));
         data.emplace_back(v);
         for (int i = 1; i < b; ++i) data.emplace_back(_size + 1 - (1 << i));

@@ -4,7 +4,7 @@
 #include "convolution/subset_convolution.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int n;

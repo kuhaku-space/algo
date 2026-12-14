@@ -3,7 +3,7 @@
 #include "number_theory/modint.hpp"
 #include "number_theory/multiplicative_function.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main() {
     long long n;

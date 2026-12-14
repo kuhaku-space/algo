@@ -2,7 +2,7 @@
 #include <iostream>
 #include "number_theory/modint.hpp"
 
-using Mint = modint107;
+using Mint = Modint107;
 
 int main(void) {
     int n, m;

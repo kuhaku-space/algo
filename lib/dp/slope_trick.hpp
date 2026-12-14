@@ -8,10 +8,10 @@
 
 /// @brief slope trick
 template <class T>
-struct slope_trick {
+struct SlopeTrick {
     /// @brief 定数 $0$ の凸関数を構築する
     /// @complexity $O(1)$
-    slope_trick() = default;
+    SlopeTrick() = default;
 
     /// @brief 最小値を取る $x$ の 1 つを返す
     /// @complexity $O(1)$

@@ -48,7 +48,7 @@ struct LinearLca {
                 stk.emplace_back(e.to(), d + 1);
             }
         }
-        lst = linear_sparse_table<M>(v);
+        lst = LinearSparseTable<M>(v);
     }
 
     /// @brief uとvのLCAを返す
@@ -64,5 +64,5 @@ struct LinearLca {
 
   private:
     std::vector<int> ord;
-    linear_sparse_table<M> lst;
+    LinearSparseTable<M> lst;
 };

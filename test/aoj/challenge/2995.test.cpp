@@ -52,7 +52,7 @@ template <class G>
 std::vector<int> solve_dynamic(DsuOnTree<G> &dsu, int n, const std::vector<std::pair<int, int>> &a) {
     std::vector<int> ans(n);
     int sum = 0;
-    dynamic_union_find duf;
+    DynamicUnionFind duf;
     std::unordered_map<int, bool> flag;
     auto rem = [&](int x) { ans[x] = sum; };
     auto clear = [&]() {

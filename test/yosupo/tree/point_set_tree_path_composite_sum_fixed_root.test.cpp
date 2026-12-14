@@ -6,7 +6,7 @@
 #include "graph/static_top_tree.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 struct DP {
     struct Path {

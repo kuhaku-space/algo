@@ -8,7 +8,7 @@ int main(void) {
     std::int64_t d;
     int q;
     std::cin >> d >> q;
-    range_set<std::int64_t> rst;
+    RangeSet<std::int64_t> rst;
     std::int64_t ans = 0;
     while (q--) {
         std::int64_t l, r;

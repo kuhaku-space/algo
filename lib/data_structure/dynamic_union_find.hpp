@@ -6,10 +6,10 @@
 /// @brief 64bit整数キーを必要時に追加する動的Union-Find
 /// @complexity `root`・`same`・`unite`・`size` はハッシュ表の期待計算量で
 /// 償却 $O(\alpha(n))$、`clear` は $O(n)$
-struct dynamic_union_find {
+struct DynamicUnionFind {
     /// @brief 空の Union-Find を作る
     /// @complexity $O(1)$
-    dynamic_union_find() : data() {}
+    DynamicUnionFind() : data() {}
 
     /// @brief キー `x` を追加し、その集合の代表を返す
     /// @complexity 期待償却 $O(\alpha(n))$

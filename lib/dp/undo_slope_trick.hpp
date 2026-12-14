@@ -91,7 +91,7 @@ struct UndoSlopeTrick {
 
   private:
     T min_f{};
-    erasable_priority_queue<T> l;
-    erasable_priority_queue<T, std::greater<>> r;
+    ErasablePriorityQueue<T> l;
+    ErasablePriorityQueue<T, std::greater<>> r;
     std::stack<std::pair<int, T>> history;
 };

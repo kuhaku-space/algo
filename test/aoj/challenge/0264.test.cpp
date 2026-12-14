@@ -7,9 +7,9 @@
 #include "parser/parser.hpp"
 
 // 有限体電卓: 素数 p の有限体 GF(p) 上で四則演算式を評価する。
-// 除数が p の倍数 (≡0) のときは NG。逆元は modint (フェルマーの小定理) に委ねる。
+// 除数が p の倍数 (≡0) のときは NG。逆元は Modint (フェルマーの小定理) に委ねる。
 using ll = long long;
-using P = ExpressionParser<modint>;
+using P = ExpressionParser<Modint>;
 
 int main() {
     std::string line;
@@ -20,18 +20,18 @@ int main() {
         std::string exp = line.substr(colon + 1), compact;
         for (char ch : exp)
             if (!std::isspace(static_cast<unsigned char>(ch))) compact += ch;
-        modint::set_mod(p);
+        Modint::set_mod(p);
         P parser;
         parser.atom(P::integer_atom)
-            .binary("+", 10, P::Assoc::Left, std::plus<modint>())
-            .binary("-", 10, P::Assoc::Left, std::minus<modint>())
-            .binary("*", 20, P::Assoc::Left, std::multiplies<modint>())
-            .binary("/", 20, P::Assoc::Left, [](const modint &a, const modint &b) {
+            .binary("+", 10, P::Assoc::Left, std::plus<Modint>())
+            .binary("-", 10, P::Assoc::Left, std::minus<Modint>())
+            .binary("*", 20, P::Assoc::Left, std::multiplies<Modint>())
+            .binary("/", 20, P::Assoc::Left, [](const Modint &a, const Modint &b) {
                 if (b.val() == 0) throw std::runtime_error("division by zero");
                 return a / b;
             });
         try {
-            modint v = parser.parse(compact);
+            Modint v = parser.parse(compact);
             std::cout << compact << " = " << v << " (mod " << p << ")\n";
         } catch (...) { std::cout << "NG\n"; }
     }

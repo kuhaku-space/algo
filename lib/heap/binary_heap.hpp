@@ -6,7 +6,7 @@
 /// @brief 二分ヒープ（decrease-key 対応）
 /// @details 順序基準の `Key` と付随データ `Value` を保持し、`Comp` で `Key` を比較する。
 ///          `Comp = std::greater<>` で `Key` 最小をルートにする最小ヒープになる
-///          （`dary_heap` / `fibonacci_heap` と同じ規約）。
+///          （`DaryHeap` / `FibonacciHeap` と同じ規約）。
 ///          連続領域（`std::vector`）に要素を並べる flat 実装で、`new`/`delete` を
 ///          一切行わない。`push` は安定なハンドルを返し、`pop`/`push`/`update` を
 ///          挟んでもそのハンドルで同じ要素を指し続けられる（要素はノード ID で
@@ -16,7 +16,7 @@
 /// @tparam Comp `Key` の比較子。`comp(a, b) == true` のとき a が b より下位
 ///              （ルートから遠い側）になる。
 template <class Key, class Value, class Comp = std::less<>>
-struct binary_heap {
+struct BinaryHeap {
   private:
     static constexpr int nil = -1;
 
@@ -27,29 +27,29 @@ struct binary_heap {
 
   public:
     /// @brief `push` が返す安定ハンドル。`update` に渡してその要素を decrease-key する。
-    /// @details 既定構築（`handle{}`）は無効値で、`bool` 文脈で `false`。
+    /// @details 既定構築（`Handle{}`）は無効値で、`bool` 文脈で `false`。
     ///          要素を `pop` してもハンドルは無効化しない（呼び出し側で寿命を管理する）。
     /// @complexity 構築・比較は $O(1)$
-    struct handle {
+    struct Handle {
         /// @brief 無効なハンドルを作る
         /// @complexity $O(1)$
-        constexpr handle() : idx(nil) {}
+        constexpr Handle() : idx(nil) {}
         /// @brief 有効なハンドルなら true を返す
         /// @complexity $O(1)$
         constexpr explicit operator bool() const { return idx >= 0; }
         /// @brief 2 つのハンドルが同じ要素を指すか比較する
         /// @complexity $O(1)$
-        constexpr bool operator==(const handle &) const = default;
+        constexpr bool operator==(const Handle &) const = default;
 
       private:
-        friend struct binary_heap;
-        constexpr explicit handle(int i) : idx(i) {}
+        friend struct BinaryHeap;
+        constexpr explicit Handle(int i) : idx(i) {}
         int idx;
     };
 
     /// @brief 空のヒープを構築する
     /// @complexity $O(1)$
-    binary_heap() : nodes(), heap(), pos(), comp() {}
+    BinaryHeap() : nodes(), heap(), pos(), comp() {}
 
     /// @brief 空か返す
     /// @complexity $O(1)$
@@ -69,17 +69,17 @@ struct binary_heap {
 
     /// @brief 要素を追加して安定ハンドルを返す
     /// @complexity $O(\log n)$
-    handle push(Key key, Value value) {
+    Handle push(Key key, Value value) {
         int id = (int)nodes.size();
         nodes.push_back({std::move(key), std::move(value)});
         pos.push_back((int)heap.size());
         heap.push_back(id);
         sift_up((int)heap.size() - 1);
-        return handle(id);
+        return Handle(id);
     }
     /// @brief 要素を追加して安定ハンドルを返す
     /// @complexity $O(\log n)$
-    handle emplace(Key key, Value value) { return push(std::move(key), std::move(value)); }
+    Handle emplace(Key key, Value value) { return push(std::move(key), std::move(value)); }
 
     /// @brief 最上位の要素を削除する
     /// @complexity $O(\log n)$
@@ -95,7 +95,7 @@ struct binary_heap {
     ///          sift-up する。最小ヒープ（`greater<>`）では「より小さい key」への
     ///          更新、つまり decrease-key に対応する。逆向きの更新は無視する。
     /// @complexity $O(\log n)$
-    void update(handle h, Key key) {
+    void update(Handle h, Key key) {
         _node &n = nodes[h.idx];
         if (!comp(n.key, key)) return;
         n.key = std::move(key);

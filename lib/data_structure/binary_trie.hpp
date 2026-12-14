@@ -9,7 +9,7 @@
 /// @see https://kazuma8128.hatenablog.com/entry/2018/05/06/022654
 /// @complexity 要素数に依らず各操作 $O(B)$、`size` と `empty` は $O(1)$
 template <std::integral T, int B = 31, bool Multi = false>
-struct binary_trie {
+struct BinaryTrie {
   private:
     struct node_t {
         int count;
@@ -20,7 +20,7 @@ struct binary_trie {
   public:
     /// @brief 空のtrieを構築する
     /// @complexity $O(1)$
-    constexpr binary_trie() : nodes(1) {}
+    constexpr BinaryTrie() : nodes(1) {}
 
     /// @brief 0-indexedでk番目に小さい値を返す
     /// @complexity $O(B)$

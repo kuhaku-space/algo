@@ -24,7 +24,7 @@
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {
-///     using Mint = modint998;
+///     using Mint = Modint998;
 ///     // (F_{n+1}, F_n) を (F_{n+2}, F_{n+1}) に進める
 ///     StaticMatrix<Mint, 2, 2> f;
 ///     f[0][0] = f[0][1] = f[1][0] = 1;

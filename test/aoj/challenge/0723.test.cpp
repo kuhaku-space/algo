@@ -17,7 +17,7 @@ int main(void) {
     std::vector<std::pair<int, int>> queries(q);
     for (auto &[x, y] : queries) std::cin >> x >> y, --x, --y;
 
-    undo_union_find uf(n);
+    UndoUnionFind uf(n);
     std::map<std::pair<int, int>, std::vector<int>> mp;
     for (int i = 0; i < m; ++i) {
         auto [x, y] = edges[i];

@@ -26,7 +26,7 @@ int main(void) {
     prev[0] = 0;
     for (int t = 1; t <= n; ++t) {
         std::vector<std::int64_t> cur(n + 2, inf);
-        convex_hull_trick<std::int64_t> ch;
+        ConvexHullTrick<std::int64_t> ch;
         int l = 0;
         for (int i = t; i <= n + 1; ++i) {
             while (l <= i - 1) {

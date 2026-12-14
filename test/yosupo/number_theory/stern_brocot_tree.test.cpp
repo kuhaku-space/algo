@@ -5,7 +5,7 @@
 #include "number_theory/stern_brocot_tree.hpp"
 #include "template/sonic.hpp"
 
-using sbt = stern_brocot_tree;
+using sbt = SternBrocotTree;
 
 sbt::path read_path() {
     int k;

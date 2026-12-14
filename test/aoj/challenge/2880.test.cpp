@@ -22,7 +22,7 @@ int main(void) {
 
     std::sort(queries.begin(), queries.end());
     std::vector<bool> ans(q);
-    range_set<int> rs;
+    RangeSet<int> rs;
     for (auto [a, b, c, d, e] : queries) {
         if (b == 0) ans[c] = d > e || rs.same(d, e);
         else rs.insert(d, e);

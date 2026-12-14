@@ -10,10 +10,10 @@
 /// @details `add` / `erase` を時刻順に登録してから `build` と `solve` を呼ぶ。
 /// @complexity 前処理はイベント数を $k$ として $O(k\log(k+q))$、
 /// `solve` は $O((q+k\log q)\log n)$（コールバックの実行時間を除く）
-struct offline_dynamic_connectivity {
+struct OfflineDynamicConnectivity {
     /// @brief `n` 頂点・`q` 時刻の問い合わせを処理するオブジェクトを作る
     /// @complexity $O(n+q)$
-    offline_dynamic_connectivity(int n, int q) : _q(q), uf(n) {
+    OfflineDynamicConnectivity(int n, int q) : _q(q), uf(n) {
         _size = std::bit_ceil<unsigned>(_q);
         _log = std::countr_zero<unsigned>(_size);
         seg = std::vector(_size << 1, std::vector<std::pair<int, int>>());
@@ -75,7 +75,7 @@ struct offline_dynamic_connectivity {
     int _q, _size, _log;
     std::vector<std::vector<std::pair<int, int>>> seg;
     std::map<std::pair<int, int>, std::vector<std::pair<int, int>>> mp;
-    undo_union_find uf;
+    UndoUnionFind uf;
 
     void apply(int l, int r, std::pair<int, int> p) {
         assert(0 <= l && l <= _q);

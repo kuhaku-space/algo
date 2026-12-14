@@ -5,7 +5,7 @@
 #include "number_theory/modint.hpp"
 #include "segtree/monoid.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 using M = Affine<Mint>;
 
 int main(void) {

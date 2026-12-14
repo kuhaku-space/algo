@@ -5,7 +5,7 @@
 #include "segtree/monoid.hpp"
 
 int main(void) {
-    using mint = modint;
+    using mint = Modint;
     int t;
     std::cin >> t;
     while (t--) {

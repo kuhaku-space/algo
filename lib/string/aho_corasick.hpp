@@ -10,7 +10,7 @@
 /// @see https://ei1333.github.io/library/string/aho-corasick.hpp.html
 /// @complexity trieのノード数を $S$、最大深さを $D$ として構築 $O(S(char\_size+D))$
 template <int char_size, int base>
-struct aho_corasick {
+struct AhoCorasick {
   private:
     struct _node {
         std::array<int, char_size> next_node;
@@ -26,7 +26,7 @@ struct aho_corasick {
 
     /// @brief 根だけを持つ空のautomatonを構築する
     /// @complexity $O(char\_size)$
-    aho_corasick() : _nodes(), _failures() { _nodes.emplace_back(); }
+    AhoCorasick() : _nodes(), _failures() { _nodes.emplace_back(); }
 
     /// @brief ノード数を返す
     /// @complexity $O(1)$

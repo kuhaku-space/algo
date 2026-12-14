@@ -9,7 +9,7 @@ int main(void) {
     std::vector<int> a(n), b(m);
     for (auto &e : a) std::cin >> e;
     for (auto &e : b) std::cin >> e;
-    auto ans = convolution_mod<modint107::mod()>(a, b);
+    auto ans = convolution_mod<Modint107::mod()>(a, b);
     for (int i = 0; i < n + m - 1; ++i) std::cout << ans[i] << " \n"[i == n + m - 2];
 
     return 0;

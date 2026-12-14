@@ -10,7 +10,7 @@ int main(void) {
     for (auto &v : a) {
         for (auto &e : v) std::cin >> e;
     }
-    std::vector<slope_trick<int>> v(n);
+    std::vector<SlopeTrick<int>> v(n);
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j < n; ++j) {
             v[a[i][j] - 1].add_const(j);

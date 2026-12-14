@@ -7,8 +7,8 @@
 int main(void) {
     int q;
     std::cin >> q;
-    binary_trie<int, 30> bt;
-    patricia_binary_trie<int, 30> pbt;
+    BinaryTrie<int, 30> bt;
+    PatriciaBinaryTrie<int, 30> pbt;
     while (q--) {
         int t, x;
         std::cin >> t >> x;

@@ -21,7 +21,7 @@
 /// @note `shortest_path_negative` は始点から到達可能な負閉路と、そこから到達できる頂点を `ninf` にする。
 ///       到達不能な負閉路は結果に影響しない。
 /// @note `shortest_path_spfa` は実用上速い場合があるが、最悪計算量の保証は Bellman-Ford と同じ。
-/// @note `binary_heap` や `fibonacci_heap` のように `update` を持つヒープをテンプレート引数に
+/// @note `BinaryHeap` や `FibonacciHeap` のように `update` を持つヒープをテンプレート引数に
 ///       渡すと decrease-key 方式を使用する。
 /// @note 経路が要るときは `shortest_path_tree` を使う。距離に加えて最短路木を返し、
 ///       `path(t)` で始点から `t` への頂点列を復元できる。負辺があるときは
@@ -48,7 +48,7 @@
 
 /// @brief shortest_path の既定ヒープ（std::priority_queue ベースの最小ヒープ）
 /// @details 順序基準 `Key`（距離）・付随データ `Value`（頂点）を受け取り、`Key` 最小を
-///          ルートにする。`binary_heap` / `fibonacci_heap` と同じ template-template 形式
+///          ルートにする。`BinaryHeap` / `FibonacciHeap` と同じ template-template 形式
 ///          （`Heap<Key, Value, Comp>`）で渡せるよう薄く包む。decrease-key は持たない。
 /// @complexity 各更新は $O(\log n)$、`empty` と `top` は $O(1)$
 template <class Key, class Value, class Comp = std::less<>>
@@ -78,7 +78,7 @@ struct DijkstraPriorityQueue {
 };
 
 /// @brief decrease-key（`update`）を持つヒープか
-/// @details `binary_heap` / `fibonacci_heap` は満たし、`DijkstraPriorityQueue` は満たさない。
+/// @details `BinaryHeap` / `FibonacciHeap` は満たし、`DijkstraPriorityQueue` は満たさない。
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class Heap, class Key, class Value>
 concept decrease_key_heap = requires(Heap &h, Key key, Value value) {
@@ -312,7 +312,7 @@ ShortestPathTree<T> make_shortest_path_tree(int n, int s, Solve &&solve) {
 
 /// @brief 単一始点最短路（実重み付きグラフはダイクストラ法）
 /// @tparam Heap 使用するヒープ。既定は `std::priority_queue` ベースの最小ヒープ。
-///         `binary_heap` / `fibonacci_heap` を渡すと decrease-key 方式に切り替わる。
+///         `BinaryHeap` / `FibonacciHeap` を渡すと decrease-key 方式に切り替わる。
 ///         いずれも `Heap<Key, Value, Comp>`（Key=順序基準, Value=付随データ）形式で
 ///         `push(key, value)` / `top() -> pair<key, value>` / `pop` / `empty` を持つこと。
 /// @tparam G 実重み付きグラフ型（`ListGraph<T>` / `CsrGraph<T>`、T は非 void）

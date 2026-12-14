@@ -6,7 +6,7 @@
 #include "graph/rerooting.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 template <class T, class U>
 std::istream &operator>>(std::istream &is, std::pair<T, U> &p) {

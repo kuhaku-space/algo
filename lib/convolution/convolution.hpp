@@ -28,7 +28,7 @@
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {
-///     std::vector<modint998> a = {1, 2, 3}, b = {4, 5};
+///     std::vector<Modint998> a = {1, 2, 3}, b = {4, 5};
 ///     for (auto x : convolution(a, b)) std::cout << x.val() << ' ';
 ///     std::cout << '\n';
 ///
@@ -92,7 +92,7 @@ std::vector<T> convolution(const std::vector<T> &a, const std::vector<T> &b) {
     int n = int(a.size()), m = int(b.size());
     if (!n || !m) return {};
 
-    using mint = static_modint<mod>;
+    using mint = StaticModint<mod>;
 
     assert((mint::mod() - 1) % std::bit_ceil<unsigned>(n + m - 1) == 0);
 

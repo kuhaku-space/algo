@@ -11,7 +11,7 @@
 #include "string/hash_int.hpp"
 #include "string/rolling_hash.hpp"
 
-using Mint = modint107;
+using Mint = Modint107;
 
 // ローリングハッシュで単語集合をハッシュ集合として持ち、部分文字列一致を判定する版。
 Mint solve_rolling_hash(int m, const std::vector<std::string> &t, const std::string &s) {
@@ -39,7 +39,7 @@ Mint solve_rolling_hash(int m, const std::vector<std::string> &t, const std::str
 
 // Aho-Corasick オートマトンで単語集合を管理し、fail 木を遡って一致した単語を列挙する版。
 Mint solve_aho_corasick(int m, const std::vector<std::string> &t, const std::string &s) {
-    aho_corasick<26, 'a'> aho;
+    AhoCorasick<26, 'a'> aho;
     std::vector<std::vector<int>> correct;
     for (int i = 0; i < m; ++i) {
         auto v = aho.insert(t[i]);

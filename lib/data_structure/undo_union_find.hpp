@@ -8,13 +8,13 @@
 /// @complexity `root`・`same`・`unite`・`size` は $O(\log n)$、`undo` は
 /// $O(1)$、`rollback` は取り消す併合回数に比例
 /// @see https://ei1333.github.io/luzhiled/snippets/structure/union-find.html
-struct undo_union_find {
+struct UndoUnionFind {
     /// @brief 空の Union-Find を作る
     /// @complexity $O(1)$
-    undo_union_find() : data(), history() {}
+    UndoUnionFind() : data(), history() {}
     /// @brief `n` 個の単集合を作る
     /// @complexity $O(n)$
-    undo_union_find(int _n) : data(_n, -1), history() {}
+    UndoUnionFind(int _n) : data(_n, -1), history() {}
 
     /// @brief `x` の代表を返す
     /// @complexity $O(\log n)$

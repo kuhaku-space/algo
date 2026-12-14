@@ -6,7 +6,7 @@
 /// @brief 第2種スターリング数・ベル数
 /// @details 二項係数と累乗を使い、1要素または部分和をオンデマンドに求める。
 /// @tparam mint 法が素数の modint 型
-template <internal::modint mint = modint998>
+template <internal::Modint mint = Modint998>
 struct StirlingBell {
     /// @brief 空の計算テーブルを構築する
     /// @complexity $O(1)$

@@ -17,7 +17,7 @@ int main(void) {
             continue;
         }
         int h_min = 0, h_max = n, w_min = 0, w_max = n;
-        interval_heap<int> hx, hy;
+        IntervalHeap<int> hx, hy;
         for (int e : a) hx.emplace(e);
         for (int e : b) hy.emplace(e);
         bool loop = true;

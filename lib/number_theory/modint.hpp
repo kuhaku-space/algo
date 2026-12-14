@@ -8,14 +8,14 @@
 #include "internal/internal_type_traits.hpp"
 
 /// @file
-/// @brief modint (static_modint / dynamic_modint)
+/// @brief modint (StaticModint / DynamicModint)
 /// @details 整数を法 $m$ で正規化して保持し、加減乗除と累乗を通常の数値型に近い記法で扱う。
-///          コンパイル時に法が決まる `static_modint` と、実行時に法を設定する `dynamic_modint` を提供する。
+///          コンパイル時に法が決まる `StaticModint` と、実行時に法を設定する `DynamicModint` を提供する。
 /// @note 除算には除数と法が互いに素であることが必要。素数法では除数が 0 でないこと。
 ///       条件を満たさない場合は `assert` に失敗する。
-/// @note `static_modint` は法が素数かをコンパイル時に判定し、逆元を $a^{m-2}$ で求める。
+/// @note `StaticModint` は法が素数かをコンパイル時に判定し、逆元を $a^{m-2}$ で求める。
 ///       合成数法では拡張 Euclid 法を使う。
-/// @note `dynamic_modint<id>` の法は同じ `id` の全インスタンスで共有される。
+/// @note `DynamicModint<id>` の法は同じ `id` の全インスタンスで共有される。
 ///       異なる法を同時に使う場合は異なる `id` を指定する。
 /// @note `raw(value)` は `0 <= value < mod()` を呼び出し側が保証できる場合だけ使う。
 /// @note `pow` の指数は非負。負の指数は `x.inv().pow(-n)` として明示する。
@@ -24,12 +24,12 @@
 /// #include "number_theory/modint.hpp"
 ///
 /// int main() {
-///     using Mint = modint998;  // static_modint<998244353>
+///     using Mint = Modint998;  // StaticModint<998244353>
 ///     Mint a = -2, b = 5;
 ///     std::cout << (a * b + 3).val() << '\n';
 ///     std::cout << b.pow(100).val() << '\n';
 ///
-///     using DynamicMint = dynamic_modint<0>;
+///     using DynamicMint = DynamicModint<0>;
 ///     DynamicMint::set_mod(1'000'000'007);
 ///     std::cout << (DynamicMint(123456789) * 2).val() << '\n';
 /// }
@@ -41,9 +41,9 @@ struct modint_base : field_base {};
 struct static_modint_base {};
 
 template <class T>
-concept modint = std::is_base_of_v<modint_base, T>;
+concept Modint = std::is_base_of_v<modint_base, T>;
 
-/// @brief static_modint と dynamic_modint が共有する公開演算
+/// @brief StaticModint と DynamicModint が共有する公開演算
 /// @details Derived は umod(), mul(), is_prime_mod() を提供する。
 /// @complexity 各演算の行に記載
 template <class Derived>
@@ -198,13 +198,13 @@ struct modint_common : modint_base {
 /// @complexity 四則演算は $O(1)$、累乗と逆元は $O(\log m)$
 template <int m>
 requires(m >= 1)
-struct static_modint : internal::static_modint_base, internal::modint_common<static_modint<m>> {
+struct StaticModint : internal::static_modint_base, internal::modint_common<StaticModint<m>> {
     /// @brief この型自身
     /// @complexity 型エイリアスで実行時計算量はない
-    using mint = static_modint;
+    using mint = StaticModint;
     /// @brief 四則演算を実装する基底型
     /// @complexity 型エイリアスで実行時計算量はない
-    using base = internal::modint_common<static_modint>;
+    using base = internal::modint_common<StaticModint>;
     /// @brief 基底型が保持する正規化済みの値
     /// @complexity $O(1)$ で参照可能
     using base::_v;
@@ -238,12 +238,12 @@ struct static_modint : internal::static_modint_base, internal::modint_common<sta
 
     /// @brief 0を構築する
     /// @complexity $O(1)$
-    constexpr static_modint() = default;
+    constexpr StaticModint() = default;
 
     /// @brief 符号付き整数を法mで正規化して構築する
     /// @complexity $O(1)$
     template <std::integral T>
-    constexpr static_modint(T v) {
+    constexpr StaticModint(T v) {
         std::int64_t x = (std::int64_t)(v % (std::int64_t)(umod()));
         if (x < 0) x += umod();
         _v = (unsigned int)(x);
@@ -252,7 +252,7 @@ struct static_modint : internal::static_modint_base, internal::modint_common<sta
     /// @brief 符号なし整数を法mで正規化して構築する
     /// @complexity $O(1)$
     template <std::unsigned_integral T>
-    constexpr static_modint(T v) {
+    constexpr StaticModint(T v) {
         _v = (unsigned int)(v % umod());
     }
 };
@@ -260,13 +260,13 @@ struct static_modint : internal::static_modint_base, internal::modint_common<sta
 /// @brief 実行時に法を設定する modint
 /// @complexity 四則演算は $O(1)$、累乗と逆元は法を $m$ として $O(\log m)$
 template <int id>
-struct dynamic_modint : internal::modint_common<dynamic_modint<id>> {
+struct DynamicModint : internal::modint_common<DynamicModint<id>> {
     /// @brief この型自身
     /// @complexity 型エイリアスで実行時計算量はない
-    using mint = dynamic_modint;
+    using mint = DynamicModint;
     /// @brief 四則演算を実装する基底型
     /// @complexity 型エイリアスで実行時計算量はない
-    using base = internal::modint_common<dynamic_modint>;
+    using base = internal::modint_common<DynamicModint>;
     /// @brief 基底型が保持する正規化済みの値
     /// @complexity $O(1)$ で参照可能
     using base::_v;
@@ -305,12 +305,12 @@ struct dynamic_modint : internal::modint_common<dynamic_modint<id>> {
 
     /// @brief 0を構築する
     /// @complexity $O(1)$
-    dynamic_modint() = default;
+    DynamicModint() = default;
 
     /// @brief 符号付き整数を現在の法で正規化して構築する
     /// @complexity $O(1)$
     template <std::integral T>
-    dynamic_modint(T v) {
+    DynamicModint(T v) {
         std::int64_t x = (std::int64_t)(v % (std::int64_t)(mod()));
         if (x < 0) x += mod();
         _v = (unsigned int)(x);
@@ -319,7 +319,7 @@ struct dynamic_modint : internal::modint_common<dynamic_modint<id>> {
     /// @brief 符号なし整数を現在の法で正規化して構築する
     /// @complexity $O(1)$
     template <std::unsigned_integral T>
-    dynamic_modint(T v) {
+    DynamicModint(T v) {
         _v = (unsigned int)(v % mod());
     }
 
@@ -327,19 +327,19 @@ struct dynamic_modint : internal::modint_common<dynamic_modint<id>> {
     static internal::barrett bt;
 };
 template <int id>
-internal::barrett dynamic_modint<id>::bt(998244353);
+internal::barrett DynamicModint<id>::bt(998244353);
 
 /// @brief 法998244353のstatic_modint
 /// @complexity 型エイリアスで実行時計算量はない
-using modint998 = static_modint<998244353>;
+using Modint998 = StaticModint<998244353>;
 
 /// @brief 法1000000007のstatic_modint
 /// @complexity 型エイリアスで実行時計算量はない
-using modint107 = static_modint<1000000007>;
+using Modint107 = StaticModint<1000000007>;
 
 /// @brief 既定id -1のdynamic_modint
 /// @complexity 型エイリアスで実行時計算量はない
-using modint = dynamic_modint<-1>;
+using Modint = DynamicModint<-1>;
 
 namespace internal {
 
@@ -349,7 +349,7 @@ concept static_modint_c = std::is_base_of_v<static_modint_base, T>;
 template <class>
 inline constexpr bool is_dynamic_modint_v = false;
 template <int id>
-inline constexpr bool is_dynamic_modint_v<dynamic_modint<id>> = true;
+inline constexpr bool is_dynamic_modint_v<DynamicModint<id>> = true;
 
 template <class T>
 concept dynamic_modint_c = is_dynamic_modint_v<T>;

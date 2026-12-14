@@ -5,7 +5,7 @@
 #include "number_theory/modint.hpp"
 #include "segtree/segment_tree.hpp"
 
-using Mint = dynamic_modint<0>;
+using Mint = DynamicModint<0>;
 using Mat = StaticMatrix<Mint, 2, 2>;
 
 // 行列積のモノイド。可換でないので積は左から順に取る

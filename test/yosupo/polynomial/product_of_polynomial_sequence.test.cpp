@@ -6,7 +6,7 @@
 #include <vector>
 #include "convolution/convolution.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 std::vector<Mint> prod(const std::vector<std::vector<Mint>> &a, int l, int r) {
     if (l + 1 == r) return a[l];

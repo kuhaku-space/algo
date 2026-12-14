@@ -21,7 +21,7 @@ int main(void) {
         for (int i = 0; i < n - k + 1; ++i) ans_prefix = std::max(ans_prefix, ps.sum(i, i + k));
 
         // スライディングウィンドウを維持しながら上位 k 件の和を求める版。
-        maximum_sum<int> ms(k);
+        MaximumSum<int> ms(k);
         int ans_heap = std::numeric_limits<int>::lowest();
         for (int i = 0; i < n; ++i) {
             ms.insert(a[i]);

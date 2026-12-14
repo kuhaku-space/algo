@@ -5,7 +5,7 @@
 #include "linalg/static_matrix.hpp"
 #include "number_theory/modint.hpp"
 
-using Mint = dynamic_modint<0>;
+using Mint = DynamicModint<0>;
 
 int main(void) {
     std::int64_t a, b, c, d, s, t, n;

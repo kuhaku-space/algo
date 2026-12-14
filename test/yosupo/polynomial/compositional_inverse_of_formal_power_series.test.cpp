@@ -3,7 +3,7 @@
 #include <vector>
 #include "convolution/formal_power_series.hpp"
 
-using Mint = modint998;
+using Mint = Modint998;
 
 int main(void) {
     int n;

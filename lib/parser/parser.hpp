@@ -291,7 +291,7 @@ struct ExpressionParser {
 
 /// @brief 標準的な四則演算パーサを構築する
 /// @details `+` `-` `*` `/`・単項 `±`・括弧・非負整数リテラルに対応。
-///   値型 `T` は算術演算を持てば何でもよい (`long long`・`modint` 等)。
+///   値型 `T` は算術演算を持てば何でもよい (`long long`・`Modint` 等)。
 /// @complexity $O(1)$
 template <class T = long long>
 ExpressionParser<T> arithmetic_parser() {

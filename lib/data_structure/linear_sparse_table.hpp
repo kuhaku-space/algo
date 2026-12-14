@@ -31,7 +31,7 @@ struct fixed_stack {
 /// @details 冪等なモノイドを仮定する。
 /// @complexity 構築は $O(n)$、区間積は $O(1)$
 template <monoid M>
-struct linear_sparse_table {
+struct LinearSparseTable {
   private:
     using T = M::value_type;
     static constexpr int W = 64;
@@ -39,11 +39,11 @@ struct linear_sparse_table {
   public:
     /// @brief 空のtableを構築する
     /// @complexity $O(1)$
-    linear_sparse_table() = default;
+    LinearSparseTable() = default;
 
     /// @brief 列vから構築する
     /// @complexity $O(n)$
-    linear_sparse_table(const std::vector<T> &v) : _size(v.size()), data(v) {
+    LinearSparseTable(const std::vector<T> &v) : _size(v.size()), data(v) {
         int n = v.size();
         int b = n / W;
         internal::fixed_stack<int, W + 1> st;
@@ -81,7 +81,7 @@ struct linear_sparse_table {
             }
             word_data[b] = bits;
         }
-        block_table = sparse_table<M>(u);
+        block_table = SparseTable<M>(u);
     }
 
     /// @brief k番目の値を返す
@@ -104,7 +104,7 @@ struct linear_sparse_table {
   private:
     int _size;
     std::vector<T> data;
-    sparse_table<M> block_table;
+    SparseTable<M> block_table;
     std::vector<std::vector<std::uint64_t>> word_data;
 
     T word_prod(int l, int r) const {

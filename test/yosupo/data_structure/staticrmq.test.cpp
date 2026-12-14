@@ -12,9 +12,9 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
-    sparse_table<Min<int>> st(a);
-    disjoint_sparse_table<Min<int>> st_disjoint(a);
-    linear_sparse_table<Min<int>> st_linear(a);
+    SparseTable<Min<int>> st(a);
+    DisjointSparseTable<Min<int>> st_disjoint(a);
+    LinearSparseTable<Min<int>> st_linear(a);
     while (q--) {
         int l, r;
         std::cin >> l >> r;
