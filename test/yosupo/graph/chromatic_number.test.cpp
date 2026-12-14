@@ -5,8 +5,8 @@
 int main(void) {
     int n, m;
     std::cin >> n >> m;
-    MatrixGraph<void> g(n);
-    g.input_edges(m, 0);
+    UndirectedMatrixGraph<void> g(n);
+    g.input_edge(m, 0);
     std::cout << chromatic_number(g) << '\n';
 
     return 0;
