@@ -2,10 +2,10 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include "graph/auxiliary_tree.hpp"
 #include "graph/edge_input.hpp"
+#include "graph/heavy_light_decomposition.hpp"
 #include "segtree/segment_tree.hpp"
-#include "tree/auxiliary_tree.hpp"
-#include "tree/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n;

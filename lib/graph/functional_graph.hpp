@@ -2,8 +2,8 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
+#include "graph/heavy_light_decomposition.hpp"
 #include "internal/internal_csr.hpp"
-#include "tree/heavy_light_decomposition.hpp"
 
 /// @brief 各頂点の出次数が1のfunctional graph
 /// @complexity 構築は $O(V)$、単一頂点の遷移・距離問合せは $O(\log V)$

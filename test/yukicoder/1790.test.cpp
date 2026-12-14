@@ -3,8 +3,8 @@
 #include <iostream>
 #include <tuple>
 #include <vector>
+#include "graph/euler_tour_tree.hpp"
 #include "graph/graph.hpp"
-#include "tree/euler_tour_tree.hpp"
 
 int main(void) {
     int n;

@@ -3,7 +3,7 @@
 #include <iostream>
 #include <utility>
 #include "graph/edge_input.hpp"
-#include "tree/rerooting.hpp"
+#include "graph/rerooting.hpp"
 
 struct Monoid {
     using T = std::pair<std::int64_t, std::int64_t>;

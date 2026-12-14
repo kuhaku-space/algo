@@ -57,7 +57,7 @@ struct TreeInfo {
 /// @code
 /// #include <iostream>
 /// #include "graph/graph.hpp"
-/// #include "tree/tree_function.hpp"
+/// #include "graph/tree_function.hpp"
 ///
 /// int main() {
 ///     // 1 -(5)- 0 -(1)- 2 -(2)- 3
@@ -171,7 +171,7 @@ struct TreeCenter {
 /// @code
 /// #include <iostream>
 /// #include "graph/graph.hpp"
-/// #include "tree/tree_function.hpp"
+/// #include "graph/tree_function.hpp"
 ///
 /// int main() {
 ///     // 0 - 1 - 2 - 3

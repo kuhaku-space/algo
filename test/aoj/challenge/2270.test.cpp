@@ -5,7 +5,7 @@
 #include "algorithm/coordinate_compression.hpp"
 #include "data_structure/wavelet_matrix_rectangle_sum.hpp"
 #include "graph/edge_input.hpp"
-#include "tree/linear_lca.hpp"
+#include "graph/linear_lca.hpp"
 
 int main(void) {
     int n, q;

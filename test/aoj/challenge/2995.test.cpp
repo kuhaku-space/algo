@@ -6,8 +6,8 @@
 #include <vector>
 #include "data_structure/dynamic_union_find.hpp"
 #include "data_structure/union_find.hpp"
+#include "graph/dsu_on_tree.hpp"
 #include "graph/edge_input.hpp"
-#include "tree/dsu_on_tree.hpp"
 
 // 固定サイズ UnionFind を使う版。
 template <class G>

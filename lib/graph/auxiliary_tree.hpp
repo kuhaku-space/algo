@@ -2,10 +2,10 @@
 #include <algorithm>
 #include <utility>
 #include <vector>
+#include "graph/euler_tour.hpp"
 #include "graph/graph.hpp"
-#include "tree/euler_tour.hpp"
-#include "tree/linear_lca.hpp"
-#include "tree/rooted_tree.hpp"
+#include "graph/linear_lca.hpp"
+#include "graph/rooted_tree.hpp"
 
 /// @brief auxiliary tree（補助木 / virtual tree）
 /// @details コンストラクタで LCA・Euler tour を前計算し、build(vs) で指定頂点集合に対する

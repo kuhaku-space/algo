@@ -2,7 +2,7 @@
 #include <iostream>
 #include "graph/block_cut_tree.hpp"
 #include "graph/graph.hpp"
-#include "tree/heavy_light_decomposition.hpp"
+#include "graph/heavy_light_decomposition.hpp"
 
 int main(void) {
     int n, m;

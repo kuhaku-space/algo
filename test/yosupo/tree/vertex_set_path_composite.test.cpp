@@ -1,9 +1,9 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/vertex_set_path_composite
 #include <iostream>
 #include <vector>
+#include "graph/segment_tree_on_tree.hpp"
 #include "number_theory/modint.hpp"
 #include "segtree/monoid.hpp"
-#include "tree/segment_tree_on_tree.hpp"
 
 using Mint = modint998;
 using M = Affine<Mint>;

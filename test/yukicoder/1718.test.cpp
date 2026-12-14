@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/graph.hpp"
-#include "tree/rerooting.hpp"
+#include "graph/rerooting.hpp"
 
 // 各始点 X について、全どんぐり頂点を訪れる最小移動数を求める。
 // 戻る必要はないので、答 = 2 * |Steiner木(どんぐり ∪ {X}) の辺数| - max(X からどんぐりまでの距離)。

@@ -1,7 +1,7 @@
 #pragma once
 #include <utility>
 #include <vector>
-#include "tree/rooted_tree.hpp"
+#include "graph/rooted_tree.hpp"
 
 /// @brief Cartesian Tree を返す
 /// @details 添字 $0, \dots, n - 1$ を頂点とし、各部分木の根がその部分木の中で値が最小の添字になる二分木を作る。
@@ -14,7 +14,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "tree/cartesian_tree.hpp"
+/// #include "graph/cartesian_tree.hpp"
 ///
 /// int main() {
 ///     std::vector<int> a = {3, 1, 4, 1, 5, 9, 2};

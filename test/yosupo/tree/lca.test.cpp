@@ -3,8 +3,8 @@
 #include <iostream>
 #include <vector>
 #include "graph/edge_input.hpp"
-#include "tree/heavy_light_decomposition.hpp"
-#include "tree/linear_lca.hpp"
+#include "graph/heavy_light_decomposition.hpp"
+#include "graph/linear_lca.hpp"
 
 int main(void) {
     int n, q;

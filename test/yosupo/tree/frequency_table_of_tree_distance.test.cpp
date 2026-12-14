@@ -3,8 +3,8 @@
 #include <iostream>
 #include <vector>
 #include "convolution/fft.hpp"
+#include "graph/centroid_decomposition.hpp"
 #include "graph/edge_input.hpp"
-#include "tree/centroid_decomposition.hpp"
 
 int main(void) {
     int n;

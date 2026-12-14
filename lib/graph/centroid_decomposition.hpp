@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 #include "graph/graph.hpp"
-#include "tree/rooted_tree.hpp"
+#include "graph/rooted_tree.hpp"
 
 /// @brief 重心分解
 /// @details 木を重心で再帰的に分解する。重心分解木を `RootedTree` として保持し、`run` で
@@ -173,7 +173,7 @@ struct CentroidDecomposition {
 /// @code
 /// #include <iostream>
 /// #include "graph/graph.hpp"
-/// #include "tree/centroid_decomposition.hpp"
+/// #include "graph/centroid_decomposition.hpp"
 ///
 /// int main() {
 ///     // 0 - 1 - 2 - 3 - 4 のパス

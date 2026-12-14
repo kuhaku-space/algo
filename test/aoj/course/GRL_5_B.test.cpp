@@ -3,7 +3,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/graph.hpp"
-#include "tree/rerooting.hpp"
+#include "graph/rerooting.hpp"
 
 // 各頂点を根としたときの木の高さ（その頂点から最も遠い葉までの距離）。
 // op = max、f = 辺重みを足す、g = 集約値をそのまま返す（頂点データは使わない）。

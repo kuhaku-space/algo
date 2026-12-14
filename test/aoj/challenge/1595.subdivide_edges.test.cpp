@@ -2,7 +2,7 @@
 #include <iostream>
 #include "graph/edge_input.hpp"
 #include "graph/subdivide_edges.hpp"
-#include "tree/tree_function.hpp"
+#include "graph/tree_function.hpp"
 
 int main(void) {
     int n;

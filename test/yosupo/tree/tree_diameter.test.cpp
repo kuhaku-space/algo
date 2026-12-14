@@ -4,7 +4,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/edge_input.hpp"
-#include "tree/tree_function.hpp"
+#include "graph/tree_function.hpp"
 
 int main(void) {
     int n;

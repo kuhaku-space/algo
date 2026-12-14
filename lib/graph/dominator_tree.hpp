@@ -4,8 +4,8 @@
 #include <utility>
 #include <vector>
 #include "graph/graph.hpp"
+#include "graph/rooted_tree.hpp"
 #include "internal/internal_csr.hpp"
-#include "tree/rooted_tree.hpp"
 
 /// @brief 支配木を返す（Lengauer-Tarjan 法）
 /// @details 始点 `root` から到達可能な各頂点 $v \ne root$ について、その直接支配点

@@ -13,7 +13,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "tree/rooted_tree.hpp"
+/// #include "graph/rooted_tree.hpp"
 ///
 /// int main() {
 ///     // 根 0、0 の子が 1・2、1 の子が 3。頂点 4 は根から到達できない

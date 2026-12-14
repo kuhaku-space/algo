@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/1595
 #include <iostream>
 #include "graph/edge_input.hpp"
-#include "tree/tree_function.hpp"
+#include "graph/tree_function.hpp"
 
 int main(void) {
     int n;

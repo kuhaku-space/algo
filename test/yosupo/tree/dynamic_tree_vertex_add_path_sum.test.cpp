@@ -4,7 +4,7 @@
 #include <iostream>
 #include <iterator>
 #include <vector>
-#include "tree/link_cut_tree.hpp"
+#include "graph/link_cut_tree.hpp"
 
 int main(void) {
     int n, q;

@@ -3,8 +3,8 @@
 #include <utility>
 #include <vector>
 #include "graph/graph.hpp"
+#include "graph/rerooting.hpp"
 #include "number_theory/modint.hpp"
-#include "tree/rerooting.hpp"
 
 using Mint = modint998;
 
