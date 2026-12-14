@@ -10,7 +10,7 @@ constexpr std::int64_t INF = 1000000000000000003;
 int main(void) {
     int v, e;
     std::cin >> v >> e;
-    matrix_graph<std::int64_t> g(v, INF);
+    MatrixGraph<std::int64_t> g(v, INF);
     while (e--) {
         int s, t, d;
         std::cin >> s >> t >> d;

@@ -12,7 +12,7 @@ int main(void) {
         int n, m, l;
         std::cin >> n >> m >> l;
         if (!n) break;
-        matrix_graph<int> g(n, Inf);
+        MatrixGraph<int> g(n, Inf);
         while (m--) {
             int u, v, w;
             std::cin >> u >> v >> w;
