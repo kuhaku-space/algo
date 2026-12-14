@@ -204,11 +204,11 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
 
     /// @brief 頂点を持たないグラフを構築する
     /// @complexity $O(1)$
-    ListGraph() : Base(), edges(), edge_list() {}
+    ListGraph() : Base(), edges(), pos() {}
 
     /// @brief v頂点のグラフを構築する
     /// @complexity $O(V)$
-    explicit ListGraph(int v) : Base(v), edges(v), edge_list() {}
+    explicit ListGraph(int v) : Base(v), edges(v), pos() {}
 
     /// @brief 頂点iの隣接辺列を取得する
     /// @complexity $O(1)$
@@ -217,36 +217,17 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
         return edges[i];
     }
 
-    /// @brief 頂点iの隣接辺列を変更可能な参照で取得する
-    /// @complexity $O(1)$
-    auto &operator[](int i) {
-        assert(0 <= i && i < _size);
-        return edges[i];
-    }
-
     /// @brief 頂点ごとの隣接辺列の先頭iteratorを返す
     /// @complexity $O(1)$
     auto begin() const { return edges.begin(); }
-
-    /// @brief 頂点ごとの隣接辺列の先頭iteratorを返す
-    /// @complexity $O(1)$
-    auto begin() { return edges.begin(); }
 
     /// @brief 頂点ごとの隣接辺列の終端iteratorを返す
     /// @complexity $O(1)$
     auto end() const { return edges.end(); }
 
-    /// @brief 頂点ごとの隣接辺列の終端iteratorを返す
-    /// @complexity $O(1)$
-    auto end() { return edges.end(); }
-
     /// @brief 全辺を平坦に走査する view
     /// @complexity viewの構築は $O(1)$、走査は $O(E)$
     auto all_edges() const { return edges | std::views::join; }
-
-    /// @brief 全辺を変更可能なviewとして平坦に走査する
-    /// @complexity viewの構築は $O(1)$、走査は $O(E)$
-    auto all_edges() { return edges | std::views::join; }
 
     /// @brief 各頂点の隣接リストにまとめて容量を予約する
     /// @complexity 再確保が起きる場合は現在の次数を $d$ として $O(d)$
@@ -257,15 +238,15 @@ struct ListGraph : internal::GraphBase<ListGraph<T, Directed>, T, Directed> {
 
   private:
     std::vector<std::vector<edge_type>> edges;
-    // ID 順の辺リスト（ID→辺の逆引き）。operator[] で隣接リストを並べ替えられても壊れないよう、
-    // 隣接リスト上の位置ではなく辺そのものを持つ
-    std::vector<edge_type> edge_list;
+    // 辺 ID ごとに、その ID で最初に格納した辺の位置（始点と隣接リスト上の添字）。
+    // 隣接リストは末尾への追加しかしないので位置は変わらず、get_edge はここから引く
+    std::vector<std::pair<int, int>> pos;
 
     void store_edge(const edge_type &e, bool first) {
+        if (first) pos.emplace_back(e.from(), (int)edges[e.from()].size());
         edges[e.from()].emplace_back(e);
-        if (first) edge_list.emplace_back(e);
     }
-    const edge_type &stored_edge(int id) const { return edge_list[id]; }
+    const edge_type &stored_edge(int id) const { return edges[pos[id].first][pos[id].second]; }
     template <class F>
     void for_each_stored_edge(F f) const {
         for (const auto &adj : edges) {
