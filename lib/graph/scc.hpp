@@ -1,5 +1,7 @@
 #pragma once
 #include <algorithm>
+#include <cassert>
+#include <type_traits>
 #include <utility>
 #include <vector>
 #include "graph/graph.hpp"
@@ -128,15 +130,27 @@ std::vector<int> scc(const internal::Csr<int> &g) {
     return comp;
 };
 
-/// @brief 有向非巡回グラフの構築
-/// @tparam G 重み付きグラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @brief 強連結成分を 1 頂点に縮約したグラフ（DAG）を返す
+/// @param comp `scc(g)` が返す各頂点の成分番号
+/// @return 頂点数が成分数の有向グラフ。成分をまたぐ辺を重みを保ってすべて残す（多重辺もそのまま）。
+///         重みなしグラフなら `list_graph<void>` を返す。
+/// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
 /// @complexity $O(V+E)$
-template <weighted_graph_type G>
-list_graph<graph_weight_t<G>> make_directed_acyclic_graph(const G &g, const std::vector<int> &v) {
-    list_graph<graph_weight_t<G>> res(*std::max_element(v.begin(), v.end()) + 1);
-    for (auto &e : g.all_edges()) {
-        int x = v[e.from()], y = v[e.to()];
-        if (x != y) res.add_edge(x, y, e.weight());
+template <graph_type G>
+list_graph<graph_weight_arg_t<G>> make_directed_acyclic_graph(const G &g, const std::vector<int> &comp) {
+    using W = graph_weight_arg_t<G>;
+    int n = g.size();
+    assert((int)comp.size() == n);
+    int k = 0;
+    for (int c : comp) k = std::max(k, c + 1);
+    list_graph<W> res(k);
+    for (int v = 0; v < n; ++v) {
+        for (auto &e : g[v]) {
+            int x = comp[v], y = comp[e.to()];
+            if (x == y) continue;
+            if constexpr (std::is_void_v<W>) res.add_edge(x, y);
+            else res.add_edge(x, y, e.weight());
+        }
     }
     return res;
 }

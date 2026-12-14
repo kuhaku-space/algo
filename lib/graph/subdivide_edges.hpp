@@ -9,20 +9,6 @@
 /// 経路の長さがちょうど 2 倍になるので、木の直径が偶数になって中心が 1 頂点に定まるなど、
 /// 偶奇による場合分けを消したいときに使う。
 
-namespace internal {
-
-template <graph_type G>
-struct SubdividedWeight {
-    using type = void;
-};
-
-template <properly_weighted_graph_type G>
-struct SubdividedWeight<G> {
-    using type = std::remove_cvref_t<graph_weight_t<G>>;
-};
-
-}  // namespace internal
-
 /// @brief 各辺に中点を追加したグラフを返す
 /// @details 辺 ID が `i` の辺 $u \to v$ を、新しい頂点 $n + i$ を挟んだ 2 本の辺
 /// $u \to n + i$・$n + i \to v$ に置き換える。元の頂点の番号は変わらない。
@@ -53,7 +39,7 @@ struct SubdividedWeight<G> {
 /// @endcode
 template <graph_type G>
 auto subdivide_edges(const G &g) {
-    using W = typename internal::SubdividedWeight<G>::type;
+    using W = graph_weight_arg_t<G>;
     int n = g.size();
     // 辺 ID ごとに始点・終点と、格納された向きの本数（無向辺なら 2）を集める
     std::vector<int> from, to, cnt;
