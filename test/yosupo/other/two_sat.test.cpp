@@ -7,22 +7,21 @@ int main(void) {
     std::string tmp;
     int n, m;
     std::cin >> tmp >> tmp >> n >> m;
-    two_sat ts(n);
+    TwoSat ts(n);
     while (m--) {
         int a, b, c;
         std::cin >> a >> b >> c;
         bool f = true, g = true;
         if (a < 0) a = -a, f = false;
         if (b < 0) b = -b, g = false;
-        ts.add(a - 1, f, b - 1, g);
+        ts.add_clause(a - 1, f, b - 1, g);
     }
-    auto v = ts.solve();
-    if (!ts.is_satisfy(v)) {
+    if (!ts.satisfiable()) {
         std::cout << "s UNSATISFIABLE\n";
         return 0;
     }
     std::cout << "s SATISFIABLE\n";
-    auto u = ts.build(v);
+    const auto &u = ts.answer();
     std::vector<int> ans(n);
     for (int i = 0; i < n; ++i) ans[i] = (u[i] ? i + 1 : -i - 1);
     std::cout << "v ";
