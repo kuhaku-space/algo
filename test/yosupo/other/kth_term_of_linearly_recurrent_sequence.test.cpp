@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/kth_term_of_linearly_recurrent_sequence
 #include <iostream>
 #include <vector>
-#include "linalg/linear_recurrence.hpp"
+#include "convolution/linear_recurrence.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;

@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "dp/convex_hull_trick.hpp"
+#include "data_structure/convex_hull_trick.hpp"
 
 int main(void) {
     int n;

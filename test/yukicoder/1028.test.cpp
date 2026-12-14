@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://yukicoder.me/problems/no/1028
 #include <iostream>
 #include <vector>
-#include "dp/slope_trick.hpp"
+#include "data_structure/slope_trick.hpp"
 
 int main(void) {
     int n;

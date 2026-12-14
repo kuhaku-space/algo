@@ -24,7 +24,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "dp/traced.hpp"
+/// #include "data_structure/traced.hpp"
 ///
 /// int main() {
 ///     // 段 i から i+1 へ a[i]、i+2 へ b[i] のコストで進むときの最小コストと経路

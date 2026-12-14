@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
-#include "dp/path_recorder.hpp"
+#include "data_structure/path_recorder.hpp"
 
 int main(void) {
     int n;

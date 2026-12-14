@@ -8,7 +8,7 @@
 #include <queue>
 #include <utility>
 #include <vector>
-#include "dp/traced.hpp"
+#include "data_structure/traced.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/shortest_path.hpp"

@@ -3,7 +3,7 @@
 #include <iostream>
 #include <utility>
 #include <vector>
-#include "dp/convex_hull_trick.hpp"
+#include "data_structure/convex_hull_trick.hpp"
 
 // k 個の扉を開けたときの危険度（連続して開いた扉の和の二乗の総和）の最小値を
 // k = 1..N について求める。仮想的な仕切りを位置 0 と N+1 に置くと、

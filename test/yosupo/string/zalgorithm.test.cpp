@@ -4,7 +4,7 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
-#include "string/hash_int.hpp"
+#include "number_theory/hash_int.hpp"
 #include "string/rolling_hash.hpp"
 #include "string/z_algorithm.hpp"
 

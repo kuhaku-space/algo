@@ -3,7 +3,7 @@
 #include <iostream>
 #include <numeric>
 #include <vector>
-#include "dp/subset_sum.hpp"
+#include "algorithm/subset_sum.hpp"
 
 int main(void) {
     int n;

@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/find_linear_recurrence
 #include <iostream>
 #include <vector>
-#include "linalg/berlekamp_massey.hpp"
+#include "convolution/berlekamp_massey.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
