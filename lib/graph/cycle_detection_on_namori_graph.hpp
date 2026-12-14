@@ -3,7 +3,10 @@
 #include "graph/graph.hpp"
 
 /// @brief なもりグラフ上のサイクル検出
+/// @details 各連結成分がちょうど 1 つの閉路を持つ無向グラフ（なもりグラフ）で、閉路と、
+///          閉路へ向かう木の向きを求める。
 /// @tparam G グラフ型（`list_graph<T>` / `csr_graph<T>` のいずれでも可）
+/// @return 長さ $V$ の配列。閉路上の頂点は $-1$、それ以外の頂点は閉路へ 1 歩近づく隣接頂点
 /// @complexity $O(V+E)$
 template <graph_type G>
 std::vector<int> cycle_detection_on_namori_graph(const G &g) {

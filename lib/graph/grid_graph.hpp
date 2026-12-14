@@ -22,6 +22,7 @@
 /// @note 辺を保持しないので、全辺を列挙する `all_edges()` や `edge_count()` は持たない。
 ///       それらを使うアルゴリズム（`scc`、`kruskal` など）には `to_list_graph()` で詰め替えて渡す。
 /// @note 辺 ID は有向辺ごとに `v * K + k`（`k` は方向の添字）で、無向辺の往復は別 ID になる。
+///       そのため、往復が同じ ID であることを前提にする `LowLink` や `cycle_detection_undirected` には使えない。
 /// @code
 /// #include <iostream>
 /// #include <optional>
