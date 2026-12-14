@@ -1,6 +1,4 @@
 #pragma once
-#include <algorithm>
-#include <cassert>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -97,28 +95,3 @@ std::vector<int> strongly_connected_components(const G &g) {
 /// @return `strongly_connected_components(const G &)` と同じくトポロジカル順の成分番号
 /// @complexity $O(V+E)$
 inline std::vector<int> strongly_connected_components(const internal::Csr<int> &g) { return internal::scc_impl(g); }
-
-/// @brief 強連結成分を 1 頂点に縮約したグラフ（DAG）を返す
-/// @param comp `strongly_connected_components(g)` が返す各頂点の成分番号
-/// @return 頂点数が成分数の有向グラフ。成分をまたぐ辺を重みを保ってすべて残す（多重辺もそのまま）。
-///         重みなしグラフなら `ListGraph<void>` を返す。
-/// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
-/// @complexity $O(V+E)$
-template <graph_type G>
-ListGraph<graph_weight_arg_t<G>> condensation(const G &g, const std::vector<int> &comp) {
-    using W = graph_weight_arg_t<G>;
-    int n = g.size();
-    assert((int)comp.size() == n);
-    int k = 0;
-    for (int c : comp) k = std::max(k, c + 1);
-    ListGraph<W> res(k);
-    for (int v = 0; v < n; ++v) {
-        for (auto &e : g[v]) {
-            int x = comp[v], y = comp[e.to()];
-            if (x == y) continue;
-            if constexpr (std::is_void_v<W>) res.add_edge(x, y);
-            else res.add_edge(x, y, e.weight());
-        }
-    }
-    return res;
-}
