@@ -13,8 +13,8 @@
 /// @return 二部グラフなら各頂点の色（0/1）の割り当て、そうでなければ `std::nullopt`
 /// @complexity $O(V+E)$
 template <graph_type G>
+requires(!directed_graph_type<G>)
 std::optional<std::vector<int>> bipartite_coloring(const G &g) {
-    static_assert(!directed_graph_type<G>, "bipartite_coloring には無向グラフを渡す");
     int n = g.size();
     std::vector<int> color(n, -1);
     // 反復 DFS（再帰だと深いグラフでスタックオーバーフローしうる）

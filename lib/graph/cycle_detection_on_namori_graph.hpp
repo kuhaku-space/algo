@@ -10,8 +10,8 @@
 /// @return 長さ $V$ の配列。閉路上の頂点は $-1$、それ以外の頂点は閉路へ 1 歩近づく隣接頂点
 /// @complexity $O(V+E)$
 template <graph_type G>
+requires(!directed_graph_type<G>)
 std::vector<int> cycle_detection_on_namori_graph(const G &g) {
-    static_assert(!directed_graph_type<G>, "cycle_detection_on_namori_graph には無向グラフを渡す");
     int n = g.size();
     std::vector<int> cnt(n);
     std::vector<int> st;
