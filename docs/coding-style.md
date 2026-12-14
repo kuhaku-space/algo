@@ -3,10 +3,15 @@
 ## 置き場所と include
 
 - include ルートは `lib/`。ヘッダ間も `lib/` からの相対パスで書く（`#include "number_theory/modint.hpp"`）。
-- データ構造は `lib/data_structure/` に置き、ファミリ専用のディレクトリを作らない。例外は名前で判別できる `segtree/`・`heap/`・`persistent_ds/`（名前に `persistent` を含むものすべて）だけ。
+- ディレクトリは上から順に、最初に当てはまるものにする。
+  1. 名前に `persistent` を含む → `persistent_ds/`
+  2. 分野に固有（グラフ・フロー・文字列・幾何・数論・組合せ・畳み込み・線形代数・DP・式の解析・乱数） → その分野。木専用のもの（HLD など）も `graph/`、CHT・Slope Trick も `dp/`
+  3. モノイド・半環など代数構造の定義 → `algebra/`
+  4. 分野を問わず列・集合への問い合わせに答える構造 → `data_structure/`
+  5. 分野を問わない手法・関数 → `algorithm/`
+- セグ木・ヒープなどファミリ専用のディレクトリを作らない（ファミリの境界は曖昧で、置き場所を思い出す必要が生じる）。
 - 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`StringSuffixAutomaton`、`StaticModint`。
 - 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。
-- グラフと木のアルゴリズム・データ構造は、木専用のもの（HLD・link-cut tree など）も `lib/graph/` に置く。
 
 ## 基本
 

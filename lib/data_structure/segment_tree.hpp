@@ -4,7 +4,7 @@
 #include <cassert>
 #include <utility>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @file
 /// @brief セグメント木 (SegmentTree)
@@ -22,7 +22,7 @@
 /// @code
 /// #include <iostream>
 /// #include <vector>
-/// #include "segtree/segment_tree.hpp"
+/// #include "data_structure/segment_tree.hpp"
 ///
 /// int main() {
 ///     std::vector<long long> a = {2, 1, 4, 3};

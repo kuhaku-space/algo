@@ -2,7 +2,7 @@
 #include <bit>
 #include <cassert>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 双対セグメント木
 /// @complexity 構築は $O(n)$、点取得・区間作用は $O(\log n)$

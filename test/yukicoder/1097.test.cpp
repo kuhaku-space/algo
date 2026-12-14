@@ -2,8 +2,8 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "algorithm/doubling.hpp"
-#include "segtree/monoid.hpp"
 
 int main(void) {
     int n;

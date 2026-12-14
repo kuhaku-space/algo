@@ -2,7 +2,7 @@
 #include <cassert>
 #include <functional>
 #include <utility>
-#include "heap/erasable_priority_queue.hpp"
+#include "data_structure/erasable_priority_queue.hpp"
 
 /// @brief 多重集合の小さい方または大きい方からk個の総和を管理する
 /// @details `MinimumSum<T>` は最小k個、`MaximumSum<T>` は最大k個を管理する。

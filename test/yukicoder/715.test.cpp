@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <iostream>
 #include <vector>
-#include "algorithm/mex.hpp"
+#include "data_structure/mex.hpp"
 
 int main(void) {
     int n;

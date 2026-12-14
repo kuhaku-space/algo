@@ -21,7 +21,7 @@
 include ルートは `lib/` です。各ヘッダは `lib/` からの相対パスで参照します。
 
 ```cpp
-#include "segtree/segment_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 #include "number_theory/modint.hpp"
 ```
 
@@ -35,21 +35,21 @@ g++ -std=c++23 -I lib your_solution.cpp
 
 | ディレクトリ                                 | 内容                                                                                      |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`lib/algorithm/`](lib/algorithm/)           | 二分探索・座標圧縮・累積和・ダブリング・Mo's algorithm・LIS・転倒数 など                  |
-| [`lib/data_structure/`](lib/data_structure/) | Fenwick Tree・Sparse Table・Union-Find・Wavelet Matrix・順序集合・Binary Trie・SWAG・領域木 など |
-| [`lib/segtree/`](lib/segtree/)               | セグメント木・遅延セグメント木・双対セグメント木・動的セグメント木・モノイド定義          |
-| [`lib/heap/`](lib/heap/)                     | Binary / Fibonacci / Leftist / Skew / Radix / Interval ヒープ・削除可能 PQ・k 番目和      |
+| [`lib/algorithm/`](lib/algorithm/) | 二分探索・座標圧縮・ダブリング・Mo's algorithm・LIS・転倒数・最大長方形 など |
+| [`lib/data_structure/`](lib/data_structure/) | セグメント木（遅延・双対・動的・2D）・ヒープ（Binary / Fibonacci / Radix / Interval など）・Fenwick Tree・累積和・Sparse Table・Union-Find・Wavelet Matrix・順序集合・Binary Trie・SWAG・領域木・Mex・hash-consing など |
+| [`lib/algebra/`](lib/algebra/) | モノイド・半環の定義 |
 | [`lib/persistent_ds/`](lib/persistent_ds/)   | 永続・部分永続データ構造（配列・セグメント木・スタック/キュー・Union-Find）                |
 | [`lib/dp/`](lib/dp/)                         | Convex Hull Trick・Li Chao Tree・Slope Trick・monotone minima                             |
-| [`lib/number_theory/`](lib/number_theory/)   | modint・多倍長整数・分数・素数判定/列挙・篩・素因数分解・CRT・floor sum・mod 平方根 など  |
-| [`lib/combinatorics/`](lib/combinatorics/)   | 二項係数・スターリング数等の列挙・ベル数・分割数・offline binomial sum                    |
+| [`lib/number_theory/`](lib/number_theory/) | modint・多倍長整数・分数・素数判定/列挙・篩・素因数分解・CRT・Garner・floor sum・mod 平方根 など |
+| [`lib/combinatorics/`](lib/combinatorics/) | 二項係数・スターリング数等の列挙・ベル数・分割数・整数分割の列挙・offline binomial sum |
 | [`lib/linalg/`](lib/linalg/)                 | 行列・Berlekamp-Massey・きたまさ法（線形漸化式）                                          |
-| [`lib/convolution/`](lib/convolution/)       | FFT・NTT・形式的冪級数・subset convolution・Garner                                        |
-| [`lib/graph/`](lib/graph/)                   | Dijkstra・Bellman-Ford・SCC・2-SAT・最小全域木・グリッドグラフ・functional graph・トポロジカルソート・HLD・LCA・重心分解・Euler Tour・Link-Cut Tree・全方位木 DP・Static Top Tree など |
+| [`lib/convolution/`](lib/convolution/) | FFT・NTT・形式的冪級数・subset convolution |
+| [`lib/graph/`](lib/graph/) | Dijkstra・Bellman-Ford・SCC・2-SAT・最小全域木・グリッドグラフ・functional graph・トポロジカルソート・HLD・LCA・重心分解・Euler Tour・Link-Cut Tree・全方位木 DP・Static Top Tree・グラフ上の文脈自由到達可能性 など |
 | [`lib/flow/`](lib/flow/)                     | 最大流・下限付き最大流・最小費用流・Hopcroft-Karp                                         |
 | [`lib/string/`](lib/string/)                 | Suffix Array・Z-algorithm・KMP・Aho-Corasick・Rolling Hash（ハッシュ用整数）・回文木 など |
 | [`lib/geometry/`](lib/geometry/)             | 2D 幾何（点・線分・円）・多角形・凸包・半平面交差・最近点対・最小包含円/球・マンハッタン MST・長方形和集合の面積・kd-tree など |
-| [`lib/random/`](lib/random/)                 | xorshift128・xoroshiro128・xoshiro128・SplitMix64                                            |
+| [`lib/parser/`](lib/parser/) | 式パーサ・曖昧な式の全評価順序 |
+| [`lib/random/`](lib/random/) | xorshift128・xoroshiro128・xoshiro128・SplitMix64・Zobrist ハッシュ |
 | [`lib/internal/`](lib/internal/)             | 他ヘッダから利用する内部ユーティリティ（bit vector・CSR・型特性 など）                    |
 | [`lib/template/`](lib/template/)             | 提出用テンプレート（マクロ・高速入出力 など）                                             |
 

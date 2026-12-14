@@ -2,8 +2,8 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include "algebra/semiring.hpp"
 #include "linalg/matrix.hpp"
-#include "linalg/semiring.hpp"
 
 using S = SemiringValue<XorAnd<std::uint64_t>>;
 

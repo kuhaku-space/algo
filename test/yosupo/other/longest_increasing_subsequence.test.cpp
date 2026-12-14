@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/longest_increasing_subsequence
 #include <iostream>
 #include <vector>
-#include "string/misc.hpp"
+#include "algorithm/longest_increasing_subsequence.hpp"
 
 int main(void) {
     int n;

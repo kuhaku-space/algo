@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "algorithm/prefix_sum.hpp"
+#include "data_structure/prefix_sum.hpp"
 
 int main(void) {
     int n, q;

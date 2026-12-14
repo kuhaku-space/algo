@@ -3,7 +3,7 @@
 #include <functional>
 #include <stack>
 #include <utility>
-#include "heap/erasable_priority_queue.hpp"
+#include "data_structure/erasable_priority_queue.hpp"
 
 /// @brief Undo 可能 slope trick
 /// @details 以下では $N$ を、これまでに行った `add_x_minus_a` / `add_a_minus_x`

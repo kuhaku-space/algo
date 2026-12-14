@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/range_reverse_range_sum
 #include <iostream>
+#include "algebra/monoid.hpp"
 #include "data_structure/dynamic_sequence.hpp"
-#include "segtree/monoid.hpp"
 #include "template/sonic.hpp"
 
 int main(void) {

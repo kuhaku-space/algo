@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/DSL_5_B
 #include <algorithm>
 #include <iostream>
-#include "algorithm/prefix_sum_2d.hpp"
+#include "data_structure/prefix_sum_2d.hpp"
 
 int main(void) {
     constexpr int size = 1000;  // 座標の上限

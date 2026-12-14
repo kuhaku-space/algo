@@ -5,7 +5,7 @@
 #include <limits>
 #include <vector>
 #include "algorithm/coordinate_compression.hpp"
-#include "segtree/segment_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 
 struct S {
     std::int64_t x, s;

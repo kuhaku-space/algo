@@ -2,7 +2,7 @@
 #include <bit>
 #include <cassert>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 遅延評価セグメント木
 /// @see https://github.com/atcoder/ac-library/blob/master/atcoder/lazysegtree.hpp

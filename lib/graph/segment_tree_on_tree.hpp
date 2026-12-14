@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <utility>
 #include <vector>
-#include "segtree/segment_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 
 /// @brief Segment Tree on Tree
 /// @complexity 構築は $O(n)$、点更新は $O(\log n)$、経路積は $O(\log^2 n)$

@@ -1,9 +1,9 @@
 // competitive-verifier: PROBLEM https://yukicoder.me/problems/no/3227
 #include <iostream>
 #include <vector>
+#include "data_structure/segment_tree.hpp"
 #include "linalg/static_matrix.hpp"
 #include "number_theory/modint.hpp"
-#include "segtree/segment_tree.hpp"
 
 using Mint = DynamicModint<0>;
 using Mat = StaticMatrix<Mint, 2, 2>;

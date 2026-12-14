@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <unordered_set>
 #include <utility>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @see https://maspypy.com/モノイド作用に関する離散対数問題
 

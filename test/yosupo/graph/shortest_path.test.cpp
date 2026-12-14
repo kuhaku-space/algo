@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include "data_structure/fibonacci_heap.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/shortest_path.hpp"
-#include "heap/fibonacci_heap.hpp"
 
 int main(void) {
     int n, m, s, t;

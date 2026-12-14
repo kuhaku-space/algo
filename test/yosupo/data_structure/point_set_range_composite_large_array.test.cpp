@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/point_set_range_composite_large_array
 #include <iostream>
+#include "data_structure/dynamic_segment_tree.hpp"
 #include "number_theory/modint.hpp"
-#include "segtree/dynamic_segment_tree.hpp"
 
 using Mint = Modint998;
 

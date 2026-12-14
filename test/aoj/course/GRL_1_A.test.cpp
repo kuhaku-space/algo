@@ -3,10 +3,10 @@
 #include <iostream>
 #include <limits>
 #include <vector>
+#include "data_structure/dary_heap.hpp"
+#include "data_structure/fibonacci_heap.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/shortest_path.hpp"
-#include "heap/dary_heap.hpp"
-#include "heap/fibonacci_heap.hpp"
 
 int main(void) {
     int n, m, r;

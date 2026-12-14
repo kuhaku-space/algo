@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <utility>
 #include <vector>
-#include "segtree/monoid.hpp"
+#include "algebra/monoid.hpp"
 
 /// @brief 動的セグメント木
 /// @complexity 点更新・区間積は領域長を $n$ として $O(\log n)$

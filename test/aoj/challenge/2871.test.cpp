@@ -1,9 +1,9 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/2871
 #include <iostream>
 #include <vector>
+#include "data_structure/lazy_segment_tree.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/euler_tour.hpp"
-#include "segtree/lazy_segment_tree.hpp"
 
 struct S {
     int g, w;

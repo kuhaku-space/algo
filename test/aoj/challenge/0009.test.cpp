@@ -1,6 +1,6 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/0009
 #include <iostream>
-#include "algorithm/prefix_sum.hpp"
+#include "data_structure/prefix_sum.hpp"
 #include "number_theory/prime_number.hpp"
 
 Sieve<1000000> sieve;

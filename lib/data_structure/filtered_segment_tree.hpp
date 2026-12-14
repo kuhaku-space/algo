@@ -3,7 +3,7 @@
 #include <iterator>
 #include <vector>
 #include "algorithm/coordinate_compression.hpp"
-#include "segtree/segment_tree.hpp"
+#include "data_structure/segment_tree.hpp"
 
 /// @brief 要素を特定のキー（条件）でフィルタリングして区間取得を行えるセグメント木
 /// @tparam K フィルタリングに用いるキーの型

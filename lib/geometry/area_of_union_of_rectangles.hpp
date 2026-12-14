@@ -4,9 +4,9 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "algorithm/coordinate_compression.hpp"
-#include "segtree/lazy_segment_tree.hpp"
-#include "segtree/monoid.hpp"
+#include "data_structure/lazy_segment_tree.hpp"
 
 /// @file
 /// @brief 軸平行長方形の和集合の面積 (Area of Union of Rectangles)
