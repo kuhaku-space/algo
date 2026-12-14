@@ -2,11 +2,13 @@
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <utility>
 #include <vector>
 #include "graph/graph.hpp"
+#include "tree/rooted_tree.hpp"
 
 /// @brief 重心分解
-/// @details 木を重心で再帰的に分解する。重心分解木の親配列を保持し、`run` で
+/// @details 木を重心で再帰的に分解する。重心分解木を `RootedTree` として保持し、`run` で
 ///          各重心ごとの集計コールバックを呼べる。
 ///          - 重心分解木の再帰は深さ $O(\log n)$ なので再帰で実装する。
 ///          - 連結成分の走査・部分木サイズ計算・距離計算は深さ $n$ になりうるため
@@ -14,12 +16,12 @@
 /// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可。距離は辺数で数える）
 /// @complexity 構築・全重心の走査は $O(n \log n)$
 template <graph_type G>
-struct centroid_decomposition {
+struct CentroidDecomposition {
     /// @brief ある重心 `c` の回で渡される連結成分の情報。
     /// @details いずれの配列も頂点番号で添字付けされる。`order` に現れない頂点
     ///          （別成分や `used` 済み）の成分は未定義なので参照しないこと。
     /// @complexity 参照用viewで実行時計算量はない
-    struct component {
+    struct Component {
         int centroid;                   ///< この回の重心
         const std::vector<int> &order;  ///< 重心を根とする連結成分の頂点列（BFS 行きがけ順、先頭は重心）
         const std::vector<int> &par;    ///< 連結成分内で重心を根とした親（重心は -1）
@@ -31,22 +33,25 @@ struct centroid_decomposition {
     /// @brief 重心分解を実行する。
     /// @param g 木（無向辺で構築されていること）
     /// @complexity $O(n\log n)$
-    explicit centroid_decomposition(const G &g)
-        : g_(g), n_(g.size()), par_(n_, -1), used_(n_, false), comp_par_(n_), comp_dep_(n_), comp_top_(n_),
-          comp_sub_(n_) {
+    explicit CentroidDecomposition(const G &g)
+        : g_(g), n_(g.size()), used_(n_, false), comp_par_(n_), comp_dep_(n_), comp_top_(n_), comp_sub_(n_) {
         order_.reserve(n_);
-        if (n_ > 0) build(0, -1);
+        if (n_ > 0) {
+            std::vector<int> par(n_, -1);
+            int root = build(0, -1, par);
+            _tree = RootedTree(root, std::move(par));
+        }
     }
 
-    /// @brief 重心分解木における各頂点の親（根は -1）。
+    /// @brief 重心分解木を返す。根は木全体の重心で、重心 `c` の親は `c` を含む連結成分を切り出した 1 つ前の重心
     /// @complexity $O(1)$
-    const std::vector<int> &par() const { return par_; }
+    const RootedTree &tree() const { return _tree; }
 
     /// @brief 各重心ごとに集計コールバックを呼ぶ。
     /// @details 分解木の根（全体の重心）から順に、各重心 `c` について
     ///          `f(component)` を 1 回ずつ呼ぶ。`component` 内の配列は呼び出しごとに
     ///          使い回されるので、必要なら呼び出し中にコピーすること。
-    /// @param f `void(const component &)` 互換の呼び出し可能オブジェクト
+    /// @param f `void(const Component &)` 互換の呼び出し可能オブジェクト
     /// @complexity callbackを除き $O(n\log n)$
     template <class F>
     void run(F f) {
@@ -57,7 +62,7 @@ struct centroid_decomposition {
   private:
     const G &g_;
     int n_;
-    std::vector<int> par_;
+    RootedTree _tree;
     std::vector<bool> used_;
     std::vector<int> order_;                                      // 連結成分の BFS 行きがけ順（作業領域）
     std::vector<int> comp_par_, comp_dep_, comp_top_, comp_sub_;  // component 用作業領域
@@ -116,16 +121,18 @@ struct centroid_decomposition {
         return c;
     }
 
-    /// @brief 重心分解木を構築する（par_ を埋める）。重心の再帰のみ再帰。
+    /// @brief 重心分解木の親配列 par を埋める。重心の再帰のみ再帰。
     /// @details 親配列だけ必要なので連結成分のスキャンは traverse + find_centroid の 1 回で済む。
-    void build(int root, int p) {
+    /// @return この連結成分の重心
+    int build(int root, int p, std::vector<int> &par) {
         int total = traverse(root);
         int c = find_centroid(total);
-        par_[c] = p;
+        par[c] = p;
         for (auto e : g_[c]) {
             if (used_[e.to()]) continue;
-            build(e.to(), c);
+            build(e.to(), c, par);
         }
+        return c;
     }
 
     /// @brief 各重心で component を組み立てて f を呼びながら再帰する。重心の再帰のみ再帰。
@@ -147,7 +154,7 @@ struct centroid_decomposition {
             comp_top_[x] = (comp_par_[x] == c) ? x : comp_top_[comp_par_[x]];
         }
 
-        component info{c, order_, comp_par_, comp_dep_, comp_top_, comp_sub_};
+        Component info{c, order_, comp_par_, comp_dep_, comp_top_, comp_sub_};
         f(info);
 
         for (auto e : g_[c]) {
@@ -157,12 +164,28 @@ struct centroid_decomposition {
     }
 };
 
-/// @brief 重心分解木の親配列だけを返す簡易版。
-/// @param g 木
-/// @return `std::vector<int>` 重心分解木における各頂点の親（根は -1）
+/// @brief 重心分解木を返す
+/// @details `CentroidDecomposition<G>(g).tree()` と同じ。`run` が要らないときに使う。
 /// @tparam G グラフ型（`ListGraph<T>` / `CsrGraph<T>` のいずれでも可）
+/// @param g 木（無向辺で構築されていること）
+/// @return 頂点数が `g` と同じ `RootedTree`。根は木全体の重心で、頂点数 0 なら空
 /// @complexity $O(n\log n)$
+/// @code
+/// #include <iostream>
+/// #include "graph/graph.hpp"
+/// #include "tree/centroid_decomposition.hpp"
+///
+/// int main() {
+///     // 0 - 1 - 2 - 3 - 4 のパス
+///     UndirectedListGraph<void> g(5);
+///     for (int i = 0; i < 4; ++i) g.add_edge(i, i + 1);
+///     auto t = centroid_decomposition_tree(g);
+///     std::cout << t.root() << '\n';
+///     for (int v = 0; v < t.size(); ++v) std::cout << t.parent(v) << ' ';
+///     std::cout << '\n';
+/// }
+/// @endcode
 template <graph_type G>
-std::vector<int> centroid_decomposition_par(const G &g) {
-    return centroid_decomposition<G>(g).par();
+RootedTree centroid_decomposition_tree(const G &g) {
+    return CentroidDecomposition<G>(g).tree();
 }

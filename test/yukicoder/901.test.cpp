@@ -23,7 +23,7 @@ int main(void) {
     };
     f(f, 0, -1);
 
-    auxiliary_tree at(g);
+    AuxiliaryTree at(g);
     int q;
     std::cin >> q;
     while (q--) {
