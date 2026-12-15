@@ -117,19 +117,26 @@ struct Add {
 };
 
 /// @brief 積モノイド
+/// @details `T` が引数なしの `T::identity()` を持てばそれを単位元にする。`StaticMatrix` なら行列積のモノイドになる。
 /// @tparam T 要素の型
-/// @complexity 各演算 $O(1)$
+/// @complexity 各演算は `T` の乗算 1 回
 template <class T>
 struct Mul {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
-    /// @brief 乗法単位元1を返す
-    /// @complexity $O(1)$
-    static constexpr T id() noexcept { return T(1); }
+    /// @brief 乗法単位元（`T::identity()` があればそれ、なければ `T(1)`）を返す
+    /// @complexity `T::identity()` の計算量、なければ $O(1)$
+    static constexpr T id() {
+        if constexpr (requires {
+                          { T::identity() } -> std::convertible_to<T>;
+                      })
+            return T::identity();
+        else return T(1);
+    }
     /// @brief `lhs * rhs` を返す
-    /// @complexity $O(1)$
-    static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs * rhs; }
+    /// @complexity `T` の乗算 1 回
+    static constexpr T op(const T &lhs, const T &rhs) { return lhs * rhs; }
 
     /// @brief lhsをrhsへ乗算して作用する
     /// @complexity $O(1)$
