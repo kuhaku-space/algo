@@ -74,6 +74,75 @@ struct MinPlus {
     static constexpr T mul(const T &x, const T &y) noexcept { return x == zero() || y == zero() ? zero() : x + y; }
 };
 
+/// @brief 加法を max、乗法を min とする半環
+/// @details 加法単位元を `std::numeric_limits<T>::lowest()`、乗法単位元を `std::numeric_limits<T>::max()` で表す。
+/// 行列積で、経路上の辺の重みの最小値（ボトルネック）を最大化する値が求まる
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct MaxMin {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = T;
+    /// @brief 加法単位元 $-\infty$ を返す
+    /// @complexity $O(1)$
+    static constexpr T zero() noexcept { return std::numeric_limits<T>::lowest(); }
+    /// @brief 乗法単位元 $+\infty$ を返す
+    /// @complexity $O(1)$
+    static constexpr T one() noexcept { return std::numeric_limits<T>::max(); }
+    /// @brief `max(x, y)` を返す
+    /// @complexity $O(1)$
+    static constexpr T add(const T &x, const T &y) noexcept { return std::max(x, y); }
+    /// @brief `min(x, y)` を返す
+    /// @complexity $O(1)$
+    static constexpr T mul(const T &x, const T &y) noexcept { return std::min(x, y); }
+};
+
+/// @brief 加法を min、乗法を max とする半環
+/// @details 加法単位元を `std::numeric_limits<T>::max()`、乗法単位元を `std::numeric_limits<T>::lowest()` で表す。
+/// 行列積で、経路上の辺の重みの最大値を最小化する値が求まる
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct MinMax {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = T;
+    /// @brief 加法単位元 $+\infty$ を返す
+    /// @complexity $O(1)$
+    static constexpr T zero() noexcept { return std::numeric_limits<T>::max(); }
+    /// @brief 乗法単位元 $-\infty$ を返す
+    /// @complexity $O(1)$
+    static constexpr T one() noexcept { return std::numeric_limits<T>::lowest(); }
+    /// @brief `min(x, y)` を返す
+    /// @complexity $O(1)$
+    static constexpr T add(const T &x, const T &y) noexcept { return std::min(x, y); }
+    /// @brief `max(x, y)` を返す
+    /// @complexity $O(1)$
+    static constexpr T mul(const T &x, const T &y) noexcept { return std::max(x, y); }
+};
+
+/// @brief 加法を or、乗法を and とする bool の半環
+/// @details 行列積で到達可能性が求まる（`pow(k)` の成分はちょうど $k$ 歩で到達できるか）
+/// @complexity 各演算 $O(1)$
+struct OrAnd {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = bool;
+    /// @brief 加法単位元 `false` を返す
+    /// @complexity $O(1)$
+    static constexpr bool zero() noexcept { return false; }
+    /// @brief 乗法単位元 `true` を返す
+    /// @complexity $O(1)$
+    static constexpr bool one() noexcept { return true; }
+    /// @brief `x || y` を返す
+    /// @complexity $O(1)$
+    static constexpr bool add(const bool &x, const bool &y) noexcept { return x || y; }
+    /// @brief `x && y` を返す
+    /// @complexity $O(1)$
+    static constexpr bool mul(const bool &x, const bool &y) noexcept { return x && y; }
+};
+
 /// @brief 加法を xor、乗法を and とする半環
 /// @tparam T 符号なし整数型
 /// @complexity 各演算 $O(1)$
