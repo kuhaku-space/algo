@@ -1,19 +1,14 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/2871
 #include <iostream>
+#include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "data_structure/lazy_segment_tree.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/euler_tour.hpp"
 
-struct S {
-    int g, w;
-};
-
-struct M {
-    using value_type = S;
-    static constexpr S id() { return S{0, 0}; }
-    static constexpr S op(const S &lhs, const S &rhs) { return S{lhs.g + rhs.g, lhs.w + rhs.w}; }
-};
+using M = Product<Add<int>, Add<int>>;
+using S = M::value_type;
 
 struct F {
     using T = int;
@@ -23,7 +18,7 @@ struct F {
 
     static S f(const T &lhs, S rhs) {
         if (lhs == 0) return rhs;
-        std::swap(rhs.g, rhs.w);
+        std::swap(rhs.first, rhs.second);
         return rhs;
     }
 };
@@ -43,8 +38,8 @@ int main(void) {
     for (int i = 0; i < n; ++i) {
         char c;
         std::cin >> c;
-        if (c == 'G') v[et.left(i)] = S{1, 0};
-        else v[et.left(i)] = S{0, 1};
+        if (c == 'G') v[et.left(i)] = S(1, 0);
+        else v[et.left(i)] = S(0, 1);
     }
     LazySegmentTree<M, F> lst(v);
     while (q--) {

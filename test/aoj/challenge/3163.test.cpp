@@ -2,14 +2,12 @@
 #include <cstdint>
 #include <iostream>
 #include <utility>
+#include "algebra/monoid.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/rerooting.hpp"
 
-struct Monoid {
-    using T = std::pair<std::int64_t, std::int64_t>;
-    using value_type = T;
-    static constexpr T id() { return {0, 0}; };
-    static constexpr T op(const T &lhs, const T &rhs) { return {lhs.first + rhs.first, lhs.second + rhs.second}; }
+struct Monoid : Product<Add<std::int64_t>, Add<std::int64_t>> {
+    using T = value_type;
 
     template <class U>
     static constexpr T f(const T &v, U) {
