@@ -1,11 +1,14 @@
 #pragma once
 #include <algorithm>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 /// @brief モノイドの要件
 /// @details 値型 `value_type`、単位元 `id()`、二項演算 `op()` を持つこと。
@@ -38,6 +41,21 @@ concept acts_on = monoid<M> && requires(const typename M::value_type &m, const U
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class M, class U>
 concept optional_acts_on = std::is_void_v<M> || acts_on<M, U>;
+
+/// @brief モノイド `M` における $x^k$（`x` を `k` 個並べた積）を返す
+/// @details `k == 0` なら単位元を返す。非可換でもよい（`x` の冪どうしは可換）。
+/// @tparam M モノイド
+/// @complexity `M::op` を $O(\log k)$ 回
+template <monoid M>
+constexpr typename M::value_type monoid_pow(typename M::value_type x, std::uint64_t k) {
+    typename M::value_type res = M::id();
+    while (k) {
+        if (k & 1) res = M::op(res, x);
+        k >>= 1;
+        if (k) x = M::op(x, x);
+    }
+    return res;
+}
 
 /// @brief 区間の和と長さの組
 /// @details `RangeSum` の値型。`Add`・`Mul`・`Update`・`Affine` の作用は区間長を考慮して和を更新する。
@@ -87,6 +105,53 @@ struct RangeSum {
     }
 };
 
+/// @brief 最小値とその個数の組
+/// @details `MinCount` の値型。`T` 1 つからの構築は個数 1 の要素になる。
+/// @tparam T 値の型
+/// @tparam C 個数の型（長さなどの重みでもよい）
+/// @complexity 各演算 $O(1)$
+template <class T, class C = T>
+struct MinCountValue {
+    /// @brief 最小値
+    /// @complexity メンバ変数で実行時計算量はない
+    T min;
+    /// @brief 最小値を取る要素の個数（重みの和）
+    /// @complexity メンバ変数で実行時計算量はない
+    C count;
+
+    /// @brief 最小値 `_min`、個数 `_count` の組を作る
+    /// @complexity $O(1)$
+    constexpr MinCountValue(const T &_min = T(0), const C &_count = C(1)) : min(_min), count(_count) {}
+
+    /// @brief 最小値と個数がともに等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const MinCountValue &, const MinCountValue &) = default;
+};
+
+/// @brief 最小値とその個数のモノイド
+/// @details 値は `MinCountValue<T, C>`。`LazySegmentTree<MinCount<T, C>, Add<T>>` で区間加算と
+///          「区間の最小値と、それを取る要素の個数」を扱える。単位元の最小値は型の最大値なので、`Add` を作用させる
+///          要素は単位元以外で初期化すること。
+/// @tparam T 値の型
+/// @tparam C 個数の型（長さなどの重みでもよい）
+/// @complexity 各演算 $O(1)$
+template <class T, class C = T>
+struct MinCount {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = MinCountValue<T, C>;
+    /// @brief 最小値が型の最大値、個数 0 の単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(std::numeric_limits<T>::max(), C(0)); }
+    /// @brief 小さい方の最小値と、それを取る個数の和を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        if (lhs.min < rhs.min) return lhs;
+        if (rhs.min < lhs.min) return rhs;
+        return value_type(lhs.min, lhs.count + rhs.count);
+    }
+};
+
 /// @brief 和モノイド
 /// @tparam T 要素の型
 /// @complexity 各演算 $O(1)$
@@ -114,22 +179,35 @@ struct Add {
     static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
         return RangeSumValue<U>(rhs.sum + lhs * rhs.len, rhs.len);
     }
+    /// @brief 区間の各要素にlhsを加算する（最小値だけが変わる）
+    /// @complexity $O(1)$
+    template <class U, class C>
+    static constexpr MinCountValue<U, C> f(const T &lhs, const MinCountValue<U, C> &rhs) {
+        return MinCountValue<U, C>(rhs.min + lhs, rhs.count);
+    }
 };
 
 /// @brief 積モノイド
+/// @details `T` が引数なしの `T::identity()` を持てばそれを単位元にする。`StaticMatrix` なら行列積のモノイドになる。
 /// @tparam T 要素の型
-/// @complexity 各演算 $O(1)$
+/// @complexity 各演算は `T` の乗算 1 回
 template <class T>
 struct Mul {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
-    /// @brief 乗法単位元1を返す
-    /// @complexity $O(1)$
-    static constexpr T id() noexcept { return T(1); }
+    /// @brief 乗法単位元（`T::identity()` があればそれ、なければ `T(1)`）を返す
+    /// @complexity `T::identity()` の計算量、なければ $O(1)$
+    static constexpr T id() {
+        if constexpr (requires {
+                          { T::identity() } -> std::convertible_to<T>;
+                      })
+            return T::identity();
+        else return T(1);
+    }
     /// @brief `lhs * rhs` を返す
-    /// @complexity $O(1)$
-    static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs * rhs; }
+    /// @complexity `T` の乗算 1 回
+    static constexpr T op(const T &lhs, const T &rhs) { return lhs * rhs; }
 
     /// @brief lhsをrhsへ乗算して作用する
     /// @complexity $O(1)$
@@ -321,33 +399,86 @@ struct Lcm {
     static constexpr T op(const T &lhs, const T &rhs) { return std::lcm(lhs, rhs); }
 };
 
+/// @brief 値と区間長の組
+/// @details `Sized` の値型。`T` 1 つからの構築は長さ 1 の要素になる。
+/// @tparam M 値のモノイド
+/// @complexity 各演算 $O(1)$
+template <monoid M>
+struct SizedValue {
+    /// @brief 区間の積
+    /// @complexity メンバ変数で実行時計算量はない
+    typename M::value_type val;
+    /// @brief 区間の長さ
+    /// @complexity メンバ変数で実行時計算量はない
+    std::int64_t len;
+
+    /// @brief 値 `_val`、長さ `_len` の組を作る
+    /// @complexity $O(1)$
+    constexpr SizedValue(const typename M::value_type &_val = M::id(), std::int64_t _len = 1) : val(_val), len(_len) {}
+
+    /// @brief 値と長さがともに等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const SizedValue &, const SizedValue &) = default;
+};
+
+/// @brief 区間長つきのモノイド
+/// @details 値は `SizedValue<M>`。`LazySegmentTree<Sized<M>, Update<T>>` で、任意のモノイドについて区間代入と
+///          区間積を扱える（長さ $k$ の区間に `x` を代入すると積は `monoid_pow<M>(x, k)` になる）。
+/// @tparam M 値のモノイド
+/// @complexity 各演算は `M::op` 1 回
+template <monoid M>
+struct Sized {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = SizedValue<M>;
+    /// @brief 長さ 0 の単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(M::id(), 0); }
+    /// @brief 値が `M` の単位元で長さ `n` の区間の初期値を返す
+    /// @details `DynamicLazySegmentTree` が未構築の区間の値に使う。
+    /// @complexity $O(1)$
+    static constexpr value_type id(std::int64_t n) { return value_type(M::id(), n); }
+    /// @brief 値を `M::op` で、長さを和で合成する
+    /// @complexity `M::op` 1 回
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(M::op(lhs.val, rhs.val), lhs.len + rhs.len);
+    }
+};
+
 /// @brief 上書きモノイド（後勝ち）
-/// @details 「未設定」を表す番兵を単位元とする。値域にこの値を含めないこと。
-/// @tparam T 要素の型
+/// @details 値は `std::optional<T>` で、`std::nullopt` が単位元（未設定）。`op(lhs, rhs)` は `lhs` を優先する。
+///          `T` の値はすべて代入に使える。
+/// @tparam T 代入する値の型
 /// @complexity 各演算 $O(1)$
 template <class T>
 struct Update {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
-    using value_type = T;
-    /// @brief 未設定を表す番兵を返す
+    using value_type = std::optional<T>;
+    /// @brief 未設定 `std::nullopt` を返す
     /// @complexity $O(1)$
-    static constexpr T id() noexcept { return std::numeric_limits<T>::max(); }
+    static constexpr value_type id() noexcept { return std::nullopt; }
     /// @brief 新しい上書き値を優先して合成する
     /// @complexity $O(1)$
-    static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs == id() ? rhs : lhs; }
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return lhs ? lhs : rhs; }
 
     /// @brief 未設定でなければlhsでrhsを上書きする
     /// @complexity $O(1)$
     template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs == id() ? rhs : U(lhs);
+    static constexpr U f(const value_type &lhs, const U &rhs) {
+        return lhs ? U(*lhs) : rhs;
     }
     /// @brief 未設定でなければ区間の各要素をlhsで上書きする
     /// @complexity $O(1)$
     template <class U>
-    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
-        return lhs == id() ? rhs : RangeSumValue<U>(U(lhs) * rhs.len, rhs.len);
+    static constexpr RangeSumValue<U> f(const value_type &lhs, const RangeSumValue<U> &rhs) {
+        return lhs ? RangeSumValue<U>(U(*lhs) * rhs.len, rhs.len) : rhs;
+    }
+    /// @brief 未設定でなければ区間の各要素をlhsで上書きする
+    /// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
+    template <class M>
+    static constexpr SizedValue<M> f(const value_type &lhs, const SizedValue<M> &rhs) {
+        return lhs ? SizedValue<M>(monoid_pow<M>(*lhs, rhs.len), rhs.len) : rhs;
     }
 };
 
@@ -410,4 +541,117 @@ struct Rev {
     static constexpr auto f(const value_type &lhs, const U &rhs) -> decltype(M::f(lhs, rhs)) {
         return M::f(lhs, rhs);
     }
+};
+
+/// @brief 2 つのモノイドの直積
+/// @details 値は `std::pair` で、単位元と演算を成分ごとに取る。3 つ以上の直積は `Product<M1, Product<M2, M3>>`
+///          のように入れ子にする。作用 `f` は持たない（作用素モノイドとして使うときは継承して `f` を足す）。
+/// @tparam M1 第 1 成分のモノイド
+/// @tparam M2 第 2 成分のモノイド
+/// @complexity 各演算は `M1` と `M2` の演算 1 回ずつ
+template <monoid M1, monoid M2>
+struct Product {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<typename M1::value_type, typename M2::value_type>;
+    /// @brief 成分ごとの単位元の組を返す
+    /// @complexity `M1::id` と `M2::id` を 1 回ずつ
+    static constexpr value_type id() { return value_type(M1::id(), M2::id()); }
+    /// @brief 成分ごとに演算した組を返す
+    /// @complexity `M1::op` と `M2::op` を 1 回ずつ
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(M1::op(lhs.first, rhs.first), M2::op(lhs.second, rhs.second));
+    }
+};
+
+/// @brief 置換の合成モノイド
+/// @details 置換 `p` を長さ $n$ の `std::vector<int>` で表し、配列 `x` に `f(p, x)[i] = x[p[i]]` で作用させる。
+///          `op(a, b)` は「先に `b`、次に `a` を作用させる」合成で、`f(op(a, b), x) == f(a, f(b, x))` が成り立つ
+///          （添字の写像としては `op(a, b)[i] = b[a[i]]`）。単位元は空の vector で表すので、$n$
+///          を事前に決めなくてよい。
+/// @complexity `op` と `f` は $O(n)$、`id` は $O(1)$
+struct Permutation {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::vector<int>;
+    /// @brief 恒等置換（空の vector）を返す
+    /// @complexity $O(1)$
+    static value_type id() { return {}; }
+    /// @brief 先に `rhs`、次に `lhs` を作用させる置換を返す
+    /// @complexity $O(n)$
+    static value_type op(const value_type &lhs, const value_type &rhs) {
+        if (lhs.empty()) return rhs;
+        if (rhs.empty()) return lhs;
+        value_type res(lhs.size());
+        for (std::size_t i = 0; i < lhs.size(); ++i) res[i] = rhs[lhs[i]];
+        return res;
+    }
+    /// @brief 配列 `rhs` を置換 `lhs` で並べ替えた `res[i] = rhs[lhs[i]]` を返す
+    /// @complexity $O(n)$
+    template <class U>
+    static std::vector<U> f(const value_type &lhs, const std::vector<U> &rhs) {
+        if (lhs.empty()) return rhs;
+        std::vector<U> res(lhs.size());
+        for (std::size_t i = 0; i < lhs.size(); ++i) res[i] = rhs[lhs[i]];
+        return res;
+    }
+};
+
+/// @brief 最大部分配列和の計算に使う値
+/// @details `MaxSubarraySum` の値型。空でない連続部分列だけを考える。`T` 1 つからの構築は長さ 1 の列になる。
+///          空の列（単位元）では `prefix`・`suffix`・`best` が $-\infty$（`std::numeric_limits<T>::lowest()`）
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct MaxSubarraySumValue {
+    /// @brief 列の総和
+    /// @complexity メンバ変数で実行時計算量はない
+    T sum;
+    /// @brief 空でない接頭辞の和の最大値
+    /// @complexity メンバ変数で実行時計算量はない
+    T prefix;
+    /// @brief 空でない接尾辞の和の最大値
+    /// @complexity メンバ変数で実行時計算量はない
+    T suffix;
+    /// @brief 空でない連続部分列の和の最大値
+    /// @complexity メンバ変数で実行時計算量はない
+    T best;
+
+    /// @brief 1 要素 `x` の列を表す値を作る
+    /// @complexity $O(1)$
+    constexpr MaxSubarraySumValue(const T &x = T(0)) : sum(x), prefix(x), suffix(x), best(x) {}
+    /// @brief 各成分を指定して作る
+    /// @complexity $O(1)$
+    constexpr MaxSubarraySumValue(const T &_sum, const T &_prefix, const T &_suffix, const T &_best)
+        : sum(_sum), prefix(_prefix), suffix(_suffix), best(_best) {}
+
+    /// @brief 全成分が等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const MaxSubarraySumValue &, const MaxSubarraySumValue &) = default;
+};
+
+/// @brief 最大部分配列和のモノイド
+/// @details 値は `MaxSubarraySumValue<T>`。区間積の `best` が、区間の空でない連続部分列の和の最大値になる。
+///          有限の値どうしの和は `T` に収まる必要がある
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct MaxSubarraySum {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = MaxSubarraySumValue<T>;
+    /// @brief 空の列を表す単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(T(0), neg_inf(), neg_inf(), neg_inf()); }
+    /// @brief 列 `lhs` の後ろに列 `rhs` をつないだ列の値を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(lhs.sum + rhs.sum, std::max(lhs.prefix, add(lhs.sum, rhs.prefix)),
+                          std::max(rhs.suffix, add(lhs.suffix, rhs.sum)),
+                          std::max({lhs.best, rhs.best, add(lhs.suffix, rhs.prefix)}));
+    }
+
+  private:
+    static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
+    static constexpr T add(const T &x, const T &y) { return x == neg_inf() || y == neg_inf() ? neg_inf() : x + y; }
 };

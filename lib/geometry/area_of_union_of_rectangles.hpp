@@ -27,39 +27,6 @@ struct Rectangle {
     constexpr Rectangle(T _xl, T _yl, T _xr, T _yr) : xl(_xl), yl(_yl), xr(_xr), yr(_yr) {}
 };
 
-namespace internal {
-namespace rect_union {
-
-template <class Len>
-struct MinCount {
-    int mn;
-    Len len;
-};
-
-template <class Len>
-struct MinCountMonoid {
-    using value_type = MinCount<Len>;
-    static constexpr value_type id() noexcept { return {1000000000, Len(0)}; }
-    static constexpr value_type op(const value_type &l, const value_type &r) noexcept {
-        if (l.mn < r.mn) return l;
-        if (r.mn < l.mn) return r;
-        return {l.mn, l.len + r.len};
-    }
-};
-
-struct AddMinCount {
-    using value_type = int;
-    static constexpr int id() noexcept { return 0; }
-    static constexpr int op(const int &l, const int &r) noexcept { return l + r; }
-    template <class Len>
-    static constexpr MinCount<Len> f(const int &d, const MinCount<Len> &x) noexcept {
-        return {x.mn + d, x.len};
-    }
-};
-
-}  // namespace rect_union
-}  // namespace internal
-
 /// @brief 長方形集合 `rects` の和集合の面積を返す
 /// @complexity 長方形数を $n$ として $O(n\log n)$
 template <class T>
@@ -87,9 +54,9 @@ auto area_of_union_of_rectangles(const std::vector<Rectangle<T>> &rects) {
     CoordinateCompression<T> cy(ys);
     int m = cy.size() - 1;
     if (m <= 0) return Area(0);
-    std::vector<internal::rect_union::MinCount<Area>> init(m);
-    for (int i = 0; i < m; ++i) init[i] = {0, static_cast<Area>(cy[i + 1] - cy[i])};
-    LazySegmentTree<internal::rect_union::MinCountMonoid<Area>, internal::rect_union::AddMinCount> seg(init);
+    std::vector<MinCountValue<int, Area>> init(m);
+    for (int i = 0; i < m; ++i) init[i] = MinCountValue<int, Area>(0, static_cast<Area>(cy[i + 1] - cy[i]));
+    LazySegmentTree<MinCount<int, Area>, Add<int>> seg(init);
     std::sort(events.begin(), events.end());
     Area total_y = static_cast<Area>(cy.back() - cy.front());
     Area ans = 0;
@@ -98,7 +65,7 @@ auto area_of_union_of_rectangles(const std::vector<Rectangle<T>> &rects) {
         T cur_x = events[i].x;
         if (cur_x != prev_x) {
             auto prod = seg.all_prod();
-            Area covered = total_y - (prod.mn == 0 ? prod.len : Area(0));
+            Area covered = total_y - (prod.min == 0 ? prod.count : Area(0));
             ans += covered * static_cast<Area>(cur_x - prev_x);
             prev_x = cur_x;
         }

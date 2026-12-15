@@ -1,6 +1,7 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/DSL_2_D
 #include <iostream>
 #include <limits>
+#include "algebra/monoid.hpp"
 #include "data_structure/dual_segment_tree.hpp"
 
 int main(void) {
@@ -17,7 +18,7 @@ int main(void) {
         } else {
             int x;
             std::cin >> x;
-            std::cout << st.get(x) << '\n';
+            std::cout << *st.get(x) << '\n';
         }
     }
 
