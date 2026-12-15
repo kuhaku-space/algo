@@ -87,6 +87,53 @@ struct RangeSum {
     }
 };
 
+/// @brief 最小値とその個数の組
+/// @details `MinCount` の値型。`T` 1 つからの構築は個数 1 の要素になる。
+/// @tparam T 値の型
+/// @tparam C 個数の型（長さなどの重みでもよい）
+/// @complexity 各演算 $O(1)$
+template <class T, class C = T>
+struct MinCountValue {
+    /// @brief 最小値
+    /// @complexity メンバ変数で実行時計算量はない
+    T min;
+    /// @brief 最小値を取る要素の個数（重みの和）
+    /// @complexity メンバ変数で実行時計算量はない
+    C count;
+
+    /// @brief 最小値 `_min`、個数 `_count` の組を作る
+    /// @complexity $O(1)$
+    constexpr MinCountValue(const T &_min = T(0), const C &_count = C(1)) : min(_min), count(_count) {}
+
+    /// @brief 最小値と個数がともに等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const MinCountValue &, const MinCountValue &) = default;
+};
+
+/// @brief 最小値とその個数のモノイド
+/// @details 値は `MinCountValue<T, C>`。`LazySegmentTree<MinCount<T, C>, Add<T>>` で区間加算と
+///          「区間の最小値と、それを取る要素の個数」を扱える。単位元の最小値は型の最大値なので、`Add` を作用させる
+///          要素は単位元以外で初期化すること。
+/// @tparam T 値の型
+/// @tparam C 個数の型（長さなどの重みでもよい）
+/// @complexity 各演算 $O(1)$
+template <class T, class C = T>
+struct MinCount {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = MinCountValue<T, C>;
+    /// @brief 最小値が型の最大値、個数 0 の単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(std::numeric_limits<T>::max(), C(0)); }
+    /// @brief 小さい方の最小値と、それを取る個数の和を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        if (lhs.min < rhs.min) return lhs;
+        if (rhs.min < lhs.min) return rhs;
+        return value_type(lhs.min, lhs.count + rhs.count);
+    }
+};
+
 /// @brief 和モノイド
 /// @tparam T 要素の型
 /// @complexity 各演算 $O(1)$
@@ -113,6 +160,12 @@ struct Add {
     template <class U>
     static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
         return RangeSumValue<U>(rhs.sum + lhs * rhs.len, rhs.len);
+    }
+    /// @brief 区間の各要素にlhsを加算する（最小値だけが変わる）
+    /// @complexity $O(1)$
+    template <class U, class C>
+    static constexpr MinCountValue<U, C> f(const T &lhs, const MinCountValue<U, C> &rhs) {
+        return MinCountValue<U, C>(rhs.min + lhs, rhs.count);
     }
 };
 
