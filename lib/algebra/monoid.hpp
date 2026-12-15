@@ -23,6 +23,14 @@ concept monoid = requires {
     } -> std::same_as<typename M::value_type>;
 };
 
+/// @brief 冪等なモノイドか（任意の `x` で `op(x, x) == x`）
+/// @details `static constexpr bool idempotent = true;` を持つモノイドを冪等とみなす。`SparseTable` のように区間を
+///          重ねて覆うデータ構造が要求する。
+/// @tparam M 判定対象の型
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class M>
+concept idempotent_monoid = monoid<M> && requires { requires bool(M::idempotent); };
+
 /// @brief 作用素モノイド M を値型 U に作用させられるか
 /// @details モノイドに加えて作用 `f(作用素, 値)` を持つこと。遅延セグ木では `op` が作用素の合成、
 ///          `f` が値への作用を表す。`f` は関数テンプレートでも非テンプレートでもよい。
@@ -232,6 +240,9 @@ struct And {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 全bitが1の単位元を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return ~T(0); }
@@ -255,6 +266,9 @@ struct Or {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元0を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(0); }
@@ -302,6 +316,9 @@ struct Min {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 型の最大値を単位元として返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return std::numeric_limits<T>::max(); }
@@ -326,6 +343,9 @@ struct Max {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 型の最小値を単位元として返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return std::numeric_limits<T>::lowest(); }
@@ -350,6 +370,9 @@ struct MaxZero {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元0を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(0); }
@@ -376,6 +399,9 @@ struct ArgMin {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = std::pair<T, I>;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元を返す
     /// @complexity $O(1)$
     static constexpr value_type id() { return {std::numeric_limits<T>::max(), std::numeric_limits<I>::max()}; }
@@ -395,6 +421,9 @@ struct ArgMax {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = std::pair<T, I>;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元を返す
     /// @complexity $O(1)$
     static constexpr value_type id() { return {std::numeric_limits<T>::lowest(), std::numeric_limits<I>::max()}; }
@@ -415,6 +444,9 @@ struct Gcd {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元0を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(0); }
@@ -432,6 +464,9 @@ struct Lcm {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元1を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(1); }
@@ -641,6 +676,9 @@ struct Rev {
     /// @brief 元のモノイドの値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = typename M::value_type;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = idempotent_monoid<M>;
     /// @brief 元のモノイドの単位元を返す
     /// @complexity $M::id$ と同じ
     static constexpr value_type id() { return M::id(); }
@@ -667,6 +705,9 @@ struct Product {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = std::pair<typename M1::value_type, typename M2::value_type>;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = idempotent_monoid<M1> && idempotent_monoid<M2>;
     /// @brief 成分ごとの単位元の組を返す
     /// @complexity `M1::id` と `M2::id` を 1 回ずつ
     static constexpr value_type id() { return value_type(M1::id(), M2::id()); }

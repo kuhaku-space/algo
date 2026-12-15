@@ -28,9 +28,9 @@ struct fixed_stack {
 }  // namespace internal
 
 /// @brief 線形 Sparse Table
-/// @details 冪等なモノイドを仮定する。
+/// @details 冪等なモノイド（`idempotent_monoid`）を要求する。
 /// @complexity 構築は $O(n)$、区間積は $O(1)$
-template <monoid M>
+template <idempotent_monoid M>
 struct LinearSparseTable {
   private:
     using T = M::value_type;

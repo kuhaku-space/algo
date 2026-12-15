@@ -25,9 +25,9 @@
 /// @endcode
 
 /// @brief スパーステーブル
-/// @details 冪等なモノイドを仮定する。
+/// @details 冪等なモノイド（`idempotent_monoid`）を要求する。
 /// @complexity 構築は $O(n\log n)$、区間積は $O(1)$
-template <monoid M>
+template <idempotent_monoid M>
 struct SparseTable {
   private:
     using T = typename M::value_type;
