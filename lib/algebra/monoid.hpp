@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <optional>
 #include <type_traits>
 #include <utility>
 
@@ -38,6 +39,21 @@ concept acts_on = monoid<M> && requires(const typename M::value_type &m, const U
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class M, class U>
 concept optional_acts_on = std::is_void_v<M> || acts_on<M, U>;
+
+/// @brief モノイド `M` における $x^k$（`x` を `k` 個並べた積）を返す
+/// @details `k == 0` なら単位元を返す。非可換でもよい（`x` の冪どうしは可換）。
+/// @tparam M モノイド
+/// @complexity `M::op` を $O(\log k)$ 回
+template <monoid M>
+constexpr typename M::value_type monoid_pow(typename M::value_type x, std::uint64_t k) {
+    typename M::value_type res = M::id();
+    while (k) {
+        if (k & 1) res = M::op(res, x);
+        k >>= 1;
+        if (k) x = M::op(x, x);
+    }
+    return res;
+}
 
 /// @brief 区間の和と長さの組
 /// @details `RangeSum` の値型。`Add`・`Mul`・`Update`・`Affine` の作用は区間長を考慮して和を更新する。
@@ -381,33 +397,86 @@ struct Lcm {
     static constexpr T op(const T &lhs, const T &rhs) { return std::lcm(lhs, rhs); }
 };
 
+/// @brief 値と区間長の組
+/// @details `Sized` の値型。`T` 1 つからの構築は長さ 1 の要素になる。
+/// @tparam M 値のモノイド
+/// @complexity 各演算 $O(1)$
+template <monoid M>
+struct SizedValue {
+    /// @brief 区間の積
+    /// @complexity メンバ変数で実行時計算量はない
+    typename M::value_type val;
+    /// @brief 区間の長さ
+    /// @complexity メンバ変数で実行時計算量はない
+    std::int64_t len;
+
+    /// @brief 値 `_val`、長さ `_len` の組を作る
+    /// @complexity $O(1)$
+    constexpr SizedValue(const typename M::value_type &_val = M::id(), std::int64_t _len = 1) : val(_val), len(_len) {}
+
+    /// @brief 値と長さがともに等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const SizedValue &, const SizedValue &) = default;
+};
+
+/// @brief 区間長つきのモノイド
+/// @details 値は `SizedValue<M>`。`LazySegmentTree<Sized<M>, Update<T>>` で、任意のモノイドについて区間代入と
+///          区間積を扱える（長さ $k$ の区間に `x` を代入すると積は `monoid_pow<M>(x, k)` になる）。
+/// @tparam M 値のモノイド
+/// @complexity 各演算は `M::op` 1 回
+template <monoid M>
+struct Sized {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = SizedValue<M>;
+    /// @brief 長さ 0 の単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(M::id(), 0); }
+    /// @brief 値が `M` の単位元で長さ `n` の区間の初期値を返す
+    /// @details `DynamicLazySegmentTree` が未構築の区間の値に使う。
+    /// @complexity $O(1)$
+    static constexpr value_type id(std::int64_t n) { return value_type(M::id(), n); }
+    /// @brief 値を `M::op` で、長さを和で合成する
+    /// @complexity `M::op` 1 回
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(M::op(lhs.val, rhs.val), lhs.len + rhs.len);
+    }
+};
+
 /// @brief 上書きモノイド（後勝ち）
-/// @details 「未設定」を表す番兵を単位元とする。値域にこの値を含めないこと。
-/// @tparam T 要素の型
+/// @details 値は `std::optional<T>` で、`std::nullopt` が単位元（未設定）。`op(lhs, rhs)` は `lhs` を優先する。
+///          `T` の値はすべて代入に使える。
+/// @tparam T 代入する値の型
 /// @complexity 各演算 $O(1)$
 template <class T>
 struct Update {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
-    using value_type = T;
-    /// @brief 未設定を表す番兵を返す
+    using value_type = std::optional<T>;
+    /// @brief 未設定 `std::nullopt` を返す
     /// @complexity $O(1)$
-    static constexpr T id() noexcept { return std::numeric_limits<T>::max(); }
+    static constexpr value_type id() noexcept { return std::nullopt; }
     /// @brief 新しい上書き値を優先して合成する
     /// @complexity $O(1)$
-    static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs == id() ? rhs : lhs; }
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return lhs ? lhs : rhs; }
 
     /// @brief 未設定でなければlhsでrhsを上書きする
     /// @complexity $O(1)$
     template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs == id() ? rhs : U(lhs);
+    static constexpr U f(const value_type &lhs, const U &rhs) {
+        return lhs ? U(*lhs) : rhs;
     }
     /// @brief 未設定でなければ区間の各要素をlhsで上書きする
     /// @complexity $O(1)$
     template <class U>
-    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
-        return lhs == id() ? rhs : RangeSumValue<U>(U(lhs) * rhs.len, rhs.len);
+    static constexpr RangeSumValue<U> f(const value_type &lhs, const RangeSumValue<U> &rhs) {
+        return lhs ? RangeSumValue<U>(U(*lhs) * rhs.len, rhs.len) : rhs;
+    }
+    /// @brief 未設定でなければ区間の各要素をlhsで上書きする
+    /// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
+    template <class M>
+    static constexpr SizedValue<M> f(const value_type &lhs, const SizedValue<M> &rhs) {
+        return lhs ? SizedValue<M>(monoid_pow<M>(*lhs, rhs.len), rhs.len) : rhs;
     }
 };
 
