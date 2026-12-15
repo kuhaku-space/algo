@@ -2,6 +2,7 @@
 #include <iostream>
 #include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
 #include "graph/rerooting.hpp"
@@ -14,11 +15,8 @@ std::istream &operator>>(std::istream &is, std::pair<T, U> &p) {
     return is >> p.first >> p.second;
 }
 
-struct Monoid {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(); }
-    static constexpr T op(const T &lhs, const T &rhs) { return {lhs.first + rhs.first, lhs.second + rhs.second}; }
+struct Monoid : Product<Add<Mint>, Add<Mint>> {
+    using T = value_type;
 
     template <class U>
     static constexpr T f(const T &v, U u) {

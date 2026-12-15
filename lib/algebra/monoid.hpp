@@ -411,3 +411,24 @@ struct Rev {
         return M::f(lhs, rhs);
     }
 };
+
+/// @brief 2 つのモノイドの直積
+/// @details 値は `std::pair` で、単位元と演算を成分ごとに取る。3 つ以上の直積は `Product<M1, Product<M2, M3>>`
+///          のように入れ子にする。作用 `f` は持たない（作用素モノイドとして使うときは継承して `f` を足す）。
+/// @tparam M1 第 1 成分のモノイド
+/// @tparam M2 第 2 成分のモノイド
+/// @complexity 各演算は `M1` と `M2` の演算 1 回ずつ
+template <monoid M1, monoid M2>
+struct Product {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<typename M1::value_type, typename M2::value_type>;
+    /// @brief 成分ごとの単位元の組を返す
+    /// @complexity `M1::id` と `M2::id` を 1 回ずつ
+    static constexpr value_type id() { return value_type(M1::id(), M2::id()); }
+    /// @brief 成分ごとに演算した組を返す
+    /// @complexity `M1::op` と `M2::op` を 1 回ずつ
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(M1::op(lhs.first, rhs.first), M2::op(lhs.second, rhs.second));
+    }
+};
