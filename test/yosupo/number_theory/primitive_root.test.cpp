@@ -1,7 +1,7 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/primitive_root
 #include <cstdint>
 #include <iostream>
-#include "number_theory/factorize.hpp"
+#include "number_theory/prime_number.hpp"
 
 int main(void) {
     int q;

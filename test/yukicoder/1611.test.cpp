@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
-#include "number_theory/factorize.hpp"
+#include "number_theory/prime_number.hpp"
 
 int main(void) {
     int t;
