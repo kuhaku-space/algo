@@ -1,12 +1,14 @@
 #pragma once
 #include <algorithm>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <numeric>
 #include <optional>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 /// @brief モノイドの要件
 /// @details 値型 `value_type`、単位元 `id()`、二項演算 `op()` を持つこと。
@@ -560,4 +562,96 @@ struct Product {
     static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
         return value_type(M1::op(lhs.first, rhs.first), M2::op(lhs.second, rhs.second));
     }
+};
+
+/// @brief 置換の合成モノイド
+/// @details 置換 `p` を長さ $n$ の `std::vector<int>` で表し、配列 `x` に `f(p, x)[i] = x[p[i]]` で作用させる。
+///          `op(a, b)` は「先に `b`、次に `a` を作用させる」合成で、`f(op(a, b), x) == f(a, f(b, x))` が成り立つ
+///          （添字の写像としては `op(a, b)[i] = b[a[i]]`）。単位元は空の vector で表すので、$n$
+///          を事前に決めなくてよい。
+/// @complexity `op` と `f` は $O(n)$、`id` は $O(1)$
+struct Permutation {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::vector<int>;
+    /// @brief 恒等置換（空の vector）を返す
+    /// @complexity $O(1)$
+    static value_type id() { return {}; }
+    /// @brief 先に `rhs`、次に `lhs` を作用させる置換を返す
+    /// @complexity $O(n)$
+    static value_type op(const value_type &lhs, const value_type &rhs) {
+        if (lhs.empty()) return rhs;
+        if (rhs.empty()) return lhs;
+        value_type res(lhs.size());
+        for (std::size_t i = 0; i < lhs.size(); ++i) res[i] = rhs[lhs[i]];
+        return res;
+    }
+    /// @brief 配列 `rhs` を置換 `lhs` で並べ替えた `res[i] = rhs[lhs[i]]` を返す
+    /// @complexity $O(n)$
+    template <class U>
+    static std::vector<U> f(const value_type &lhs, const std::vector<U> &rhs) {
+        if (lhs.empty()) return rhs;
+        std::vector<U> res(lhs.size());
+        for (std::size_t i = 0; i < lhs.size(); ++i) res[i] = rhs[lhs[i]];
+        return res;
+    }
+};
+
+/// @brief 最大部分配列和の計算に使う値
+/// @details `MaxSubarraySum` の値型。空でない連続部分列だけを考える。`T` 1 つからの構築は長さ 1 の列になる。
+///          空の列（単位元）では `prefix`・`suffix`・`best` が $-\infty$（`std::numeric_limits<T>::lowest()`）
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct MaxSubarraySumValue {
+    /// @brief 列の総和
+    /// @complexity メンバ変数で実行時計算量はない
+    T sum;
+    /// @brief 空でない接頭辞の和の最大値
+    /// @complexity メンバ変数で実行時計算量はない
+    T prefix;
+    /// @brief 空でない接尾辞の和の最大値
+    /// @complexity メンバ変数で実行時計算量はない
+    T suffix;
+    /// @brief 空でない連続部分列の和の最大値
+    /// @complexity メンバ変数で実行時計算量はない
+    T best;
+
+    /// @brief 1 要素 `x` の列を表す値を作る
+    /// @complexity $O(1)$
+    constexpr MaxSubarraySumValue(const T &x = T(0)) : sum(x), prefix(x), suffix(x), best(x) {}
+    /// @brief 各成分を指定して作る
+    /// @complexity $O(1)$
+    constexpr MaxSubarraySumValue(const T &_sum, const T &_prefix, const T &_suffix, const T &_best)
+        : sum(_sum), prefix(_prefix), suffix(_suffix), best(_best) {}
+
+    /// @brief 全成分が等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const MaxSubarraySumValue &, const MaxSubarraySumValue &) = default;
+};
+
+/// @brief 最大部分配列和のモノイド
+/// @details 値は `MaxSubarraySumValue<T>`。区間積の `best` が、区間の空でない連続部分列の和の最大値になる。
+///          有限の値どうしの和は `T` に収まる必要がある
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct MaxSubarraySum {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = MaxSubarraySumValue<T>;
+    /// @brief 空の列を表す単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(T(0), neg_inf(), neg_inf(), neg_inf()); }
+    /// @brief 列 `lhs` の後ろに列 `rhs` をつないだ列の値を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(lhs.sum + rhs.sum, std::max(lhs.prefix, add(lhs.sum, rhs.prefix)),
+                          std::max(rhs.suffix, add(lhs.suffix, rhs.sum)),
+                          std::max({lhs.best, rhs.best, add(lhs.suffix, rhs.prefix)}));
+    }
+
+  private:
+    static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
+    static constexpr T add(const T &x, const T &y) { return x == neg_inf() || y == neg_inf() ? neg_inf() : x + y; }
 };

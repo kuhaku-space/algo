@@ -3,35 +3,12 @@
 #include <numeric>
 #include <string>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "number_theory/discrete_log.hpp"
-
-// 置換（合成）モノイドが配置（arrangement）に作用する acted_set。
-// 作用素・状態ともに長さ n の置換/配置を vector<int> で表す。
-// op(a, b)[i] = a[b[i]]（合成）、f(perm, arr)[i] = arr[perm[i]]（作用）。
-struct Permutation {
-    using value_type = std::vector<int>;
-    static inline int n;
-    static value_type id() {
-        value_type e(n);
-        std::iota(e.begin(), e.end(), 0);
-        return e;
-    }
-    static value_type op(const value_type &a, const value_type &b) {
-        value_type c(n);
-        for (int i = 0; i < n; ++i) c[i] = a[b[i]];
-        return c;
-    }
-    static value_type f(const value_type &perm, const value_type &arr) {
-        value_type res(n);
-        for (int i = 0; i < n; ++i) res[i] = arr[perm[i]];
-        return res;
-    }
-};
 
 int main(void) {
     int n, k;
     std::cin >> n >> k;
-    Permutation::n = n;
 
     // あみだくじ 1 回分を「配置のスロット入れ替え」を表す置換 base に畳み込む
     std::vector<int> base(n);
