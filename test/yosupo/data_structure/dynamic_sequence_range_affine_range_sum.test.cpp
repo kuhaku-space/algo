@@ -1,37 +1,21 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/dynamic_sequence_range_affine_range_sum
 #include <iostream>
-#include <utility>
+#include "algebra/monoid.hpp"
 #include "data_structure/dynamic_sequence.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
-
-struct M1 {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(); }
-    static constexpr T op(T lhs, T rhs) { return {lhs.first + rhs.first, rhs.second + lhs.second}; }
-};
-
-struct M2 {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(1, 0); }
-    static constexpr T op(T lhs, T rhs) { return {lhs.first * rhs.first, lhs.first * rhs.second + lhs.second}; }
-    template <class U>
-    static constexpr U f(T lhs, U rhs) {
-        return {lhs.first * rhs.first + lhs.second * rhs.second, rhs.second};
-    }
-};
+using S = RangeSum<Mint>;
+using F = Affine<Mint>;
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    DynamicSequence<M1, M2> seq;
+    DynamicSequence<S, F> seq;
     for (int i = 0; i < n; ++i) {
         int a;
         std::cin >> a;
-        seq.push_back(std::pair<Mint, Mint>(a, 1));
+        seq.push_back(RangeSumValue<Mint>(a));
     }
     while (q--) {
         int t;
@@ -39,7 +23,7 @@ int main(void) {
         if (t == 0) {
             int i, x;
             std::cin >> i >> x;
-            seq.insert(i, std::pair<Mint, Mint>(x, 1));
+            seq.insert(i, RangeSumValue<Mint>(x));
         } else if (t == 1) {
             int i;
             std::cin >> i;
@@ -51,11 +35,11 @@ int main(void) {
         } else if (t == 3) {
             int l, r, b, c;
             std::cin >> l >> r >> b >> c;
-            seq.apply(l, r, std::pair<Mint, Mint>(b, c));
+            seq.apply(l, r, {b, c});
         } else {
             int l, r;
             std::cin >> l >> r;
-            std::cout << seq.prod(l, r).first << '\n';
+            std::cout << seq.prod(l, r).sum << '\n';
         }
     }
 

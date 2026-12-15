@@ -14,9 +14,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<Mint> a(n);
     for (auto &e : a) std::cin >> e;
-    // DualSegmentTree は op(新しい作用, 古い作用) で合成し、Affine::op(g, h) は「g の後に h」なので、
-    // Rev で順序を合わせる
-    DualSegmentTree<Rev<Affine<Mint>>> st(n);
+    DualSegmentTree<Affine<Mint>> st(n);
     while (q--) {
         int t;
         std::cin >> t;
@@ -28,8 +26,7 @@ int main(void) {
         } else {
             int i;
             std::cin >> i;
-            auto [b, c] = st.get(i);
-            std::cout << b * a[i] + c << '\n';
+            std::cout << Affine<Mint>::f(st.get(i), a[i]) << '\n';
         }
     }
 

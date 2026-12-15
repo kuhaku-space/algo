@@ -1,5 +1,6 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/queue_operate_all_composite
 #include <iostream>
+#include "algebra/monoid.hpp"
 #include "data_structure/sliding_window_aggregation.hpp"
 #include "number_theory/modint.hpp"
 
@@ -8,7 +9,7 @@ using Mint = Modint998;
 int main(void) {
     int q;
     std::cin >> q;
-    SlidingWindowAggregation<Rev<Affine<Mint>>> swag;
+    SlidingWindowAggregation<Affine<Mint>> swag;
     while (q--) {
         int c;
         std::cin >> c;
