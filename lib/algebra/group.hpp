@@ -28,6 +28,32 @@ concept multiplicative_group = !additive_group<T> && requires(const T &a) {
     { a.inv() } -> std::convertible_to<T>;
 };
 
+/// @brief 環の型 `T` の乗法を群演算とするラッパ
+/// @details modint のように `+`・`-` を持つ型は `additive_group` と判定されるので、乗法群として使いたいときに包む。
+///          既定構築は乗法単位元 `T(1)`。`T` は `*` と `inv()` を持つこと（0 は逆元を持たないので値に含めない）。
+/// @tparam T 包む型
+/// @complexity 各演算は `T` の演算 1 回
+template <class T>
+struct MultiplicativeGroup {
+    /// @brief 包んでいる値
+    /// @complexity メンバ変数で実行時計算量はない
+    T val;
+
+    /// @brief 値 `_val` を包む
+    /// @complexity $O(1)$
+    constexpr MultiplicativeGroup(const T &_val = T(1)) : val(_val) {}
+
+    /// @brief 積を返す
+    /// @complexity `T` の乗算 1 回
+    constexpr MultiplicativeGroup operator*(const MultiplicativeGroup &rhs) const { return val * rhs.val; }
+    /// @brief 逆元を返す
+    /// @complexity `T::inv()` 1 回
+    constexpr MultiplicativeGroup inv() const { return val.inv(); }
+    /// @brief 値が等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const MultiplicativeGroup &, const MultiplicativeGroup &) = default;
+};
+
 /// @brief 加法群か乗法群か
 /// @complexity コンパイル時の型制約のため実行時コストなし
 template <class T>
