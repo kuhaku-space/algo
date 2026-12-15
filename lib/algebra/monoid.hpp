@@ -482,6 +482,78 @@ struct Update {
     }
 };
 
+/// @brief 加算と上下からの切り詰めを合成した関数 $x \mapsto \min(\max(x + a, lo), hi)$
+/// @details `Clamp` の値型。$lo \le hi$ を保つ。$lo$ が `std::numeric_limits<T>::lowest()`、$hi$ が
+///          `std::numeric_limits<T>::max()` のときは切り詰めないことを表す。
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct ClampValue {
+    /// @brief 加える値
+    /// @complexity メンバ変数で実行時計算量はない
+    T add;
+    /// @brief 下限
+    /// @complexity メンバ変数で実行時計算量はない
+    T lo;
+    /// @brief 上限
+    /// @complexity メンバ変数で実行時計算量はない
+    T hi;
+
+    /// @brief 各成分を等しく比較する
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const ClampValue &, const ClampValue &) = default;
+};
+
+/// @brief 区間加算・区間 chmin・区間 chmax・区間代入をまとめた作用素モノイド
+/// @details 値は `ClampValue<T>`。`op(g, h)` は合成 $g \circ h$（先に h、次に g）。単調非減少な関数なので最小値・
+///          最大値と交換でき、`LazySegmentTree<Min<T>, Clamp<T>>` などで区間最小値・最大値と組み合わせられる。
+///          作用素は `add`・`chmin`・`chmax`・`update` で作る。作用させる値は単位元以外で初期化すること
+///          （型の最大値・最小値に加算すると溢れる）。
+/// @tparam T 値の型（符号付き整数か浮動小数点数）
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct Clamp {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = ClampValue<T>;
+    /// @brief 恒等関数を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {T(0), neg_inf(), pos_inf()}; }
+    /// @brief `x` を加える関数を返す
+    /// @complexity $O(1)$
+    static constexpr value_type add(const T &x) { return {x, neg_inf(), pos_inf()}; }
+    /// @brief `x` 以下に切り詰める関数 $\min(\cdot, x)$ を返す
+    /// @complexity $O(1)$
+    static constexpr value_type chmin(const T &x) { return {T(0), neg_inf(), x}; }
+    /// @brief `x` 以上に切り詰める関数 $\max(\cdot, x)$ を返す
+    /// @complexity $O(1)$
+    static constexpr value_type chmax(const T &x) { return {T(0), x, pos_inf()}; }
+    /// @brief 定数 `x` を返す関数を返す
+    /// @complexity $O(1)$
+    static constexpr value_type update(const T &x) { return {T(0), x, x}; }
+    /// @brief 合成 $lhs \circ rhs$（先に rhs、次に lhs を適用）を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        T lo = clamp(shift(rhs.lo, lhs.add), lhs.lo, lhs.hi);
+        T hi = clamp(shift(rhs.hi, lhs.add), lhs.lo, lhs.hi);
+        return {T(rhs.add + lhs.add), lo, hi};
+    }
+
+    /// @brief 値 `rhs` に関数 `lhs` を適用する
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr U f(const value_type &lhs, const U &rhs) {
+        return U(clamp(T(rhs + lhs.add), lhs.lo, lhs.hi));
+    }
+
+  private:
+    static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
+    static constexpr T pos_inf() { return std::numeric_limits<T>::max(); }
+    // 無限大を表す端点は動かさない
+    static constexpr T shift(const T &x, const T &a) { return x == neg_inf() || x == pos_inf() ? x : T(x + a); }
+    static constexpr T clamp(const T &x, const T &lo, const T &hi) { return std::min(std::max(x, lo), hi); }
+};
+
 /// @brief アフィン変換モノイド
 /// @details $f(x) = ax + b$ を `[a, b]` で表す。`op(g, h)` は合成 $g \circ h$（先に h、次に g を適用）で、
 ///          `f(op(g, h), x) == f(g, f(h, x))` が成り立つ。遅延セグ木などの作用素にはそのまま使える。
