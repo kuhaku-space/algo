@@ -2,6 +2,7 @@
 #include <iostream>
 #include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "data_structure/segment_tree.hpp"
 #include "number_theory/modint.hpp"
 
@@ -12,7 +13,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<std::pair<Mint, Mint>> p(n);
     for (auto &[a, b] : p) std::cin >> a >> b;
-    SegmentTree<Affine<Mint>> st(p);
+    SegmentTree<Rev<Affine<Mint>>> st(p);
 
     while (q--) {
         int c;

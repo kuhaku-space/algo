@@ -64,8 +64,8 @@ struct RangeSumValue {
 
 /// @brief 区間長つきの和モノイド
 /// @details 値は `RangeSumValue<T>`。`LazySegmentTree<RangeSum<T>, Add<T>>` のように作用素と組み合わせると、
-///          区間加算・区間乗算・区間代入・区間アフィン変換と区間和を扱える。アフィン変換は `Rev<Affine<T>>`
-///          を作用素にする。各要素は長さ 1 で初期化すること（`LazySegmentTree(n, T(0))` など）。
+///          区間加算・区間乗算・区間代入・区間アフィン変換と区間和を扱える。各要素は長さ 1 で初期化すること
+///          （`LazySegmentTree(n, T(0))` など）。
 /// @tparam T 和と長さの型
 /// @complexity 各演算 $O(1)$
 template <class T>
@@ -352,8 +352,9 @@ struct Update {
 };
 
 /// @brief アフィン変換モノイド
-/// @details $f(x) = ax + b$ を `[a, b]` で表す。op(g, h) は「先に g、次に h を適用」した合成。
-///          遅延セグ木などは作用素を `op(新, 旧)` で合成するので、作用素には `Rev<Affine<T>>` を使う。
+/// @details $f(x) = ax + b$ を `[a, b]` で表す。`op(g, h)` は合成 $g \circ h$（先に h、次に g を適用）で、
+///          `f(op(g, h), x) == f(g, f(h, x))` が成り立つ。遅延セグ木などの作用素にはそのまま使える。
+///          セグ木で列の左から順に適用した合成を求めるときは `Rev<Affine<T>>` を使う。
 /// @tparam T 係数の型
 /// @complexity 各演算 $O(1)$
 template <class T>
@@ -367,10 +368,10 @@ struct Affine {
     /// @brief 恒等変換を返す
     /// @complexity $O(1)$
     static constexpr P id() { return P(T(1), T(0)); }
-    /// @brief 2つのアフィン変換を合成する
+    /// @brief 合成 $lhs \circ rhs$（先に rhs、次に lhs を適用）を返す
     /// @complexity $O(1)$
     static constexpr P op(const P &lhs, const P &rhs) {
-        return {lhs.first * rhs.first, rhs.first * lhs.second + rhs.second};
+        return {lhs.first * rhs.first, lhs.first * rhs.second + lhs.second};
     }
 
     /// @brief 値rhsにアフィン変換lhsを適用する

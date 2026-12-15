@@ -1,5 +1,6 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/point_set_range_composite_large_array
 #include <iostream>
+#include "algebra/monoid.hpp"
 #include "data_structure/dynamic_segment_tree.hpp"
 #include "number_theory/modint.hpp"
 
@@ -8,7 +9,7 @@ using Mint = Modint998;
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    DynamicSegmentTree<Affine<Mint>> dst(n);
+    DynamicSegmentTree<Rev<Affine<Mint>>> dst(n);
     while (q--) {
         int t;
         std::cin >> t;

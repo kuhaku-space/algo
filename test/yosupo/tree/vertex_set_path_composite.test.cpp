@@ -6,7 +6,7 @@
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
-using M = Affine<Mint>;
+using M = Rev<Affine<Mint>>;
 
 int main(void) {
     int n, q;

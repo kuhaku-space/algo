@@ -7,7 +7,7 @@
 
 using Mint = Modint998;
 using S = RangeSum<Mint>;
-using F = Rev<Affine<Mint>>;
+using F = Affine<Mint>;
 
 int main(void) {
     int n, q;
