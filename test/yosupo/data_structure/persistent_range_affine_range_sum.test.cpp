@@ -1,39 +1,21 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/persistent_range_affine_range_sum
 #include <iostream>
-#include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "number_theory/modint.hpp"
 #include "persistent/persistent_segment_tree.hpp"
 
 using Mint = Modint998;
-
-struct S {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(); }
-    static constexpr T op(T lhs, T rhs) { return {lhs.first + rhs.first, rhs.second + lhs.second}; }
-};
-
-struct F {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(1, 0); }
-    static constexpr T op(T lhs, T rhs) { return {lhs.first * rhs.first, lhs.first * rhs.second + lhs.second}; }
-    template <class U>
-    static constexpr U f(T lhs, U rhs) {
-        return {lhs.first * rhs.first + lhs.second * rhs.second, rhs.second};
-    }
-};
+using S = RangeSum<Mint>;
+using F = Rev<Affine<Mint>>;
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    std::vector<Mint> a(n);
-    for (auto &e : a) std::cin >> e;
-    std::vector<std::pair<Mint, Mint>> p(n);
-    for (int i = 0; i < n; ++i) p[i] = {a[i], 1};
+    std::vector<RangeSumValue<Mint>> a(n);
+    for (auto &e : a) std::cin >> e.sum;
     std::vector<PersistentSegmentTree<S, F>> st(q + 1);
-    st[0] = PersistentSegmentTree<S, F>(p);
+    st[0] = PersistentSegmentTree<S, F>(a);
     for (int i = 1; i <= q; ++i) {
         int t;
         std::cin >> t;
@@ -48,7 +30,7 @@ int main(void) {
         } else {
             int k, l, r;
             std::cin >> k >> l >> r;
-            std::cout << st[k + 1].prod(l, r).first << '\n';
+            std::cout << st[k + 1].prod(l, r).sum << '\n';
         }
     }
 

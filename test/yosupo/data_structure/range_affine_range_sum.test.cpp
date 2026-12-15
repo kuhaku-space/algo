@@ -1,38 +1,20 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/range_affine_range_sum
 #include <iostream>
-#include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "data_structure/lazy_segment_tree.hpp"
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
-
-struct M1 {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(); }
-    static constexpr T op(T lhs, T rhs) { return {lhs.first + rhs.first, rhs.second + lhs.second}; }
-};
-
-struct M2 {
-    using T = std::pair<Mint, Mint>;
-    using value_type = T;
-    static constexpr T id() { return T(1, 0); }
-    static constexpr T op(T lhs, T rhs) { return {lhs.first * rhs.first, lhs.first * rhs.second + lhs.second}; }
-    template <class U>
-    static constexpr U f(T lhs, U rhs) {
-        return {lhs.first * rhs.first + lhs.second * rhs.second, rhs.second};
-    }
-};
+using S = RangeSum<Mint>;
+using F = Rev<Affine<Mint>>;
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    std::vector<Mint> a(n);
-    for (auto &e : a) std::cin >> e;
-    std::vector<std::pair<Mint, Mint>> p(n);
-    for (int i = 0; i < n; ++i) p[i] = {a[i], 1};
-    LazySegmentTree<M1, M2> st(p);
+    std::vector<RangeSumValue<Mint>> a(n);
+    for (auto &e : a) std::cin >> e.sum;
+    LazySegmentTree<S, F> st(a);
 
     while (q--) {
         int c;
@@ -44,7 +26,7 @@ int main(void) {
         } else {
             int l, r;
             std::cin >> l >> r;
-            std::cout << st.prod(l, r).first << '\n';
+            std::cout << st.prod(l, r).sum << '\n';
         }
     }
 

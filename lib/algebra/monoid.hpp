@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <concepts>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <type_traits>
@@ -38,6 +39,54 @@ concept acts_on = monoid<M> && requires(const typename M::value_type &m, const U
 template <class M, class U>
 concept optional_acts_on = std::is_void_v<M> || acts_on<M, U>;
 
+/// @brief 区間の和と長さの組
+/// @details `RangeSum` の値型。`Add`・`Mul`・`Update`・`Affine` の作用は区間長を考慮して和を更新する。
+///          既定値と `T` 1 つからの構築は長さ 1 の要素になる（単位元は長さ 0 の `RangeSum::id()`）。
+/// @tparam T 和と長さの型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct RangeSumValue {
+    /// @brief 区間の和
+    /// @complexity メンバ変数で実行時計算量はない
+    T sum;
+    /// @brief 区間の長さ
+    /// @complexity メンバ変数で実行時計算量はない
+    T len;
+
+    /// @brief 和 `_sum`、長さ `_len` の組を作る
+    /// @complexity $O(1)$
+    constexpr RangeSumValue(const T &_sum = T(0), const T &_len = T(1)) : sum(_sum), len(_len) {}
+
+    /// @brief 和と長さがともに等しいかを返す
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const RangeSumValue &, const RangeSumValue &) = default;
+};
+
+/// @brief 区間長つきの和モノイド
+/// @details 値は `RangeSumValue<T>`。`LazySegmentTree<RangeSum<T>, Add<T>>` のように作用素と組み合わせると、
+///          区間加算・区間乗算・区間代入・区間アフィン変換と区間和を扱える。アフィン変換は `Rev<Affine<T>>`
+///          を作用素にする。各要素は長さ 1 で初期化すること（`LazySegmentTree(n, T(0))` など）。
+/// @tparam T 和と長さの型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct RangeSum {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = RangeSumValue<T>;
+    /// @brief 和 0、長さ 0 の単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return value_type(T(0), T(0)); }
+    /// @brief 長さ `n` の区間の初期値（和 0）を返す
+    /// @details `DynamicLazySegmentTree` が未構築の区間の値に使う。
+    /// @complexity $O(1)$
+    static constexpr value_type id(std::int64_t n) { return value_type(T(0), T(n)); }
+    /// @brief 和と長さをそれぞれ足す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return value_type(lhs.sum + rhs.sum, lhs.len + rhs.len);
+    }
+};
+
 /// @brief 和モノイド
 /// @tparam T 要素の型
 /// @complexity 各演算 $O(1)$
@@ -58,6 +107,12 @@ struct Add {
     template <class U>
     static constexpr U f(const T &lhs, const U &rhs) noexcept {
         return lhs + rhs;
+    }
+    /// @brief 区間の各要素にlhsを加算する
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
+        return RangeSumValue<U>(rhs.sum + lhs * rhs.len, rhs.len);
     }
 };
 
@@ -81,6 +136,12 @@ struct Mul {
     template <class U>
     static constexpr U f(const T &lhs, const U &rhs) noexcept {
         return lhs * rhs;
+    }
+    /// @brief 区間の各要素にlhsを乗算する
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
+        return RangeSumValue<U>(lhs * rhs.sum, rhs.len);
     }
 };
 
@@ -282,10 +343,17 @@ struct Update {
     static constexpr U f(const T &lhs, const U &rhs) noexcept {
         return lhs == id() ? rhs : U(lhs);
     }
+    /// @brief 未設定でなければ区間の各要素をlhsで上書きする
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
+        return lhs == id() ? rhs : RangeSumValue<U>(U(lhs) * rhs.len, rhs.len);
+    }
 };
 
 /// @brief アフィン変換モノイド
 /// @details $f(x) = ax + b$ を `[a, b]` で表す。op(g, h) は「先に g、次に h を適用」した合成。
+///          遅延セグ木などは作用素を `op(新, 旧)` で合成するので、作用素には `Rev<Affine<T>>` を使う。
 /// @tparam T 係数の型
 /// @complexity 各演算 $O(1)$
 template <class T>
@@ -304,9 +372,23 @@ struct Affine {
     static constexpr P op(const P &lhs, const P &rhs) {
         return {lhs.first * rhs.first, rhs.first * lhs.second + rhs.second};
     }
+
+    /// @brief 値rhsにアフィン変換lhsを適用する
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr U f(const P &lhs, const U &rhs) {
+        return lhs.first * rhs + lhs.second;
+    }
+    /// @brief 区間の各要素にアフィン変換lhsを適用する
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr RangeSumValue<U> f(const P &lhs, const RangeSumValue<U> &rhs) {
+        return RangeSumValue<U>(lhs.first * rhs.sum + lhs.second * rhs.len, rhs.len);
+    }
 };
 
 /// @brief モノイドの演算順序を反転するアダプタ
+/// @details `M` が作用 `f` を持てば、`f` はそのまま転送する。
 /// @tparam M 元となるモノイド
 /// @complexity 元のモノイドの各演算と同じ
 template <class M>
@@ -320,4 +402,11 @@ struct Rev {
     /// @brief 引数順を逆にして元の演算を適用する
     /// @complexity $M::op$ と同じ
     static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return M::op(rhs, lhs); }
+
+    /// @brief 元のモノイドの作用をそのまま適用する
+    /// @complexity $M::f$ と同じ
+    template <class U>
+    static constexpr auto f(const value_type &lhs, const U &rhs) -> decltype(M::f(lhs, rhs)) {
+        return M::f(lhs, rhs);
+    }
 };
