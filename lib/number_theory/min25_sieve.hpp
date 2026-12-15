@@ -56,6 +56,10 @@ struct Min25Sieve {
     /// @complexity $O(N^{1-\epsilon})$。$N \le 10^{13}$ 程度では実用上 $O(N^{3/4}/\log N)$ と同程度
     T sum() { return N <= 0 ? T(0) : N == 1 ? T(1) : T(1) + rec(N, 1, 0); }
 
+    /// @brief $\sum_{p \le N} f(p)$（$p$ は素数）
+    /// @complexity $O(1)$（構築時に計算済み）
+    T prime_sum() const { return N < 2 ? T(0) : large[1]; }
+
   private:
     long long N, sq = 0;
     std::vector<long long> primes;
@@ -69,7 +73,7 @@ struct Min25Sieve {
     Fpe fpe;
 
     // x = ⌊N/d⌋ における Σ_{p<=x} f(p)。x > sq なら d <= sq なので large[d] を読む（除算不要）
-    T prime_sum(long long x, long long d) const { return x <= sq ? small[x] : large[d]; }
+    T prime_sum_at(long long x, long long d) const { return x <= sq ? small[x] : large[d]; }
 
     void build(std::vector<Min25Term<T>> &terms) {
         sq = (long long)std::sqrt((long double)N);
@@ -210,7 +214,7 @@ struct Min25Sieve {
     T rec(long long n, long long d, int j) {
         const int sz = (int)primes.size();
         // i が素数（primes[j] <= p <= n）の寄与
-        T res = prime_sum(n, d) - (j == 0 ? T(0) : psum[j - 1]);
+        T res = prime_sum_at(n, d) - (j == 0 ? T(0) : psum[j - 1]);
         int k = j;
         // p^3 <= n の区間：一般の処理（指数ループと、子が葉でなければ再帰）
         for (; k < sz; ++k) {
@@ -228,7 +232,7 @@ struct Min25Sieve {
                 const long long pe1 = pe * p;                          // p^{e+1}（pe <= np より n 以下）
                 const T fe1 = (e == 1) ? fp2[k] : fpe(p, e + 1, pe1);  // f(p^{e+1})
                 // nq >= next2 のときだけ非葉なので再帰、それ以外は葉をインライン。
-                const T sub = (nq >= next2) ? rec(nq, d * pe, k + 1) : prime_sum(nq, d * pe) - ps;
+                const T sub = (nq >= next2) ? rec(nq, d * pe, k + 1) : prime_sum_at(nq, d * pe) - ps;
                 res += fe * sub + fe1;
                 if (pe1 > np) break;  // 次の指数 e+1 は p^{e+2} > n となり打ち切り
                 pe = pe1, fe = fe1;
@@ -259,4 +263,12 @@ struct Min25Sieve {
 template <class T, class Fpe>
 T min25_sum(long long n, std::vector<Min25Term<T>> terms, Fpe fpe) {
     return Min25Sieve<T, Fpe>(n, std::move(terms), std::move(fpe)).sum();
+}
+
+/// @brief $n$ 以下の素数の個数 $\pi(n)$ を返す
+/// @complexity $O(n^{3/4}/\log n)$
+std::int64_t prime_counting(std::int64_t n) {
+    if (n < 2) return 0;
+    auto fpe = [](long long, int, long long) { return std::int64_t(0); };
+    return Min25Sieve<std::int64_t, decltype(fpe)>(n, {Min25Term<std::int64_t>{1, 0, nullptr}}, fpe).prime_sum();
 }

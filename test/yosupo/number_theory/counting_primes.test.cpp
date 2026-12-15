@@ -1,6 +1,6 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/counting_primes
 #include <iostream>
-#include "number_theory/prime_number.hpp"
+#include "number_theory/min25_sieve.hpp"
 
 int main(void) {
     std::int64_t n;
