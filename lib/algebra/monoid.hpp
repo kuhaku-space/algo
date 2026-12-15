@@ -365,6 +365,47 @@ struct MaxZero {
     }
 };
 
+/// @brief 最小値とその位置のモノイド
+/// @details 値は `(値, 添字)` の `std::pair`。最小値が複数あれば添字が最小のものを返す（`pair` の辞書式最小）。
+///          単位元は `(型の最大値, 添字型の最大値)`。
+/// @tparam T 値の型
+/// @tparam I 添字の型
+/// @complexity 各演算 $O(1)$
+template <class T, class I = int>
+struct ArgMin {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<T, I>;
+    /// @brief 単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {std::numeric_limits<T>::max(), std::numeric_limits<I>::max()}; }
+    /// @brief 値が小さい方、等しければ添字が小さい方を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return std::min(lhs, rhs); }
+};
+
+/// @brief 最大値とその位置のモノイド
+/// @details 値は `(値, 添字)` の `std::pair`。最大値が複数あれば添字が最小のものを返す。
+///          単位元は `(型の最小値, 添字型の最大値)`。
+/// @tparam T 値の型
+/// @tparam I 添字の型
+/// @complexity 各演算 $O(1)$
+template <class T, class I = int>
+struct ArgMax {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<T, I>;
+    /// @brief 単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {std::numeric_limits<T>::lowest(), std::numeric_limits<I>::max()}; }
+    /// @brief 値が大きい方、等しければ添字が小さい方を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        if (lhs.first != rhs.first) return lhs.first < rhs.first ? rhs : lhs;
+        return lhs.second < rhs.second ? lhs : rhs;
+    }
+};
+
 /// @brief 最大公約数モノイド
 /// @details gcd(0, x) = x なので 0 が単位元。
 /// @tparam T 要素の型
