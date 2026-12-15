@@ -1,23 +1,21 @@
 """生成したリファレンスの品質ゲート。
 
-検査対象は生成物の書式ではなくヘッダ側の記述。守るのは、説明のない公開 API を
-増やさない・計算量の記述を減らさない（しきい値は `tools/reference/config.toml`）・
-`@code` の例が壊れていない（コンパイルして実行する）こと。加えて、`$…$` の外に
-置かれた数式と、Jekyll の Liquid が解釈する波括弧の並びを拾う。
+検査対象は生成物の書式ではなくヘッダ側の記述。守るのは、公開 API のすべてに
+説明と計算量があること・`@code` の例が壊れていない（コンパイルして実行する）こと。
+加えて、`$…$` の外に置かれた数式と、Jekyll の Liquid が解釈する波括弧の並びを拾う。
 """
 
 from __future__ import annotations
 
 import re
 import subprocess
-import tomllib
-from dataclasses import dataclass
 from pathlib import Path
 
 from .model import Entity, Header
 from .parse import ROOT
 
-CONFIG_PATH = Path(__file__).with_name("config.toml")
+# 実装詳細と提出用テンプレートは利用者向けの公開 API ではないので、説明の網羅を求めない。
+EXCLUDED_DIRECTORIES = frozenset({"internal", "template"})
 NEEDS_COMPLEXITY = frozenset({"function", "operator", "constructor"})
 
 # 数式は $...$ で書く（MathJax は $ の外を組版しない）。
@@ -37,30 +35,8 @@ _LIQUID = re.compile(r"\{\{|\{%")
 _SOURCE = re.compile(r'^reference_source: "(.*)"$')
 
 
-@dataclass(frozen=True)
-class Config:
-    excluded_directories: frozenset[str]
-    minimum_headers: int
-    minimum_entity_pages: int
-    minimum_complexity: int
-    maximum_undocumented: int
-
-
-def load_config(path: Path = CONFIG_PATH) -> Config:
-    with path.open("rb") as file:
-        data = tomllib.load(file)
-    coverage = data["coverage"]
-    return Config(
-        excluded_directories=frozenset(coverage["excluded_directories"]),
-        minimum_headers=coverage["minimum_documented_headers"],
-        minimum_entity_pages=coverage["minimum_entity_pages"],
-        minimum_complexity=coverage["minimum_documented_complexities"],
-        maximum_undocumented=coverage["maximum_undocumented_entities"],
-    )
-
-
-def is_public(header: Header, config: Config) -> bool:
-    return header.category not in config.excluded_directories
+def is_public(header: Header) -> bool:
+    return header.category not in EXCLUDED_DIRECTORIES
 
 
 def undocumented_entities(header: Header) -> list[Entity]:
