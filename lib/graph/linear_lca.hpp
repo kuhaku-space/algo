@@ -1,8 +1,8 @@
 #pragma once
 #include <algorithm>
-#include <limits>
 #include <utility>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "data_structure/linear_sparse_table.hpp"
 #include "graph/graph.hpp"
 
@@ -11,18 +11,9 @@
 /// @complexity 構築は頂点数を $n$ として $O(n)$、`lca` は $O(1)$
 struct LinearLca {
   private:
-    struct S {
-        int depth, index;
-
-        constexpr bool operator<(const S &rhs) const { return depth < rhs.depth; }
-        constexpr bool operator==(const S &rhs) const = default;
-    };
-
-    struct M {
-        using value_type = S;
-        static constexpr S id() { return S{std::numeric_limits<int>::max(), -1}; }
-        static constexpr S op(const S &lhs, const S &rhs) { return std::min(lhs, rhs); }
-    };
+    // (深さ, 頂点) の最小値。Euler Tour の区間で深さが最小の頂点は LCA だけ
+    using M = ArgMin<int>;
+    using S = M::value_type;
 
   public:
     /// @brief 木gを根rとしてLCAを前計算する
@@ -59,7 +50,7 @@ struct LinearLca {
     /// @complexity $O(1)$
     int lca(int u, int v) const {
         auto [l, r] = std::minmax(ord[u], ord[v]);
-        return lst.prod(l, r + 1).index;
+        return lst.prod(l, r + 1).second;
     }
 
   private:

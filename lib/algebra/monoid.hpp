@@ -23,6 +23,14 @@ concept monoid = requires {
     } -> std::same_as<typename M::value_type>;
 };
 
+/// @brief 冪等なモノイドか（任意の `x` で `op(x, x) == x`）
+/// @details `static constexpr bool idempotent = true;` を持つモノイドを冪等とみなす。`SparseTable` のように区間を
+///          重ねて覆うデータ構造が要求する。
+/// @tparam M 判定対象の型
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class M>
+concept idempotent_monoid = monoid<M> && requires { requires bool(M::idempotent); };
+
 /// @brief 作用素モノイド M を値型 U に作用させられるか
 /// @details モノイドに加えて作用 `f(作用素, 値)` を持つこと。遅延セグ木では `op` が作用素の合成、
 ///          `f` が値への作用を表す。`f` は関数テンプレートでも非テンプレートでもよい。
@@ -232,6 +240,9 @@ struct And {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 全bitが1の単位元を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return ~T(0); }
@@ -255,6 +266,9 @@ struct Or {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元0を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(0); }
@@ -302,6 +316,9 @@ struct Min {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 型の最大値を単位元として返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return std::numeric_limits<T>::max(); }
@@ -326,6 +343,9 @@ struct Max {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 型の最小値を単位元として返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return std::numeric_limits<T>::lowest(); }
@@ -350,6 +370,9 @@ struct MaxZero {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元0を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(0); }
@@ -365,6 +388,53 @@ struct MaxZero {
     }
 };
 
+/// @brief 最小値とその位置のモノイド
+/// @details 値は `(値, 添字)` の `std::pair`。最小値が複数あれば添字が最小のものを返す（`pair` の辞書式最小）。
+///          単位元は `(型の最大値, 添字型の最大値)`。
+/// @tparam T 値の型
+/// @tparam I 添字の型
+/// @complexity 各演算 $O(1)$
+template <class T, class I = int>
+struct ArgMin {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<T, I>;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
+    /// @brief 単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {std::numeric_limits<T>::max(), std::numeric_limits<I>::max()}; }
+    /// @brief 値が小さい方、等しければ添字が小さい方を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return std::min(lhs, rhs); }
+};
+
+/// @brief 最大値とその位置のモノイド
+/// @details 値は `(値, 添字)` の `std::pair`。最大値が複数あれば添字が最小のものを返す。
+///          単位元は `(型の最小値, 添字型の最大値)`。
+/// @tparam T 値の型
+/// @tparam I 添字の型
+/// @complexity 各演算 $O(1)$
+template <class T, class I = int>
+struct ArgMax {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<T, I>;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
+    /// @brief 単位元を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {std::numeric_limits<T>::lowest(), std::numeric_limits<I>::max()}; }
+    /// @brief 値が大きい方、等しければ添字が小さい方を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        if (lhs.first != rhs.first) return lhs.first < rhs.first ? rhs : lhs;
+        return lhs.second < rhs.second ? lhs : rhs;
+    }
+};
+
 /// @brief 最大公約数モノイド
 /// @details gcd(0, x) = x なので 0 が単位元。
 /// @tparam T 要素の型
@@ -374,6 +444,9 @@ struct Gcd {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元0を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(0); }
@@ -391,6 +464,9 @@ struct Lcm {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = true;
     /// @brief 単位元1を返す
     /// @complexity $O(1)$
     static constexpr T id() noexcept { return T(1); }
@@ -482,6 +558,78 @@ struct Update {
     }
 };
 
+/// @brief 加算と上下からの切り詰めを合成した関数 $x \mapsto \min(\max(x + a, lo), hi)$
+/// @details `Clamp` の値型。$lo \le hi$ を保つ。$lo$ が `std::numeric_limits<T>::lowest()`、$hi$ が
+///          `std::numeric_limits<T>::max()` のときは切り詰めないことを表す。
+/// @tparam T 値の型
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct ClampValue {
+    /// @brief 加える値
+    /// @complexity メンバ変数で実行時計算量はない
+    T add;
+    /// @brief 下限
+    /// @complexity メンバ変数で実行時計算量はない
+    T lo;
+    /// @brief 上限
+    /// @complexity メンバ変数で実行時計算量はない
+    T hi;
+
+    /// @brief 各成分を等しく比較する
+    /// @complexity $O(1)$
+    friend constexpr bool operator==(const ClampValue &, const ClampValue &) = default;
+};
+
+/// @brief 区間加算・区間 chmin・区間 chmax・区間代入をまとめた作用素モノイド
+/// @details 値は `ClampValue<T>`。`op(g, h)` は合成 $g \circ h$（先に h、次に g）。単調非減少な関数なので最小値・
+///          最大値と交換でき、`LazySegmentTree<Min<T>, Clamp<T>>` などで区間最小値・最大値と組み合わせられる。
+///          作用素は `add`・`chmin`・`chmax`・`update` で作る。作用させる値は単位元以外で初期化すること
+///          （型の最大値・最小値に加算すると溢れる）。
+/// @tparam T 値の型（符号付き整数か浮動小数点数）
+/// @complexity 各演算 $O(1)$
+template <class T>
+struct Clamp {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = ClampValue<T>;
+    /// @brief 恒等関数を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {T(0), neg_inf(), pos_inf()}; }
+    /// @brief `x` を加える関数を返す
+    /// @complexity $O(1)$
+    static constexpr value_type add(const T &x) { return {x, neg_inf(), pos_inf()}; }
+    /// @brief `x` 以下に切り詰める関数 $\min(\cdot, x)$ を返す
+    /// @complexity $O(1)$
+    static constexpr value_type chmin(const T &x) { return {T(0), neg_inf(), x}; }
+    /// @brief `x` 以上に切り詰める関数 $\max(\cdot, x)$ を返す
+    /// @complexity $O(1)$
+    static constexpr value_type chmax(const T &x) { return {T(0), x, pos_inf()}; }
+    /// @brief 定数 `x` を返す関数を返す
+    /// @complexity $O(1)$
+    static constexpr value_type update(const T &x) { return {T(0), x, x}; }
+    /// @brief 合成 $lhs \circ rhs$（先に rhs、次に lhs を適用）を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        T lo = clamp(shift(rhs.lo, lhs.add), lhs.lo, lhs.hi);
+        T hi = clamp(shift(rhs.hi, lhs.add), lhs.lo, lhs.hi);
+        return {T(rhs.add + lhs.add), lo, hi};
+    }
+
+    /// @brief 値 `rhs` に関数 `lhs` を適用する
+    /// @complexity $O(1)$
+    template <class U>
+    static constexpr U f(const value_type &lhs, const U &rhs) {
+        return U(clamp(T(rhs + lhs.add), lhs.lo, lhs.hi));
+    }
+
+  private:
+    static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
+    static constexpr T pos_inf() { return std::numeric_limits<T>::max(); }
+    // 無限大を表す端点は動かさない
+    static constexpr T shift(const T &x, const T &a) { return x == neg_inf() || x == pos_inf() ? x : T(x + a); }
+    static constexpr T clamp(const T &x, const T &lo, const T &hi) { return std::min(std::max(x, lo), hi); }
+};
+
 /// @brief アフィン変換モノイド
 /// @details $f(x) = ax + b$ を `[a, b]` で表す。`op(g, h)` は合成 $g \circ h$（先に h、次に g を適用）で、
 ///          `f(op(g, h), x) == f(g, f(h, x))` が成り立つ。遅延セグ木などの作用素にはそのまま使える。
@@ -528,6 +676,9 @@ struct Rev {
     /// @brief 元のモノイドの値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = typename M::value_type;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = idempotent_monoid<M>;
     /// @brief 元のモノイドの単位元を返す
     /// @complexity $M::id$ と同じ
     static constexpr value_type id() { return M::id(); }
@@ -554,6 +705,9 @@ struct Product {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = std::pair<typename M1::value_type, typename M2::value_type>;
+    /// @brief 冪等であることを示す
+    /// @complexity 定数で実行時計算量はない
+    static constexpr bool idempotent = idempotent_monoid<M1> && idempotent_monoid<M2>;
     /// @brief 成分ごとの単位元の組を返す
     /// @complexity `M1::id` と `M2::id` を 1 回ずつ
     static constexpr value_type id() { return value_type(M1::id(), M2::id()); }
@@ -564,8 +718,9 @@ struct Product {
     }
 };
 
-/// @brief 置換の合成モノイド
+/// @brief 置換（$\{0, \dots, n-1\}$ 上の写像）の合成モノイド
 /// @details 置換 `p` を長さ $n$ の `std::vector<int>` で表し、配列 `x` に `f(p, x)[i] = x[p[i]]` で作用させる。
+///          全単射でない写像（関数グラフの遷移 `p[i]` など）でもそのまま使える。
 ///          `op(a, b)` は「先に `b`、次に `a` を作用させる」合成で、`f(op(a, b), x) == f(a, f(b, x))` が成り立つ
 ///          （添字の写像としては `op(a, b)[i] = b[a[i]]`）。単位元は空の vector で表すので、$n$
 ///          を事前に決めなくてよい。
