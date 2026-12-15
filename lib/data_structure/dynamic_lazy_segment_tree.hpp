@@ -1,17 +1,28 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
+#include <concepts>
 #include <cstdint>
 #include <utility>
 #include <vector>
 #include "algebra/monoid.hpp"
 
+/// @brief 初期値 $k$ 個の積 `S::id(k)` を持つモノイドか
+/// @details `S::id(0)` は `S::id()` に等しいこと。区間長を持つ値なら長さ $k$ の初期値を返す。
+/// @tparam S 判定対象の型
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class S>
+concept sized_id_monoid = monoid<S> && requires(std::int64_t k) {
+    { S::id(k) } -> std::same_as<typename S::value_type>;
+};
+
 /// @brief 動的遅延評価セグメント木
-/// @tparam S データのモノイド
+/// @details 未構築の区間は `S::id(区間長)` の値を持つとみなす。
+/// @tparam S データのモノイド（`sized_id_monoid` を満たすこと）
 /// @tparam F 作用素モノイド（op が作用素の合成、f が値への作用）
 /// @complexity 点更新・区間作用・区間積は領域長を $n$ として $O(\log n)$
 template <class S, class F>
-requires monoid<S> && acts_on<F, typename S::value_type>
+requires sized_id_monoid<S> && acts_on<F, typename S::value_type>
 struct DynamicLazySegmentTree {
   private:
     using T = typename S::value_type;
@@ -53,9 +64,9 @@ struct DynamicLazySegmentTree {
         set(k, val, data.empty() ? -1 : 0, 0, n);
     }
 
-    /// @brief k番目を単位元へ戻す
+    /// @brief k番目を初期値 `S::id(1)` へ戻す
     /// @complexity $O(\log n)$
-    void reset(std::int64_t k) { set(k, S::id()); }
+    void reset(std::int64_t k) { set(k, S::id(1)); }
 
     /// @brief 半開区間[a,b)にfを作用する
     /// @complexity $O(\log n)$
@@ -71,9 +82,8 @@ struct DynamicLazySegmentTree {
     /// @brief 半開区間[a,b)の積を返す
     /// @complexity $O(\log n)$
     T prod(std::int64_t a, std::int64_t b) {
-        assert(0 <= a && a <= n);
-        assert(0 <= b && b <= n);
-        if (data.empty()) return S::id(n);
+        assert(0 <= a && a <= b && b <= n);
+        if (data.empty()) return S::id(b - a);
         return prod(a, b, 0, 0, n);
     }
 
@@ -117,7 +127,8 @@ struct DynamicLazySegmentTree {
     }
 
     T prod(std::int64_t a, std::int64_t b, int idx, std::int64_t l, std::int64_t r) {
-        if (idx == -1 || r <= a || b <= l) return S::id(r - l);
+        if (r <= a || b <= l) return S::id();
+        if (idx == -1) return S::id(std::min(b, r) - std::max(a, l));
         if (a <= l && r <= b) return data[idx].value;
         push(idx, l, r);
         std::int64_t m = (l + r) >> 1;
