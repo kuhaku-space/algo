@@ -34,6 +34,9 @@
 ///     for (auto it = rs.lower_bound(3); it != rs.end() && it->first < 7; ++it)
 ///         std::cout << '[' << it->first << ", " << it->second << ") ";
 ///     std::cout << '\n';
+///     // 0 以上で含まれない値を小さい方から 3 個追加し、追加した部分を列挙する
+///     rs.fill(0, 3, [](int l, int r) { std::cout << '[' << l << ", " << r << ") "; });
+///     std::cout << '\n';
 /// }
 /// @endcode
 
@@ -168,6 +171,45 @@ struct RangeSet {
     /// @return 併合後に x を含む管理区間
     /// @complexity $O(\log q)$
     std::pair<T, T> insert(T x) { return insert(x, x + 1); }
+
+    /// @brief x 以上で区間集合に含まれない値を、小さい方から k 個追加する
+    /// @pre $k \ge 0$
+    /// @complexity 併合で消える区間の個数を $m$ として $O(\log q + m)$
+    void fill(T x, T k) {
+        fill(x, k, [](T, T) {});
+    }
+
+    /// @brief x 以上で区間集合に含まれない値を小さい方から k 個追加し、追加した部分区間 $[a, b)$ ごとに `f(a, b)`
+    /// を呼ぶ
+    /// @details `f` は追加した値をまとめた極大な部分区間について、左から順に呼ばれる。
+    ///          部分区間の長さの総和は k になる。$k = 0$ なら何もしない。
+    /// @param f `f(a, b)` と呼べる関数。この区間集合を変更してはならない
+    /// @pre $k \ge 0$
+    /// @complexity 併合で消える区間の個数を $m$ として $O(\log q + m)$
+    template <class F>
+    requires std::invocable<F &, T, T>
+    void fill(T x, T k, F f) {
+        assert(T() <= k);
+        if (k == T()) return;
+        auto it = intervals.upper_bound(x);
+        // cur は追加する値の直前で終わる管理区間。x の直前で終わる区間が無ければ空の [x, x) を作る
+        auto cur = it;
+        if (it != intervals.begin() && x <= std::prev(it)->second) --cur;
+        else cur = intervals.emplace_hint(it, x, x);
+        while (k > T()) {
+            auto nx = std::next(cur);
+            T a = cur->second;
+            T b = nx == intervals.end() ? a + k : std::min(a + k, nx->first);
+            f(a, b);
+            len += b - a;
+            k -= b - a;
+            cur->second = b;
+            if (nx != intervals.end() && b == nx->first) {
+                cur->second = nx->second;
+                intervals.erase(nx);
+            }
+        }
+    }
 
     /// @brief $[l, r)$ を削除する。管理区間の一部だけにかかる場合は残りを分割して残す
     /// @pre $l \le r$
