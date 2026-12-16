@@ -1,26 +1,58 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
-#include <limits>
-#include <set>
+#include <iterator>
+#include <map>
+#include <optional>
 #include <utility>
 
-/// @brief 区間をsetで管理するテク
+/// @file
+/// @brief 互いに素な半開区間の集合
+/// @code
+/// #include <iostream>
+/// #include "data_structure/range_set.hpp"
+///
+/// int main() {
+///     RangeSet<int> rs;
+///     rs.insert(0, 3);
+///     rs.insert(5, 8);
+///     rs.insert(3, 4);  // [0, 3) と接するので [0, 4) に併合される
+///     rs.erase(6);      // [5, 8) が [5, 6) と [7, 8) に分かれる
+///
+///     for (auto [l, r] : rs) std::cout << '[' << l << ", " << r << ") ";
+///     std::cout << '\n';
+///     std::cout << rs.size() << ' ' << rs.length() << '\n';
+///     std::cout << rs.contains(2) << ' ' << rs.contains(4) << '\n';
+///     std::cout << rs.mex(0) << '\n';  // 0 以上で含まれない最小の値
+/// }
+/// @endcode
+
+/// @brief 互いに素な半開区間の集合
+/// @details 区間は接するものも併合して持つので、管理区間どうしは隙間を空けて並ぶ。
+/// @tparam T 座標の型。比較・加減算ができること。1 点を扱う操作では `x + 1` も使う
+/// @complexity 管理区間の個数を $q$ とする
 template <class T>
 struct RangeSet {
+    /// @brief 管理区間 $[l, r)$ を `(l, r)` として左端の昇順にたどるイテレータ
+    using const_iterator = std::map<T, T>::const_iterator;
+
     /// @brief 空の区間集合を構築する
     /// @complexity $O(1)$
     RangeSet() : intervals(), len() {}
 
-    /// @brief 区間集合の先頭イテレータを返す
+    /// @brief 左端が最小の管理区間を指すイテレータを返す
     /// @complexity $O(1)$
-    std::set<std::pair<T, T>>::const_iterator begin() const { return intervals.begin(); }
+    const_iterator begin() const { return intervals.begin(); }
 
-    /// @brief 区間集合の終端イテレータを返す
+    /// @brief 終端を指すイテレータを返す
     /// @complexity $O(1)$
-    std::set<std::pair<T, T>>::const_iterator end() const { return intervals.end(); }
+    const_iterator end() const { return intervals.end(); }
 
-    /// @brief 互いに素な区間の個数を返す
+    /// @brief 区間集合が空なら true を返す
+    /// @complexity $O(1)$
+    bool empty() const { return intervals.empty(); }
+
+    /// @brief 管理区間の個数を返す
     /// @complexity $O(1)$
     int size() const { return intervals.size(); }
 
@@ -28,85 +60,126 @@ struct RangeSet {
     /// @complexity $O(1)$
     T length() const { return len; }
 
-    /// @brief xを含む半開区間を返す
-    /// @complexity 区間数を $q$ として $O(\log q)$
-    std::pair<T, T> get(T x) const {
-        auto it = intervals.lower_bound(std::make_pair(x, x));
-        if (it == intervals.end() || !contains(x, *it)) return std::make_pair(inf, inf);
-        return std::make_pair(it->second, it->first);
+    /// @brief すべての区間を削除する
+    /// @complexity $O(q)$
+    void clear() {
+        intervals.clear();
+        len = T();
     }
 
-    /// @brief xが区間集合に含まれるか返す
+    /// @brief x を含む管理区間 $[l, r)$ を返す
+    /// @return x がどの区間にも含まれなければ `std::nullopt`
     /// @complexity $O(\log q)$
-    bool contains(T x) const {
-        auto it = intervals.lower_bound(std::make_pair(x, x));
-        return it != intervals.end() && contains(x, *it);
+    std::optional<std::pair<T, T>> get(T x) const {
+        auto it = find(x);
+        if (it == intervals.end()) return std::nullopt;
+        return std::make_pair(it->first, it->second);
     }
 
-    /// @brief xとyが同じ管理区間に含まれるか返す
+    /// @brief x が区間集合に含まれるなら true を返す
+    /// @complexity $O(\log q)$
+    bool contains(T x) const { return find(x) != intervals.end(); }
+
+    /// @brief $[l, r)$ 全体が区間集合に含まれるなら true を返す
+    /// @details $l = r$ なら true を返す。
+    /// @pre $l \le r$
+    /// @complexity $O(\log q)$
+    bool contains(T l, T r) const {
+        assert(l <= r);
+        if (l == r) return true;
+        auto it = find(l);
+        return it != intervals.end() && r <= it->second;
+    }
+
+    /// @brief x と y が同じ管理区間に含まれるなら true を返す
     /// @complexity $O(\log q)$
     bool same(T x, T y) const {
-        auto it = intervals.lower_bound(std::make_pair(x, x));
-        return it != intervals.end() && contains(x, *it) && contains(y, *it);
+        auto it = find(x);
+        return it != intervals.end() && it->first <= y && y < it->second;
     }
 
-    /// @brief 半開区間を追加して連結する区間を併合する
-    /// @complexity 併合する区間数を $k$ として $O((k+1)\log q)$
-    std::pair<T, T> insert(T x, T y) {
-        assert(x <= y);
-        if (x == y) return std::make_pair(x, y);
-        auto it = intervals.lower_bound(std::make_pair(x, std::numeric_limits<T>::lowest()));
-        while (it != intervals.end() && it->second <= y) {
-            len -= it->first - it->second;
-            x = std::min(x, it->second);
-            y = std::max(y, it->first);
-            it = intervals.erase(it);
+    /// @brief x 以上で区間集合に含まれない最小の値を返す
+    /// @complexity $O(\log q)$
+    T mex(T x) const {
+        auto it = find(x);
+        return it == intervals.end() ? x : it->second;
+    }
+
+    /// @brief $[l, r)$ を追加し、重なる区間と接する区間を併合する
+    /// @return 併合後に $[l, r)$ を含む管理区間。$l = r$ なら何もせず $[l, r)$ を返す
+    /// @pre $l \le r$
+    /// @complexity 併合で消える区間の個数を $k$ として $O(\log q + k)$
+    std::pair<T, T> insert(T l, T r) {
+        assert(l <= r);
+        if (l == r) return std::make_pair(l, r);
+        auto it = intervals.upper_bound(l);
+        if (it != intervals.begin() && l <= std::prev(it)->second) --it;
+        else it = intervals.emplace_hint(it, l, l);
+        for (auto nx = std::next(it); nx != intervals.end() && nx->first <= r;) {
+            r = std::max(r, nx->second);
+            len -= nx->second - nx->first;
+            nx = intervals.erase(nx);
         }
-        len += y - x;
-        intervals.emplace(y, x);
-        return std::make_pair(x, y);
+        if (it->second < r) {
+            len += r - it->second;
+            it->second = r;
+        }
+        return std::make_pair(it->first, it->second);
     }
 
-    /// @brief 1点に対応する単位区間を追加する
+    /// @brief 1 点 x を追加する
+    /// @return 併合後に x を含む管理区間
     /// @complexity $O(\log q)$
     std::pair<T, T> insert(T x) { return insert(x, x + 1); }
 
-    /// @brief 半開区間を削除する
-    /// @complexity 削除する区間数を $k$ として $O((k+1)\log q)$
-    void erase(T x, T y) {
-        assert(x <= y);
-        if (x == y) return;
-        auto it = intervals.lower_bound(std::make_pair(x, x));
-        if (it == intervals.end()) return;
-        if (contains(x, *it)) {
-            T l = it->second, r = it->first;
-            intervals.erase(it);
-            if (l < x) intervals.emplace(x, l);
-            if (x < r) intervals.emplace(r, x);
-        }
-        it = intervals.lower_bound(std::make_pair(x, x));
-        while (it != intervals.end()) {
-            if (y <= it->second) break;
-            if (y < it->first) {
-                T r = it->first;
-                len -= y - it->second;
-                intervals.erase(it);
-                intervals.emplace(r, y);
-                break;
+    /// @brief $[l, r)$ を削除する。管理区間の一部だけにかかる場合は残りを分割して残す
+    /// @pre $l \le r$
+    /// @complexity 消える区間の個数を $k$ として $O(\log q + k)$
+    void erase(T l, T r) {
+        assert(l <= r);
+        if (l == r) return;
+        auto it = intervals.upper_bound(l);
+        if (it != intervals.begin()) {
+            auto p = std::prev(it);
+            if (l < p->second) {
+                T pr = p->second;
+                if (r < pr) {
+                    len -= r - l;
+                    intervals.emplace_hint(it, r, pr);
+                } else {
+                    len -= pr - l;
+                }
+                if (p->first == l) intervals.erase(p);
+                else p->second = l;
+                if (r < pr) return;
             }
-            len -= it->first - it->second;
+        }
+        while (it != intervals.end() && it->first < r) {
+            if (r < it->second) {
+                T pr = it->second;
+                len -= r - it->first;
+                it = intervals.erase(it);
+                intervals.emplace_hint(it, r, pr);
+                return;
+            }
+            len -= it->second - it->first;
             it = intervals.erase(it);
         }
     }
 
-    /// @brief 1点に対応する単位区間を削除する
+    /// @brief 1 点 x を削除する
     /// @complexity $O(\log q)$
     void erase(T x) { erase(x, x + 1); }
 
   private:
-    static constexpr T inf = std::numeric_limits<T>::max();
-    std::set<std::pair<T, T>> intervals;
+    std::map<T, T> intervals;
     T len;
 
-    static bool contains(T x, const std::pair<T, T> &p) { return p.second <= x && x < p.first; }
+    // x を含む管理区間。無ければ end()
+    const_iterator find(T x) const {
+        auto it = intervals.upper_bound(x);
+        if (it == intervals.begin()) return intervals.end();
+        --it;
+        return x < it->second ? it : intervals.end();
+    }
 };
