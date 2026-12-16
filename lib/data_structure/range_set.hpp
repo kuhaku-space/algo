@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
+#include <concepts>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -24,6 +25,15 @@
 ///     std::cout << rs.size() << ' ' << rs.length() << '\n';
 ///     std::cout << rs.contains(2) << ' ' << rs.contains(4) << '\n';
 ///     std::cout << rs.mex(0) << '\n';  // 0 以上で含まれない最小の値
+///
+///     // [2, 10) を追加し、新たに覆われた部分を列挙する
+///     rs.insert(2, 10, [](int l, int r) { std::cout << '[' << l << ", " << r << ") "; });
+///     std::cout << '\n';
+///     // [3, 7) と交わる管理区間を列挙する
+///     rs.erase(5, 6);
+///     for (auto it = rs.lower_bound(3); it != rs.end() && it->first < 7; ++it)
+///         std::cout << '[' << it->first << ", " << it->second << ") ";
+///     std::cout << '\n';
 /// }
 /// @endcode
 
@@ -98,6 +108,16 @@ struct RangeSet {
         return it != intervals.end() && it->first <= y && y < it->second;
     }
 
+    /// @brief x を含むか x より右にある管理区間のうち、最も左のものを指すイテレータを返す
+    /// @details 右端が x より大きい最初の管理区間を指す。無ければ `end()` を返す。
+    ///          $[l, r)$ と交わる管理区間は、`lower_bound(l)` から左端が $r$ 未満の間たどれば列挙できる。
+    /// @complexity $O(\log q)$
+    const_iterator lower_bound(T x) const {
+        auto it = intervals.upper_bound(x);
+        if (it != intervals.begin() && x < std::prev(it)->second) --it;
+        return it;
+    }
+
     /// @brief x 以上で区間集合に含まれない最小の値を返す
     /// @complexity $O(\log q)$
     T mex(T x) const {
@@ -110,16 +130,33 @@ struct RangeSet {
     /// @pre $l \le r$
     /// @complexity 併合で消える区間の個数を $k$ として $O(\log q + k)$
     std::pair<T, T> insert(T l, T r) {
+        return insert(l, r, [](T, T) {});
+    }
+
+    /// @brief $[l, r)$ を追加し、新たに覆われた部分区間 $[a, b)$ ごとに `f(a, b)` を呼ぶ
+    /// @details `f` は $[l, r)$ のうち追加前に覆われていなかった極大な部分区間について、左から順に呼ばれる。
+    /// @param f `f(a, b)` と呼べる関数。この区間集合を変更してはならない
+    /// @return 併合後に $[l, r)$ を含む管理区間。$l = r$ なら何もせず $[l, r)$ を返す
+    /// @pre $l \le r$
+    /// @complexity 併合で消える区間の個数を $k$ として $O(\log q + k)$
+    template <class F>
+    requires std::invocable<F &, T, T>
+    std::pair<T, T> insert(T l, T r, F f) {
         assert(l <= r);
         if (l == r) return std::make_pair(l, r);
         auto it = intervals.upper_bound(l);
         if (it != intervals.begin() && l <= std::prev(it)->second) --it;
         else it = intervals.emplace_hint(it, l, l);
+        // 覆われていることが分かっている範囲の右端
+        T c = std::max(l, it->second);
         for (auto nx = std::next(it); nx != intervals.end() && nx->first <= r;) {
+            if (c < nx->first) f(c, nx->first);
+            c = std::max(c, nx->second);
             r = std::max(r, nx->second);
             len -= nx->second - nx->first;
             nx = intervals.erase(nx);
         }
+        if (c < r) f(c, r);
         if (it->second < r) {
             len += r - it->second;
             it->second = r;
@@ -136,6 +173,17 @@ struct RangeSet {
     /// @pre $l \le r$
     /// @complexity 消える区間の個数を $k$ として $O(\log q + k)$
     void erase(T l, T r) {
+        erase(l, r, [](T, T) {});
+    }
+
+    /// @brief $[l, r)$ を削除し、削除された部分区間 $[a, b)$ ごとに `f(a, b)` を呼ぶ
+    /// @details `f` は $[l, r)$ のうち削除前に覆われていた極大な部分区間について、左から順に呼ばれる。
+    /// @param f `f(a, b)` と呼べる関数。この区間集合を変更してはならない
+    /// @pre $l \le r$
+    /// @complexity 消える区間の個数を $k$ として $O(\log q + k)$
+    template <class F>
+    requires std::invocable<F &, T, T>
+    void erase(T l, T r, F f) {
         assert(l <= r);
         if (l == r) return;
         auto it = intervals.upper_bound(l);
@@ -144,9 +192,11 @@ struct RangeSet {
             if (l < p->second) {
                 T pr = p->second;
                 if (r < pr) {
+                    f(l, r);
                     len -= r - l;
                     intervals.emplace_hint(it, r, pr);
                 } else {
+                    f(l, pr);
                     len -= pr - l;
                 }
                 if (p->first == l) intervals.erase(p);
@@ -157,11 +207,13 @@ struct RangeSet {
         while (it != intervals.end() && it->first < r) {
             if (r < it->second) {
                 T pr = it->second;
+                f(it->first, r);
                 len -= r - it->first;
                 it = intervals.erase(it);
                 intervals.emplace_hint(it, r, pr);
                 return;
             }
+            f(it->first, it->second);
             len -= it->second - it->first;
             it = intervals.erase(it);
         }
@@ -177,9 +229,7 @@ struct RangeSet {
 
     // x を含む管理区間。無ければ end()
     const_iterator find(T x) const {
-        auto it = intervals.upper_bound(x);
-        if (it == intervals.begin()) return intervals.end();
-        --it;
-        return x < it->second ? it : intervals.end();
+        auto it = lower_bound(x);
+        return it != intervals.end() && it->first <= x ? it : intervals.end();
     }
 };
