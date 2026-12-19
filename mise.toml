@@ -276,9 +276,11 @@ if [[ -z "$url" ]]; then
   exit 1
 fi
 
-# AtCoder の問題ページは、その問題を選んだ状態の提出ページに置き換える。
+# AtCoder と yukicoder は問題ページを提出ページに置き換え、それ以外は問題ページを開く。
 if [[ "$url" =~ ^https://atcoder\\.jp/contests/([^/]+)/tasks/([^/?#]+) ]]; then
   url="https://atcoder.jp/contests/${BASH_REMATCH[1]}/submit?taskScreenName=${BASH_REMATCH[2]}"
+elif [[ "$url" =~ ^https://yukicoder\\.me/problems/(no/)?[0-9]+ ]]; then
+  url="${BASH_REMATCH[0]}/submit"
 fi
 
 xclip -selection clipboard < main.cpp || exit 1
