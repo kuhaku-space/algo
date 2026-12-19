@@ -1,12 +1,25 @@
 from __future__ import annotations
 
+import json
+import stat
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from oj import clean_bundled, optimize_option_to_flag, pragma_flags, strip_preamble_pragmas
+from oj import (
+    clean_bundled,
+    load_token,
+    optimize_option_to_flag,
+    pragma_flags,
+    problem_url,
+    save_token,
+    strip_preamble_pragmas,
+    submit_page,
+    yukicoder_submit_api,
+)
 
 TEMPLATE_LIKE = """\
 #pragma GCC optimize("Ofast")
@@ -54,6 +67,98 @@ class StripPreamblePragmasTest(unittest.TestCase):
             strip_preamble_pragmas(TEMPLATE_LIKE),
             '\n\n#include <bits/stdc++.h>\n#pragma GCC optimize("O0")\nint main() {}\n',
         )
+
+
+class ProblemUrlTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.history = Path(tmp.name) / "download-history.jsonl"
+        entries = [
+            {"directory": "/ws", "url": "https://atcoder.jp/contests/abc1/tasks/abc1_a"},
+            {"directory": "/other", "url": "https://yukicoder.me/problems/no/1"},
+            {"directory": "/ws", "url": "https://atcoder.jp/contests/abc2/tasks/abc2_b"},
+        ]
+        lines = [json.dumps(e) for e in entries]
+        self.history.write_text("\n".join([lines[0], "{broken", *lines[1:]]) + "\n")
+
+    def test_problem_line_first(self) -> None:
+        source = "// competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/lca\n"
+        url = problem_url(source, Path("/ws"), self.history)
+        self.assertEqual(url, "https://judge.yosupo.jp/problem/lca")
+
+    def test_latest_history_of_directory(self) -> None:
+        source = "// competitive-verifier: PROBLEM\nint main() {}\n"
+        url = problem_url(source, Path("/ws"), self.history)
+        self.assertEqual(url, "https://atcoder.jp/contests/abc2/tasks/abc2_b")
+
+    def test_none(self) -> None:
+        self.assertIsNone(problem_url("", Path("/none"), self.history))
+        self.assertIsNone(problem_url("", Path("/ws"), self.history.with_name("missing")))
+
+
+class SubmitPageTest(unittest.TestCase):
+    def test_atcoder(self) -> None:
+        self.assertEqual(
+            submit_page("https://atcoder.jp/contests/abc486/tasks/abc486_e?lang=ja"),
+            "https://atcoder.jp/contests/abc486/submit?taskScreenName=abc486_e",
+        )
+
+    def test_yukicoder(self) -> None:
+        self.assertEqual(
+            submit_page("https://yukicoder.me/problems/no/1/"),
+            "https://yukicoder.me/problems/no/1/submit",
+        )
+        self.assertEqual(
+            submit_page("https://yukicoder.me/problems/123"),
+            "https://yukicoder.me/problems/123/submit",
+        )
+
+    def test_others_unchanged(self) -> None:
+        for url in [
+            "https://judge.yosupo.jp/problem/lca",
+            "https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_1_A",
+        ]:
+            self.assertEqual(submit_page(url), url)
+
+
+class YukicoderSubmitApiTest(unittest.TestCase):
+    def test_paths(self) -> None:
+        self.assertEqual(
+            yukicoder_submit_api("https://yukicoder.me/problems/no/1"),
+            "/api/v1/problems/no/1/submit",
+        )
+        self.assertEqual(
+            yukicoder_submit_api("https://yukicoder.me/problems/123"),
+            "/api/v1/problems/123/submit",
+        )
+        self.assertIsNone(yukicoder_submit_api("https://atcoder.jp/contests/a/tasks/a_a"))
+
+
+class TokenTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "dir" / "token.json"
+
+    def test_round_trip_owner_only(self) -> None:
+        save_token("ysb_x", 3600, self.path, now=1000)
+        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.assertEqual(load_token(self.path, now=2000), "ysb_x")
+
+    def test_expired(self) -> None:
+        save_token("ysb_x", 3600, self.path, now=1000)
+        self.assertIsNone(load_token(self.path, now=4600))
+
+    def test_no_expiry(self) -> None:
+        save_token("ysb_x", None, self.path, now=1000)
+        self.assertEqual(load_token(self.path, now=10**10), "ysb_x")
+
+    def test_missing_or_broken(self) -> None:
+        self.assertIsNone(load_token(self.path))
+        self.path.parent.mkdir()
+        self.path.write_text("{")
+        self.assertIsNone(load_token(self.path))
 
 
 if __name__ == "__main__":

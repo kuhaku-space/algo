@@ -7,6 +7,10 @@ Subcommands:
   precompiled bits/stdc++.h when it matches.
 - ``pch``: create the precompiled bits/stdc++.h in workspace/.pch.
 - ``random-check [SRC]``: build SRC, then build and run checker/test.cpp.
+- ``submit [--yes] [SRC]``: submit main.cpp, built from SRC, to the problem of SRC.
+  yukicoder takes it through its API.  Elsewhere main.cpp goes to the
+  clipboard and the submit page opens in the browser, since AtCoder's
+  requires a CAPTCHA and oj supports neither AOJ nor Library Checker.
 
 Paths other than the library and the PCH are relative to the current
 directory, which mise sets to workspace/.
@@ -21,11 +25,17 @@ what the judge does.
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import resource
 import shutil
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -65,6 +75,24 @@ CXX_FLAGS = [
 RELEASE_FLAGS = ["-O2", "-ftrivial-auto-var-init=zero"]
 DEBUG_FLAGS = ["-O1", "-g", "-fsanitize=address,undefined", "-D_GLIBCXX_DEBUG"]
 LINK_FLAGS = ["-Wl,--as-needed"]
+
+# The problem URL: ojn writes it on this line; ojd leaves it in oj's history.
+PROBLEM_LINE = re.compile(r"^// competitive-verifier: PROBLEM[ \t]+(\S+)", re.MULTILINE)
+OJ_HISTORY = (
+    Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    / "online-judge-tools"
+    / "download-history.jsonl"
+)
+ATCODER_TASK = re.compile(r"^https://atcoder\.jp/contests/([^/]+)/tasks/([^/?#]+)")
+YUKICODER_PROBLEM = re.compile(r"^https://yukicoder\.me/problems/(no/)?([0-9]+)")
+YUKICODER = "https://yukicoder.me"
+YUKICODER_LANG = "cpp23_gnu"  # GCC 15 with gnu++23, as build uses
+# A submit-only token (ysb_...), a secret: keep it out of logs and messages.
+YUKICODER_TOKEN = (
+    Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    / "algo-ojs"
+    / "yukicoder-token.json"
+)
 
 STDCXX_INCLUDE = re.compile(r"^#include <bits/stdc\+\+\.h>")
 OPTIMIZE_PRAGMA = re.compile(r"^#pragma GCC optimize\((.*)\)")
@@ -241,6 +269,197 @@ def random_check(src: Path) -> None:
     run(["./a.out"], cwd=test_dir)
 
 
+# --- submission ------------------------------------------------------------
+
+
+def problem_url(source: str, cwd: Path, history: Path = OJ_HISTORY) -> str | None:
+    """The URL on the PROBLEM line, else the last one oj d recorded for cwd.
+
+    ojn fetches with ``oj d -d``, which oj does not record, so the PROBLEM
+    line comes first.
+    """
+    if match := PROBLEM_LINE.search(source):
+        return match.group(1)
+    url = None
+    if history.is_file():
+        for line in history.read_text().splitlines():
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if Path(entry.get("directory", "")) == cwd:
+                url = entry.get("url")
+    return url
+
+
+def submit_page(url: str) -> str:
+    """The page to submit to the problem at url (the problem page if unknown)."""
+    if match := ATCODER_TASK.match(url):
+        contest, task = match.groups()
+        return f"https://atcoder.jp/contests/{contest}/submit?taskScreenName={task}"
+    if match := YUKICODER_PROBLEM.match(url):
+        return f"{match.group(0)}/submit"
+    return url
+
+
+def yukicoder_submit_api(url: str) -> str | None:
+    """The submit API path for a yukicoder problem URL, None for other sites."""
+    if match := YUKICODER_PROBLEM.match(url):
+        no, problem = match.groups()
+        return f"/api/v1/problems/{no or ''}{problem}/submit"
+    return None
+
+
+def open_url(url: str) -> None:
+    """Open url in the browser, Windows' default one on WSL, and print it."""
+    explorer = Path("/mnt/c/Windows/explorer.exe")
+    if browser := os.environ.get("BROWSER"):
+        cmd = [browser]
+    elif opener := shutil.which("wslview"):
+        cmd = [opener]
+    elif explorer.is_file():
+        cmd = [str(explorer)]  # exits with 1 even when it opens the page
+    elif opener := shutil.which("xdg-open"):
+        cmd = [opener]
+    else:
+        cmd = []
+    if cmd:
+        subprocess.run([*cmd, url], check=False)
+    print(f"ブラウザで開きます: {url}")
+
+
+def copy_to_clipboard(path: Path) -> None:
+    # xclip stays in the background to own the clipboard; give it no pipe to
+    # hold open, or a caller reading our output would wait for it.
+    with path.open("rb") as f:
+        run(
+            ["xclip", "-selection", "clipboard"],
+            stdin=f,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    print(f"{path} をクリップボードにコピーしました。")
+
+
+def confirm(question: str) -> bool:
+    try:
+        return input(f"{question} [y/N] ").strip().lower() == "y"
+    except EOFError:
+        return False
+
+
+def yukicoder_post(path: str, data: dict[str, str], token: str | None = None) -> tuple[int, dict]:
+    """POST form data to the yukicoder API, returning the status and JSON body."""
+    request = urllib.request.Request(
+        YUKICODER + path, data=urllib.parse.urlencode(data).encode(), method="POST"
+    )
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            status, body = response.status, response.read()
+    except urllib.error.HTTPError as e:
+        status, body = e.code, e.read()
+    except urllib.error.URLError as e:
+        raise TaskError(f"yukicoder に接続できません: {e.reason}") from e
+    try:
+        return status, json.loads(body)
+    except json.JSONDecodeError:
+        return status, {"error": body.decode(errors="replace")[:200]}
+
+
+def load_token(path: Path | None = None, now: float | None = None) -> str | None:
+    """The saved token, or None when there is none or it has expired."""
+    path = path or YUKICODER_TOKEN
+    try:
+        saved = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    expires_at = saved.get("expires_at")
+    if expires_at is not None and (now or time.time()) >= expires_at - 60:
+        return None
+    return saved.get("access_token")
+
+
+def save_token(
+    token: str, expires_in: float | None, path: Path | None = None, now: float | None = None
+) -> None:
+    """Save the token readable only by the user (expires_in None: no expiry)."""
+    path = path or YUKICODER_TOKEN
+    expires_at = None if expires_in is None else (now or time.time()) + expires_in
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)  # recreate so the mode below applies
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump({"access_token": token, "expires_at": expires_at}, f)
+
+
+def yukicoder_login() -> str:
+    """Get a submit-only token by device authorization and save it.
+
+    See https://yukicoder.me/help/cli.  The user approves in the browser.
+    """
+    status, code = yukicoder_post("/api/v1/device/code", {"client_name": "ojs"})
+    if status != 200:
+        raise TaskError(f"yukicoder のログインを始められません: {code.get('error')}")
+    print(
+        f"yukicoder にログインします。ブラウザで {code['verification_uri']} を開き、"
+        f"コード {code['user_code']} を確かめて許可してください。"
+    )
+    open_url(code["verification_uri_complete"])
+    interval = code.get("interval", 5)
+    deadline = time.time() + code.get("expires_in", 600)
+    while time.time() < deadline:
+        time.sleep(interval)
+        status, res = yukicoder_post(
+            "/api/v1/device/token",
+            {
+                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
+                "device_code": code["device_code"],
+            },
+        )
+        if status == 200:
+            save_token(res["access_token"], res.get("expires_in"))
+            print(f"ログインしました。トークンを {YUKICODER_TOKEN} に保存しました。")
+            return res["access_token"]
+        error = res.get("error")
+        if error == "slow_down":
+            interval += 5
+        elif error != "authorization_pending":
+            raise TaskError(f"yukicoder のログインに失敗しました: {error}")
+    raise TaskError("yukicoder のログインが時間切れになりました。もう一度実行してください。")
+
+
+def submit_yukicoder(api: str, source: str) -> None:
+    data = {"lang": YUKICODER_LANG, "source": source}
+    token = load_token() or yukicoder_login()
+    status, res = yukicoder_post(api, data, token)
+    if status == 401:  # expired or revoked
+        YUKICODER_TOKEN.unlink(missing_ok=True)
+        status, res = yukicoder_post(api, data, yukicoder_login())
+    if status != 200 or "SubmissionId" not in res:
+        message = res.get("error") or res.get("Message") or res
+        raise TaskError(f"yukicoder への提出に失敗しました（{status}）: {message}")
+    print("yukicoder に提出しました。")
+    open_url(f"{YUKICODER}/submissions/{res['SubmissionId']}")
+
+
+def submit(src: Path, *, yes: bool = False) -> None:
+    if not src.is_file():
+        raise TaskError(f"{src} が見つかりません")
+    url = problem_url(src.read_text(), Path.cwd())
+    if url is None:
+        raise TaskError("問題 URL が分かりません。ojn か ojd で問題を取得してください。")
+    main_cpp = Path("main.cpp")
+    if api := yukicoder_submit_api(url):
+        if not yes and not confirm(f"{src} を {url} に提出しますか?"):
+            raise TaskError("中止しました。")
+        submit_yukicoder(api, main_cpp.read_text())
+    else:
+        copy_to_clipboard(main_cpp)
+        open_url(submit_page(url))
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -250,12 +469,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub.add_parser("pch")
     p_rc = sub.add_parser("random-check")
     p_rc.add_argument("src", nargs="?", default="a.cpp", type=Path)
+    p_submit = sub.add_parser("submit")
+    p_submit.add_argument("--yes", action="store_true")
+    p_submit.add_argument("src", nargs="?", default="a.cpp", type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == "build":
             build(args.src, debug=args.debug)
         elif args.command == "pch":
             pch()
+        elif args.command == "submit":
+            submit(args.src, yes=args.yes)
         else:
             random_check(args.src)
     except TaskError as e:
