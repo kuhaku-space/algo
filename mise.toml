@@ -239,17 +239,19 @@ oj t "${oj_args[@]}"
 """
 
 [tasks.submit]
-description = "test 通過後に main.cpp を提出（-f でテスト省略、-y で確認省略）"
+description = "test 通過後に main.cpp をクリップボードへコピーし、提出ページをブラウザで開く（-f でテスト省略）"
 alias = "ojs"
 dir = "{{config_root}}/workspace"
 usage = '''
 flag "-e --error" help="誤差ジャッジ（許容誤差 1e-9）でテスト"
 flag "-f --force" help="提出前のローカルテストを省略する"
-flag "-y --yes" help="確認プロンプトを省略する"
 arg "<src>" help="ソースファイル（省略時 a.cpp）" default="a.cpp"
 '''
 run = """
 #!/bin/bash
+# AtCoder の提出ページは Cloudflare Turnstile を通す必要があり、oj s では提出できない。
+# そのため提出ボタンはブラウザで人が押し、ここではその直前までを用意する。
+
 # 既定では提出前にローカルテストを走らせ、落ちたら止める（誤提出ガード）。
 if [[ "$usage_force" == "true" ]]; then
   mise run build "$usage_src" || exit 1
@@ -257,16 +259,42 @@ else
   test_args=()
   [[ "$usage_error" == "true" ]] && test_args+=(-e)
   if ! mise run test "${test_args[@]}" "$usage_src"; then
-    echo "ローカルテストが失敗しました。提出するには -f を付けてください。" >&2
+    echo "ローカルテストが失敗しました。テストを省くなら -f を付けてください。" >&2
     exit 1
   fi
 fi
 
-if [[ "$usage_yes" != "true" ]]; then
-  read -r -p "$usage_src を提出しますか? [y/N] " ans
-  [[ "$ans" == [yY] ]] || { echo "中止しました。"; exit 1; }
+# 問題 URL は ojn が埋め込む PROBLEM 行を優先し、無ければ ojd（oj d）の履歴の最新を使う。
+# ojn は oj d -d で取得するため oj の履歴に残らない。
+url=$(sed -n 's|^// competitive-verifier: PROBLEM  *||p' "$usage_src" | head -n 1)
+history="${XDG_CACHE_HOME:-$HOME/.cache}/online-judge-tools/download-history.jsonl"
+if [[ -z "$url" && -f "$history" ]]; then
+  url=$(jq -r --arg d "$PWD" 'select(.directory == $d) | .url' "$history" | tail -n 1)
 fi
-oj s main.cpp
+if [[ -z "$url" ]]; then
+  echo "問題 URL が分かりません。ojn か ojd で問題を取得してください。" >&2
+  exit 1
+fi
+
+# AtCoder の問題ページは、その問題を選んだ状態の提出ページに置き換える。
+if [[ "$url" =~ ^https://atcoder\\.jp/contests/([^/]+)/tasks/([^/?#]+) ]]; then
+  url="https://atcoder.jp/contests/${BASH_REMATCH[1]}/submit?taskScreenName=${BASH_REMATCH[2]}"
+fi
+
+xclip -selection clipboard < main.cpp || exit 1
+echo "main.cpp をクリップボードにコピーしました。"
+
+# WSL では Windows 側の既定ブラウザで開く（explorer.exe は成功しても終了コード 1 を返す）。
+if [[ -n "$BROWSER" ]]; then
+  "$BROWSER" "$url"
+elif command -v wslview > /dev/null; then
+  wslview "$url"
+elif [[ -x /mnt/c/Windows/explorer.exe ]]; then
+  /mnt/c/Windows/explorer.exe "$url" || true
+elif command -v xdg-open > /dev/null; then
+  xdg-open "$url"
+fi
+echo "提出ページ: $url"
 """
 
 [tasks.test-clip]
