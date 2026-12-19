@@ -140,7 +140,7 @@ done
 # ここから下は workspace/ で問題を解くための oj 系タスク（ライブラリ開発とは別系統）。
 # 正名は動詞（pch は例外）で、shim を作る短縮名（ojd/ojb/ojt/...）は alias で併設する。
 # mise はタスクを dir で実行するので、各タスクの dir に config_root で workspace/ を指定する。
-# 壊れやすい処理（build / pch / random-check と共通のコンパイルフラグ）は tools/oj.py に置き、
+# 壊れやすい処理（build / pch / random-check / submit と共通のコンパイルフラグ）は tools/oj.py に置き、
 # ruff・ty・unittest の対象にする。コマンドを呼ぶだけの短いタスクはシェルのまま。
 
 [tasks.download]
@@ -239,13 +239,13 @@ oj t "${oj_args[@]}"
 """
 
 [tasks.submit]
-description = "test 通過後に main.cpp を提出（-f でテスト省略、-y で確認省略）"
+description = "test 通過後に提出（yukicoder は API、他はコピーして提出ページを開く。-f でテスト省略）"
 alias = "ojs"
 dir = "{{config_root}}/workspace"
 usage = '''
 flag "-e --error" help="誤差ジャッジ（許容誤差 1e-9）でテスト"
 flag "-f --force" help="提出前のローカルテストを省略する"
-flag "-y --yes" help="確認プロンプトを省略する"
+flag "-y --yes" help="yukicoder で提出前の確認を省略する"
 arg "<src>" help="ソースファイル（省略時 a.cpp）" default="a.cpp"
 '''
 run = """
@@ -257,16 +257,14 @@ else
   test_args=()
   [[ "$usage_error" == "true" ]] && test_args+=(-e)
   if ! mise run test "${test_args[@]}" "$usage_src"; then
-    echo "ローカルテストが失敗しました。提出するには -f を付けてください。" >&2
+    echo "ローカルテストが失敗しました。テストを省くなら -f を付けてください。" >&2
     exit 1
   fi
 fi
 
-if [[ "$usage_yes" != "true" ]]; then
-  read -r -p "$usage_src を提出しますか? [y/N] " ans
-  [[ "$ans" == [yY] ]] || { echo "中止しました。"; exit 1; }
-fi
-oj s main.cpp
+submit_args=()
+[[ "$usage_yes" == "true" ]] && submit_args+=(--yes)
+python3 "{{config_root}}/tools/oj.py" submit "${submit_args[@]}" "$usage_src"
 """
 
 [tasks.test-clip]
