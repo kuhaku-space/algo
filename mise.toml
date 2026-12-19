@@ -282,7 +282,9 @@ run = """
 test_args=()
 [[ "$usage_error" == "true" ]] && test_args+=(-e)
 mise run test "${test_args[@]}" "$usage_src" || exit 1
-xclip -selection clipboard < main.cpp
+# xclip はクリップボードを持つため裏に残る。出力を渡すと、それを読む呼び出し元
+# （ojtc | tail など）が xclip の終了まで待ち続けるので捨てる。
+xclip -selection clipboard < main.cpp > /dev/null 2>&1 || exit 1
 """
 
 [tasks.random-check]
