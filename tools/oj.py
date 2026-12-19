@@ -312,13 +312,15 @@ def yukicoder_submit_api(url: str) -> str | None:
 
 def open_url(url: str) -> None:
     """Open url in the browser, Windows' default one on WSL, and print it."""
-    explorer = Path("/mnt/c/Windows/explorer.exe")
+    # Not explorer.exe: it opens a File Explorer window for some URLs, such as
+    # ones with a query string.
+    rundll32 = Path("/mnt/c/Windows/System32/rundll32.exe")
     if browser := os.environ.get("BROWSER"):
         cmd = [browser]
     elif opener := shutil.which("wslview"):
         cmd = [opener]
-    elif explorer.is_file():
-        cmd = [str(explorer)]  # exits with 1 even when it opens the page
+    elif rundll32.is_file():
+        cmd = [str(rundll32), "url.dll,FileProtocolHandler"]
     elif opener := shutil.which("xdg-open"):
         cmd = [opener]
     else:
