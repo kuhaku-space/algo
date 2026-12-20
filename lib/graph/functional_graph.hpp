@@ -119,6 +119,15 @@ struct FunctionalGraph {
         return du + cycle_length(u) - dv;
     }
 
+    /// @brief uから0回以上の遷移でvへ到達できるか返す
+    /// @details `u == v` なら `true`。`dist(u, v) != -1` と同値。
+    /// @complexity $O(1)$
+    bool reachable(int u, int v) const {
+        if (_root[u] != _root[v]) return false;
+        // 反転木で v が u の祖先なら木を上るだけで着き、そうでなければ v が閉路上にあれば着く
+        return is_ancestor(v, u) || in_cycle(v);
+    }
+
     /// @brief vが流入するサイクルの長さを返す
     /// @complexity $O(1)$
     int cycle_length(int v) const {
