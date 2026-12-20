@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 #include "internal/internal_fft_avx2.hpp"
+#include "internal/internal_math.hpp"
 #include "polynomial/convolution.hpp"
 
 namespace internal {
@@ -55,14 +56,8 @@ std::vector<T> convolution_avx2(const std::vector<T> &a, const std::vector<T> &b
     if (!internal::has_avx2()) return convolution<mod>(a, b);
 
     std::vector<std::uint32_t> ua(n), ub(m);
-    for (int i = 0; i < n; ++i) {
-        std::int64_t x = (std::int64_t)a[i] % (std::int64_t)mod;
-        ua[i] = (std::uint32_t)(x < 0 ? x + mod : x);
-    }
-    for (int i = 0; i < m; ++i) {
-        std::int64_t x = (std::int64_t)b[i] % (std::int64_t)mod;
-        ub[i] = (std::uint32_t)(x < 0 ? x + mod : x);
-    }
+    for (int i = 0; i < n; ++i) ua[i] = (std::uint32_t)internal::safe_mod((std::int64_t)a[i], mod);
+    for (int i = 0; i < m; ++i) ub[i] = (std::uint32_t)internal::safe_mod((std::int64_t)b[i], mod);
     auto uc = internal::avx2::convolution<mod>(ua, ub);
     std::vector<T> c(n + m - 1);
     for (int i = 0; i < n + m - 1; ++i) c[i] = (T)uc[i];
