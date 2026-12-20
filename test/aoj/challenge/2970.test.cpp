@@ -2,7 +2,7 @@
 #include <iostream>
 #include <vector>
 #include "graph/functional_graph.hpp"
-#include "number_theory/chinese_rem.hpp"
+#include "number_theory/chinese_remainder.hpp"
 
 int main(void) {
     int n;
@@ -21,7 +21,7 @@ int main(void) {
         }
         m[i] = fg.cycle_length(i);
     }
-    auto [x, y] = chinese_rem(b, m);
+    auto [x, y] = chinese_remainder(b, m);
     std::cout << (y == -1 ? -1 : x) << '\n';
 
     return 0;
