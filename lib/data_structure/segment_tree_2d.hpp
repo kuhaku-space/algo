@@ -35,12 +35,12 @@ struct SegmentTree2D {
     using T = typename M::value_type;
     using VT = T;
 
+    // ノードはnodesに確保し、子は添字で指す(-1は子なし)。nodes[0]が根
     struct Node {
-        using pointer = Node *;
-        pointer left, right;
+        int left, right;
         DynamicSegmentTree<M> segtree;
 
-        Node(std::int64_t w) : left(nullptr), right(nullptr), segtree(w) {}
+        Node(std::int64_t w) : left(-1), right(-1), segtree(w) {}
     };
 
   public:
@@ -80,26 +80,22 @@ struct SegmentTree2D {
         }
     };
 
-    /// @brief 内部ノードへのpointer型
-    /// @complexity 型エイリアスで実行時計算量はない
-    using node_ptr = typename Node::pointer;
-
     /// @brief h行w列の空の木を構築する
     /// @complexity $O(1)$
-    SegmentTree2D(std::int64_t _h, std::int64_t _w) : root(new Node(_w)), h(_h), w(_w) {}
+    SegmentTree2D(std::int64_t _h, std::int64_t _w) : h(_h), w(_w) { nodes.emplace_back(w); }
 
     /// @brief 座標(x,y)の値を返す
     /// @complexity $O(\log h\log w)$
     T at(std::int64_t x, std::int64_t y) const {
-        node_ptr node = root;
+        int node = 0;
         std::int64_t l = 0, r = h;
         while (r - l > 1) {
-            if (!node) return M::id();
+            if (node == -1) return M::id();
             std::int64_t m = (l + r) >> 1;
-            if (x < m) r = m, node = node->left;
-            else l = m, node = node->right;
+            if (x < m) r = m, node = nodes[node].left;
+            else l = m, node = nodes[node].right;
         }
-        return node ? node->segtree.get(y) : M::id();
+        return node != -1 ? nodes[node].segtree.get(y) : M::id();
     }
 
     /// @brief 座標(x,y)を参照・代入できるproxyを返す
@@ -124,29 +120,37 @@ struct SegmentTree2D {
         assert(0 <= x && x < h);
         assert(0 <= y && y < w);
         // 1 段ごとに区間が半分になるので経路長は 64 以下
-        node_ptr node = root, nodes[64];
+        int node = 0, path[64];
         int depth = 0;
         std::int64_t l = 0, r = h;
         while (r - l > 1) {
             std::int64_t m = (l + r) >> 1;
-            nodes[depth++] = node;
+            path[depth++] = node;
+            // emplace_backでnodesが再確保されうるので、Nodeへの参照を跨いで持たない
             if (x < m) {
-                if (!node->left) node->left = new Node(w);
-                r = m, node = node->left;
+                if (nodes[node].left == -1) {
+                    int c = new_node();
+                    nodes[node].left = c;
+                }
+                r = m, node = nodes[node].left;
             } else {
-                if (!node->right) node->right = new Node(w);
-                l = m, node = node->right;
+                if (nodes[node].right == -1) {
+                    int c = new_node();
+                    nodes[node].right = c;
+                }
+                l = m, node = nodes[node].right;
             }
         }
-        node->segtree.set(y, val);
+        nodes[node].segtree.set(y, val);
 
         // 経路上の子の列 y の値は直前に書いた val なので、兄弟だけ読めばよい
         while (depth) {
-            node_ptr child = node;
-            node = nodes[--depth];
-            if (child == node->left) val = M::op(val, node->right ? node->right->segtree.get(y) : M::id());
-            else val = M::op(node->left ? node->left->segtree.get(y) : M::id(), val);
-            node->segtree.set(y, val);
+            int child = node;
+            node = path[--depth];
+            const Node &p = nodes[node];
+            if (child == p.left) val = M::op(val, p.right != -1 ? nodes[p.right].segtree.get(y) : M::id());
+            else val = M::op(p.left != -1 ? nodes[p.left].segtree.get(y) : M::id(), val);
+            nodes[node].segtree.set(y, val);
         }
     }
 
@@ -156,25 +160,30 @@ struct SegmentTree2D {
 
     /// @brief 全要素の積を返す
     /// @complexity $O(1)$
-    T all_prod() const { return root ? root->segtree.all_prod() : M::id(); }
+    T all_prod() const { return nodes[0].segtree.all_prod(); }
 
     /// @brief 行[xl,xr)・列[yl,yr)の矩形積を返す
     /// @complexity $O(\log h\log w)$
     T prod(std::int64_t xl, std::int64_t xr, std::int64_t yl, std::int64_t yr) const {
         assert(0 <= xl && xl <= xr && xr <= h);
         assert(0 <= yl && yl <= yr && yr <= w);
-        return prod(xl, xr, yl, yr, root, 0, h);
+        return prod(xl, xr, yl, yr, 0, 0, h);
     }
 
   private:
-    node_ptr root;
+    std::vector<Node> nodes;
     std::int64_t h, w;
 
-    T prod(std::int64_t xl, std::int64_t xr, std::int64_t yl, std::int64_t yr, node_ptr node, std::int64_t l,
+    int new_node() {
+        nodes.emplace_back(w);
+        return int(nodes.size()) - 1;
+    }
+
+    T prod(std::int64_t xl, std::int64_t xr, std::int64_t yl, std::int64_t yr, int node, std::int64_t l,
            std::int64_t r) const {
-        if (!node || r <= xl || xr <= l) return M::id();
-        if (xl <= l && r <= xr) return node->segtree.prod(yl, yr);
+        if (node == -1 || r <= xl || xr <= l) return M::id();
+        if (xl <= l && r <= xr) return nodes[node].segtree.prod(yl, yr);
         std::int64_t m = (l + r) >> 1;
-        return M::op(prod(xl, xr, yl, yr, node->left, l, m), prod(xl, xr, yl, yr, node->right, m, r));
+        return M::op(prod(xl, xr, yl, yr, nodes[node].left, l, m), prod(xl, xr, yl, yr, nodes[node].right, m, r));
     }
 };
