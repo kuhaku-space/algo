@@ -1,6 +1,7 @@
 #pragma once
 #include <cstring>
 #include <vector>
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief 永続配列
 /// @see https://ei1333.github.io/luzhiled/snippets/structure/persistent-array.html
@@ -12,7 +13,8 @@ struct PersistentArray {
   private:
     static constexpr int MASK = (1 << B) - 1;
 
-    struct Node {
+    // ノードは解放しないので、まとめて確保した領域から順に切り出す
+    struct Node : internal::BumpAllocated<Node> {
         using pointer = Node *;
         T val;
         pointer ch[1 << B] = {};

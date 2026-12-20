@@ -1,13 +1,15 @@
 #pragma once
 #include <cassert>
 #include <utility>
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief 永続スタック
 /// @complexity すべての操作が $O(1)$
 template <class T>
 struct PersistentStack {
   private:
-    struct Node {
+    // ノードは解放しないので、まとめて確保した領域から順に切り出す
+    struct Node : internal::BumpAllocated<Node> {
         using pointer = Node *;
         pointer prev;
         T val;
