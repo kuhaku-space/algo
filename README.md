@@ -39,7 +39,7 @@ g++ -std=c++23 -I lib your_solution.cpp
 | [`lib/data_structure/`](lib/data_structure/) | セグメント木（遅延・双対・動的・2D）・ヒープ（Binary / Fibonacci / Radix / Interval など）・Fenwick Tree・累積和・座標圧縮・ダブリング・Sparse Table・Union-Find・Wavelet Matrix・順序集合・Binary Trie・SWAG・領域木・Mex・hash-consing・Convex Hull Trick・Li Chao Tree・Slope Trick・DP の経路復元 など |
 | [`lib/algebra/`](lib/algebra/) | モノイド・半環の定義 |
 | [`lib/persistent/`](lib/persistent/)   | 永続・部分永続データ構造（配列・セグメント木・スタック/キュー・Union-Find）                |
-| [`lib/number_theory/`](lib/number_theory/) | modint・ハッシュ用整数（法 2^61−1）・多倍長整数・分数・素数判定/列挙・篩・素因数分解・CRT・Garner・floor sum・mod 平方根 など |
+| [`lib/number_theory/`](lib/number_theory/) | modint・ハッシュ用整数（法 2^61−1）・多倍長整数・分数・素数判定/列挙・篩・素因数分解・CRT（Garner 法を含む）・floor sum・mod 平方根 など |
 | [`lib/combinatorics/`](lib/combinatorics/) | 二項係数・スターリング数等の列挙・ベル数・分割数・整数分割の列挙・offline binomial sum |
 | [`lib/linear_algebra/`](lib/linear_algebra/) | 行列・XOR 基底 |
 | [`lib/polynomial/`](lib/polynomial/) | FFT・NTT・形式的冪級数・subset convolution・Berlekamp-Massey・きたまさ法（線形漸化式） |
