@@ -5,7 +5,7 @@
 
 /// @brief Link-Cut Tree
 /// @complexity 構築は $O(n)$、link・cut・reroot・exposeは償却 $O(\log n)$
-template <monoid M>
+template <monoid_type M>
 struct LinkCutTree {
   private:
     using T = typename M::value_type;

@@ -7,7 +7,7 @@
 #include "graph/edge_input.hpp"
 #include "graph/euler_tour.hpp"
 
-using M = Product<Add<int>, Add<int>>;
+using M = monoid::Product<monoid::Add<int>, monoid::Add<int>>;
 using S = M::value_type;
 
 struct F {

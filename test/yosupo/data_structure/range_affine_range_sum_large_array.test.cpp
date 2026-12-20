@@ -6,8 +6,8 @@
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
-using S = RangeSum<Mint>;
-using F = Affine<Mint>;
+using S = monoid::RangeSum<Mint>;
+using F = monoid::Affine<Mint>;
 
 int main(void) {
     int n, q;

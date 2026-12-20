@@ -6,13 +6,13 @@
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
-using S = RangeSum<Mint>;
-using F = Affine<Mint>;
+using S = monoid::RangeSum<Mint>;
+using F = monoid::Affine<Mint>;
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    std::vector<RangeSumValue<Mint>> a(n);
+    std::vector<monoid::RangeSumValue<Mint>> a(n);
     for (auto &e : a) std::cin >> e.sum;
     LazySegmentTree<S, F> st(a);
 

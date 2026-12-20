@@ -21,7 +21,7 @@ bool contains_naive(const std::string &s, const std::vector<int> &v, const std::
 }
 
 // LCP 配列 + スパーステーブルで一致済み長さを使い回しながら二分探索する版。
-bool contains_lcp(const std::string &s, const std::vector<int> &v, const LinearSparseTable<Min<int>> &st,
+bool contains_lcp(const std::string &s, const std::vector<int> &v, const LinearSparseTable<monoid::Min<int>> &st,
                   const std::string &t) {
     int n = s.size();
     int l = 0, x = 0;
@@ -53,7 +53,7 @@ int main(void) {
     auto v = suffix_array(s);
     auto lcp = lcp_array(s, v);
     lcp.emplace(lcp.begin(), 0);
-    LinearSparseTable<Min<int>> st(lcp);
+    LinearSparseTable<monoid::Min<int>> st(lcp);
 
     int q;
     std::cin >> q;

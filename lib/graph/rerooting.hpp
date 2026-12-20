@@ -42,7 +42,7 @@ using rerooting_key_t = typename rerooting_key<M>::type;
 /// @complexity コンパイル時の型制約のため実行時コストなし
 template <class M, class W, class U>
 concept rerooting_monoid =
-    monoid<M> && requires(const rerooting_key_t<M> &k, const typename M::value_type &s, const W &w, const U &u) {
+    monoid_type<M> && requires(const rerooting_key_t<M> &k, const typename M::value_type &s, const W &w, const U &u) {
         { M::f(k, w) } -> std::convertible_to<typename M::value_type>;
         { M::g(s, u) } -> std::convertible_to<rerooting_key_t<M>>;
     };

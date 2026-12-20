@@ -6,7 +6,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    LazySegmentTree<Min<int>, Update<int>> st(n, std::numeric_limits<int>::max());
+    LazySegmentTree<monoid::Min<int>, monoid::Update<int>> st(n, std::numeric_limits<int>::max());
     while (q--) {
         int com;
         std::cin >> com;

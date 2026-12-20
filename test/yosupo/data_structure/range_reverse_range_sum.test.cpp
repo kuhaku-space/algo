@@ -7,7 +7,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    DynamicSequence<Add<long long>> seq;
+    DynamicSequence<monoid::Add<long long>> seq;
     for (int i = 0; i < n; ++i) {
         long long a;
         std::cin >> a;

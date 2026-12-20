@@ -105,7 +105,7 @@ std::int64_t discrete_log_acted(const typename M::value_type &x, U s, U t, Key t
 /// @return 最小の `n`（$[lb, ub)$）。存在しなければ -1。
 /// @complexity $N = ub - lb$ として $O(\sqrt N)$（合成 `op` を $O(\sqrt N)$ 回・二分累乗で $O(\log N)$ 回）。
 template <class M, class Key>
-requires monoid<M>
+requires monoid_type<M>
 std::int64_t discrete_log_monoid(typename M::value_type a, typename M::value_type b, Key to_key, std::int64_t lb,
                                  std::int64_t ub) {
     using X = typename M::value_type;

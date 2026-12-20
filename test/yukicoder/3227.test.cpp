@@ -17,7 +17,7 @@ int main(void) {
     Mint::set_mod(k);
     std::vector<Mat> a(n);
     for (auto &x : a) std::cin >> x;
-    SegmentTree<Mul<Mat>> st(a);
+    SegmentTree<monoid::Mul<Mat>> st(a);
     int q;
     std::cin >> q;
     while (q--) {

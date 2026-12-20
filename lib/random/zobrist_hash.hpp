@@ -16,9 +16,9 @@ concept hashable = std::equality_comparable<T> && requires(const T &a) {
 
 /// @brief Zobrist ハッシュ
 /// @details 値ごとに独立な乱数を割り当てて記憶する。複数の値の合成は用途に応じて呼び出し側が選ぶ。
-///          - 総和で合成（`Add<result_type>` 相当）: 多重集合のハッシュ。同じ値が複数回現れても
+///          - 総和で合成（`monoid::Add<result_type>` 相当）: 多重集合のハッシュ。同じ値が複数回現れても
 ///            打ち消し合わず区別できる（木の同型判定など、部分木の多重集合を比較する場面向き）。
-///          - XOR で合成（`Xor<result_type>` 相当）: 集合の要素の有無を表すハッシュ。
+///          - XOR で合成（`monoid::Xor<result_type>` 相当）: 集合の要素の有無を表すハッシュ。
 ///            同じ値をもう一度 XOR すれば打ち消せるため要素の追加・削除を $O(1)$ で反映できるが、
 ///            同じ値が偶数回現れると消えてしまうため多重集合の区別には使えない。
 /// @tparam T 値の型（hashable であること）

@@ -11,7 +11,7 @@ int main(void) {
     std::vector<std::int64_t> a(n);
     for (std::int64_t &e : a) std::cin >> e;
 
-    SlidingWindowAggregation<Gcd<std::int64_t>> swag;
+    SlidingWindowAggregation<monoid::Gcd<std::int64_t>> swag;
     std::int64_t ans = 0;
     for (int i = 0; i < n; ++i) {
         swag.emplace(a[i]);

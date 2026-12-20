@@ -6,7 +6,7 @@
 
 /// @brief 双対セグメント木
 /// @complexity 構築は $O(n)$、点取得・区間作用は $O(\log n)$
-template <monoid M>
+template <monoid_type M>
 struct DualSegmentTree {
   private:
     using T = typename M::value_type;

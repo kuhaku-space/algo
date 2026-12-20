@@ -3,7 +3,7 @@
 #include "algebra/monoid.hpp"
 
 /// @brief Sliding Window Aggregation
-template <monoid M>
+template <monoid_type M>
 struct SlidingWindowAggregation {
   private:
     using T = typename M::value_type;

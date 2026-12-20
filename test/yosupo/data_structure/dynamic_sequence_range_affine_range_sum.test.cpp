@@ -5,8 +5,8 @@
 #include "number_theory/modint.hpp"
 
 using Mint = Modint998;
-using S = RangeSum<Mint>;
-using F = Affine<Mint>;
+using S = monoid::RangeSum<Mint>;
+using F = monoid::Affine<Mint>;
 
 int main(void) {
     int n, q;
@@ -15,7 +15,7 @@ int main(void) {
     for (int i = 0; i < n; ++i) {
         int a;
         std::cin >> a;
-        seq.push_back(RangeSumValue<Mint>(a));
+        seq.push_back(monoid::RangeSumValue<Mint>(a));
     }
     while (q--) {
         int t;
@@ -23,7 +23,7 @@ int main(void) {
         if (t == 0) {
             int i, x;
             std::cin >> i >> x;
-            seq.insert(i, RangeSumValue<Mint>(x));
+            seq.insert(i, monoid::RangeSumValue<Mint>(x));
         } else if (t == 1) {
             int i;
             std::cin >> i;

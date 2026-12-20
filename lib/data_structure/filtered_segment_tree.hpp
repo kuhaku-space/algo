@@ -8,7 +8,7 @@
 /// @brief 要素を特定のキー（条件）でフィルタリングして区間取得を行えるセグメント木
 /// @tparam K フィルタリングに用いるキーの型
 /// @complexity 構築 $O(N \log N)$、更新・問合せ $O(\log N)$
-template <class K, monoid M>
+template <class K, monoid_type M>
 struct FilteredSegmentTree {
   private:
     using T = typename M::value_type;

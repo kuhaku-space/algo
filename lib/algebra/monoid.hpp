@@ -10,12 +10,17 @@
 #include <utility>
 #include <vector>
 
+/// @file
+/// @brief モノイドとモノイド作用
+/// @details 要件を表す concept（`monoid_type`・`acts_on` など）と `monoid_pow` はグローバルに、具体的なモノイド
+///          （`monoid::Add` など）と作用 `monoid::Action` は名前空間 `monoid` に置く。
+
 /// @brief モノイドの要件
 /// @details 値型 `value_type`、単位元 `id()`、二項演算 `op()` を持つこと。
 /// @tparam M 判定対象の型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class M>
-concept monoid = requires {
+concept monoid_type = requires {
     typename M::value_type;
     { M::id() } -> std::same_as<typename M::value_type>;
     {
@@ -29,7 +34,7 @@ concept monoid = requires {
 /// @tparam M 判定対象の型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class M>
-concept idempotent_monoid = monoid<M> && requires { requires bool(M::idempotent); };
+concept idempotent_monoid = monoid_type<M> && requires { requires bool(M::idempotent); };
 
 /// @brief 作用素モノイド `M` が集合 `U` に作用するか
 /// @details モノイドに加えて作用 `M::f(作用素, 値)` を持つこと。`f` は関数テンプレートでも非テンプレートでもよい。
@@ -38,17 +43,19 @@ concept idempotent_monoid = monoid<M> && requires { requires bool(M::idempotent)
 /// @tparam U 作用させる値の型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class M, class U>
-concept acts_on_set = monoid<M> && requires(const typename M::value_type &m, const U &x) {
+concept acts_on_set = monoid_type<M> && requires(const typename M::value_type &m, const U &x) {
     { M::f(m, x) } -> std::convertible_to<U>;
 };
+
+namespace monoid {
 
 /// @brief 作用素モノイド `F` のモノイド `S` への作用
 /// @details 遅延セグ木などは作用をこの型の `f` で呼ぶ。組み込みの作用素モノイドは `f` を持たず、作用の条件を満たす
 ///          組だけを部分特殊化で定義する（このヘッダの末尾）。特殊化の無い組は `acts_on` を満たさないので、
-///          `LazySegmentTree<Add<T>, Add<T>>` のような誤った組み合わせはコンパイルエラーになる。自作の作用素モノイドが
-///          `f` を持てば、既定ではそれを `S` の値にそのまま使う。特殊化は `F` と `S` のどちらの定義にも手を入れずに
-///          足せる。`f(F::op(a, b), x) == f(a, f(b, x))` と `f(a, S::op(x, y)) == S::op(f(a, x), f(a, y))`
-///          を満たすこと。
+///          `LazySegmentTree<monoid::Add<T>, monoid::Add<T>>` のような誤った組み合わせはコンパイルエラーになる。
+///          自作の作用素モノイドが `f` を持てば、既定ではそれを `S` の値にそのまま使う。特殊化は `F` と `S` の
+///          どちらの定義にも手を入れずに足せる。`f(F::op(a, b), x) == f(a, f(b, x))` と
+///          `f(a, S::op(x, y)) == S::op(f(a, x), f(a, y))` を満たすこと。
 /// @tparam F 作用素モノイド
 /// @tparam S 作用されるモノイド
 /// @complexity `F::f` 1 回
@@ -63,16 +70,19 @@ struct Action {
     }
 };
 
+}  // namespace monoid
+
 /// @brief 作用素モノイド `F` がモノイド `S` に作用するか
-/// @details `Action<F, S>::f` を呼べること。遅延セグ木では `F::op` が作用素の合成、`Action<F, S>::f` が値への
-///          作用を表す。
+/// @details `monoid::Action<F, S>::f` を呼べること。遅延セグ木では `F::op` が作用素の合成、
+///          `monoid::Action<F, S>::f` が値への作用を表す。
 /// @tparam F 作用素モノイド
 /// @tparam S 作用されるモノイド
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class F, class S>
-concept acts_on = monoid<F> && monoid<S> && requires(const typename F::value_type &a, const typename S::value_type &x) {
-    { Action<F, S>::f(a, x) } -> std::convertible_to<typename S::value_type>;
-};
+concept acts_on =
+    monoid_type<F> && monoid_type<S> && requires(const typename F::value_type &a, const typename S::value_type &x) {
+        { monoid::Action<F, S>::f(a, x) } -> std::convertible_to<typename S::value_type>;
+    };
 
 /// @brief `F` が `void`（作用なし）か、モノイド `S` に作用する作用素モノイドか
 /// @details 遅延伝播を省略できるデータ構造の作用素の型引数に使う。`void` なら遅延伝播なし。
@@ -86,7 +96,7 @@ concept optional_acts_on = std::is_void_v<F> || acts_on<F, S>;
 /// @details `k == 0` なら単位元を返す。非可換でもよい（`x` の冪どうしは可換）。
 /// @tparam M モノイド
 /// @complexity `M::op` を $O(\log k)$ 回
-template <monoid M>
+template <monoid_type M>
 constexpr typename M::value_type monoid_pow(typename M::value_type x, std::uint64_t k) {
     typename M::value_type res = M::id();
     while (k) {
@@ -96,6 +106,8 @@ constexpr typename M::value_type monoid_pow(typename M::value_type x, std::uint6
     }
     return res;
 }
+
+namespace monoid {
 
 /// @brief 区間の和と長さの組
 /// @details `RangeSum` の値型。`Add`・`Mul`・`Update`・`Affine` の作用は区間長を考慮して和を更新する。
@@ -121,7 +133,8 @@ struct RangeSumValue {
 };
 
 /// @brief 区間長つきの和モノイド
-/// @details 値は `RangeSumValue<T>`。`LazySegmentTree<RangeSum<T>, Add<T>>` のように作用素と組み合わせると、
+/// @details 値は `monoid::RangeSumValue<T>`。`LazySegmentTree<monoid::RangeSum<T>, monoid::Add<T>>`
+/// のように作用素と組み合わせると、
 ///          区間加算・区間乗算・区間代入・区間アフィン変換と区間和を扱える。各要素は長さ 1 で初期化すること
 ///          （`LazySegmentTree(n, T(0))` など）。
 /// @tparam T 和と長さの型
@@ -169,7 +182,7 @@ struct MinCountValue {
 };
 
 /// @brief 最小値とその個数のモノイド
-/// @details 値は `MinCountValue<T, C>`。`LazySegmentTree<MinCount<T, C>, Add<T>>` で区間加算と
+/// @details 値は `monoid::MinCountValue<T, C>`。`LazySegmentTree<monoid::MinCount<T, C>, monoid::Add<T>>` で区間加算と
 ///          「区間の最小値と、それを取る要素の個数」を扱える。単位元の最小値は型の最大値なので、`Add` を作用させる
 ///          要素は単位元以外で初期化すること。
 /// @tparam T 値の型
@@ -437,7 +450,7 @@ struct Lcm {
 /// @details `Sized` の値型。`T` 1 つからの構築は長さ 1 の要素になる。
 /// @tparam M 値のモノイド
 /// @complexity 各演算 $O(1)$
-template <monoid M>
+template <monoid_type M>
 struct SizedValue {
     /// @brief 区間の積
     /// @complexity メンバ変数で実行時計算量はない
@@ -456,11 +469,12 @@ struct SizedValue {
 };
 
 /// @brief 区間長つきのモノイド
-/// @details 値は `SizedValue<M>`。`LazySegmentTree<Sized<M>, Update<T>>` で、任意のモノイドについて区間代入と
+/// @details 値は `monoid::SizedValue<M>`。`LazySegmentTree<monoid::Sized<M>, monoid::Update<T>>`
+/// で、任意のモノイドについて区間代入と
 ///          区間積を扱える（長さ $k$ の区間に `x` を代入すると積は `monoid_pow<M>(x, k)` になる）。
 /// @tparam M 値のモノイド
 /// @complexity 各演算は `M::op` 1 回
-template <monoid M>
+template <monoid_type M>
 struct Sized {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
@@ -521,9 +535,9 @@ struct ClampValue {
 
 /// @brief 区間加算・区間 chmin・区間 chmax・区間代入をまとめた作用素モノイド
 /// @details 値は `ClampValue<T>`。`op(g, h)` は合成 $g \circ h$（先に h、次に g）。単調非減少な関数なので最小値・
-///          最大値と交換でき、`LazySegmentTree<Min<T>, Clamp<T>>` などで区間最小値・最大値と組み合わせられる。
-///          作用素は `add`・`chmin`・`chmax`・`update` で作る。作用させる値は単位元以外で初期化すること
-///          （型の最大値・最小値に加算すると溢れる）。
+///          最大値と交換でき、`LazySegmentTree<monoid::Min<T>, monoid::Clamp<T>>`
+///          などで区間最小値・最大値と組み合わせられる。 作用素は `add`・`chmin`・`chmax`・`update`
+///          で作る。作用させる値は単位元以外で初期化すること （型の最大値・最小値に加算すると溢れる）。
 /// @tparam T 値の型（符号付き整数か浮動小数点数）
 /// @complexity 各演算 $O(1)$
 template <class T>
@@ -612,7 +626,7 @@ struct Rev {
 /// @tparam M1 第 1 成分のモノイド
 /// @tparam M2 第 2 成分のモノイド
 /// @complexity 各演算は `M1` と `M2` の演算 1 回ずつ
-template <monoid M1, monoid M2>
+template <monoid_type M1, monoid_type M2>
 struct Product {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
@@ -926,3 +940,5 @@ struct Action<Affine<T>, RangeSum<U>> {
         return RangeSumValue<U>(a.first * x.sum + a.second * x.len, x.len);
     }
 };
+
+}  // namespace monoid

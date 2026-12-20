@@ -14,7 +14,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<Mint> a(n);
     for (auto &e : a) std::cin >> e;
-    DualSegmentTree<Affine<Mint>> st(n);
+    DualSegmentTree<monoid::Affine<Mint>> st(n);
     while (q--) {
         int t;
         std::cin >> t;

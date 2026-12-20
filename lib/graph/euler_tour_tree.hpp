@@ -7,7 +7,7 @@
 
 /// @brief 森への辺の追加・削除と連結成分のモノイド積を管理する Euler Tour Tree
 /// @complexity 構築は $O(n)$、動的操作は償却 $O(\log n)$
-template <monoid M>
+template <monoid_type M>
 struct EulerTourTree {
     /// @brief 頂点値と集約値の型
     /// @complexity 型エイリアスのため実行時コストなし

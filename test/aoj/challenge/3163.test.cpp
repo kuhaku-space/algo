@@ -6,7 +6,7 @@
 #include "graph/edge_input.hpp"
 #include "graph/rerooting.hpp"
 
-struct Monoid : Product<Add<std::int64_t>, Add<std::int64_t>> {
+struct Monoid : monoid::Product<monoid::Add<std::int64_t>, monoid::Add<std::int64_t>> {
     using T = value_type;
 
     template <class U>

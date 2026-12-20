@@ -8,13 +8,13 @@
 int main(void) {
     int n;
     while (std::cin >> n && n) {
-        std::vector<MaxSubarraySumValue<std::int64_t>> a(n);
+        std::vector<monoid::MaxSubarraySumValue<std::int64_t>> a(n);
         for (auto &e : a) {
             std::int64_t x;
             std::cin >> x;
-            e = MaxSubarraySumValue<std::int64_t>(x);
+            e = monoid::MaxSubarraySumValue<std::int64_t>(x);
         }
-        SegmentTree<MaxSubarraySum<std::int64_t>> st(a);
+        SegmentTree<monoid::MaxSubarraySum<std::int64_t>> st(a);
         std::cout << st.all_prod().best << '\n';
     }
 

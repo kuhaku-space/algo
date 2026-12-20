@@ -9,7 +9,7 @@ using Mint = Modint998;
 int main(void) {
     int q;
     std::cin >> q;
-    SlidingWindowAggregation<Affine<Mint>> swag;
+    SlidingWindowAggregation<monoid::Affine<Mint>> swag;
     while (q--) {
         int c;
         std::cin >> c;

@@ -54,9 +54,9 @@ auto area_of_union_of_rectangles(const std::vector<Rectangle<T>> &rects) {
     CoordinateCompression<T> cy(ys);
     int m = cy.size() - 1;
     if (m <= 0) return Area(0);
-    std::vector<MinCountValue<int, Area>> init(m);
-    for (int i = 0; i < m; ++i) init[i] = MinCountValue<int, Area>(0, static_cast<Area>(cy[i + 1] - cy[i]));
-    LazySegmentTree<MinCount<int, Area>, Add<int>> seg(init);
+    std::vector<monoid::MinCountValue<int, Area>> init(m);
+    for (int i = 0; i < m; ++i) init[i] = monoid::MinCountValue<int, Area>(0, static_cast<Area>(cy[i + 1] - cy[i]));
+    LazySegmentTree<monoid::MinCount<int, Area>, monoid::Add<int>> seg(init);
     std::sort(events.begin(), events.end());
     Area total_y = static_cast<Area>(cy.back() - cy.front());
     Area ans = 0;

@@ -6,7 +6,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    LazySegmentTree<RangeSum<int>, Update<int>> st(n, 0);
+    LazySegmentTree<monoid::RangeSum<int>, monoid::Update<int>> st(n, 0);
     while (q--) {
         int com;
         std::cin >> com;

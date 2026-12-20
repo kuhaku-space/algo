@@ -6,7 +6,7 @@
 
 /// @brief Segment Tree on Tree
 /// @complexity 構築は $O(n)$、点更新は $O(\log n)$、経路積は $O(\log^2 n)$
-template <monoid M>
+template <monoid_type M>
 struct SegmentTreeOnTree {
   private:
     using T = typename M::value_type;

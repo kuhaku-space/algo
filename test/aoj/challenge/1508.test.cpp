@@ -6,7 +6,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    DynamicSequence<Min<int>> ds;
+    DynamicSequence<monoid::Min<int>> ds;
     for (int i = 0; i < n; ++i) {
         int x;
         std::cin >> x;
