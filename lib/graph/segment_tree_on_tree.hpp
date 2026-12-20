@@ -3,6 +3,8 @@
 #include <utility>
 #include <vector>
 #include "data_structure/segment_tree.hpp"
+#include "graph/heavy_light_decomposition.hpp"
+#include "internal/internal_csr.hpp"
 
 /// @brief Segment Tree on Tree
 /// @complexity 構築は $O(n)$、点更新は $O(\log n)$、経路積は $O(\log^2 n)$
@@ -11,9 +13,9 @@ struct SegmentTreeOnTree {
   private:
     using T = typename M::value_type;
     int n, st_size;
-    std::vector<std::vector<int>> g;
     std::vector<std::pair<int, int>> edges;
-    std::vector<int> vid, nxt, head_par;
+    HeavyLightDecomposition hld;
+    std::vector<int> head_par;
     std::vector<int> v_in, v_out, v_rev_in, v_rev_out;
     std::vector<int> up_left, up_rev_right;
     std::vector<int> edge_in, edge_rev_in;
@@ -27,57 +29,20 @@ struct SegmentTreeOnTree {
 
     /// @brief n頂点の空の木を構築する
     /// @complexity $O(n)$
-    explicit SegmentTreeOnTree(int _n) : n(_n), st_size(_n == 0 ? 0 : 2 * _n - 1), g(_n), vid(_n, -1), nxt(_n) {}
+    explicit SegmentTreeOnTree(int _n) : n(_n), st_size(_n == 0 ? 0 : 2 * _n - 1) {}
 
     /// @brief 無向辺u-vを追加する
     /// @complexity 償却 $O(1)$
-    void add_edge(int u, int v) {
-        g[u].push_back(v);
-        g[v].push_back(u);
-        edges.emplace_back(u, v);
-    }
+    void add_edge(int u, int v) { edges.emplace_back(u, v); }
 
     /// @brief 根rとしてHL分解とsegment treeを構築する
     /// @complexity $O(n)$
     void build(int r = 0) {
         if (n == 0) return;
-        std::vector<int> heavy_path(n, -1), sub_size(n, 1), par(n, -1), dep(n, 0);
-        std::vector<int> stk;
-        stk.reserve(n);
-        stk.emplace_back(r);
-        int pos = 0;
-        while (!stk.empty()) {
-            int v = stk.back();
-            stk.pop_back();
-            vid[pos++] = v;
-            for (int u : g[v]) {
-                if (u == par[v]) continue;
-                par[u] = v, dep[u] = dep[v] + 1, stk.emplace_back(u);
-            }
-        }
-        for (int i = n - 1; i >= 0; --i) {
-            int v = vid[i];
-            int max_sub = 0;
-            for (int u : g[v]) {
-                if (u == par[v]) continue;
-                sub_size[v] += sub_size[u];
-                if (max_sub < sub_size[u]) max_sub = sub_size[u], heavy_path[v] = u;
-            }
-        }
-        nxt[r] = r;
-        pos = 0;
-        stk.emplace_back(r);
-        while (!stk.empty()) {
-            int v = stk.back();
-            stk.pop_back();
-            vid[v] = pos++;
-            int hp = heavy_path[v];
-            for (int u : g[v]) {
-                if (u == par[v] || u == hp) continue;
-                nxt[u] = u, stk.emplace_back(u);
-            }
-            if (hp != -1) nxt[hp] = nxt[v], stk.emplace_back(hp);
-        }
+        std::vector<std::pair<int, int>> adj;
+        adj.reserve(2 * edges.size());
+        for (auto [u, v] : edges) adj.emplace_back(u, v), adj.emplace_back(v, u);
+        hld = HeavyLightDecomposition(internal::Csr<int>(n, adj), r);
 
         head_par.resize(n);
         v_in.resize(n);
@@ -88,13 +53,13 @@ struct SegmentTreeOnTree {
         up_rev_right.resize(n);
 
         for (int i = 0; i < n; ++i) {
-            v_in[i] = 2 * vid[i];
-            v_out[i] = 2 * vid[i] + 1;
+            v_in[i] = 2 * hld.get(i);
+            v_out[i] = 2 * hld.get(i) + 1;
             v_rev_in[i] = st_size - v_out[i];
             v_rev_out[i] = st_size - v_in[i];
-            up_left[i] = 2 * vid[nxt[i]] - 1;
+            up_left[i] = 2 * hld.get(hld.head(i)) - 1;
             up_rev_right[i] = st_size - up_left[i];
-            head_par[i] = par[nxt[i]];
+            head_par[i] = hld.get_parent(hld.head(i));
         }
 
         edge_in.resize(edges.size());
@@ -102,8 +67,8 @@ struct SegmentTreeOnTree {
         for (int i = 0; i < (int)edges.size(); ++i) {
             int u = edges[i].first;
             int v = edges[i].second;
-            int w = (dep[u] > dep[v] ? u : v);
-            edge_in[i] = 2 * vid[w] - 1;
+            int w = (hld.get_depth(u) > hld.get_depth(v) ? u : v);
+            edge_in[i] = 2 * hld.get(w) - 1;
             edge_rev_in[i] = st_size - 1 - edge_in[i];
         }
 
@@ -153,15 +118,15 @@ struct SegmentTreeOnTree {
         if (n == 0) return M::id();
         T l = M::id(), r = M::id();
         while (true) {
-            if (vid[u] > vid[v]) {
-                if (nxt[u] == nxt[v]) {
+            if (hld.get(u) > hld.get(v)) {
+                if (hld.head(u) == hld.head(v)) {
                     l = M::op(l, rev_st.prod(v_rev_in[u], v_rev_out[v] - edge));
                     break;
                 }
                 l = M::op(l, rev_st.prod(v_rev_in[u], up_rev_right[u]));
                 u = head_par[u];
             } else {
-                if (nxt[u] == nxt[v]) {
+                if (hld.head(u) == hld.head(v)) {
                     r = M::op(st.prod(v_in[u] + edge, v_out[v]), r);
                     break;
                 }
