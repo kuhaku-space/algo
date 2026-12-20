@@ -10,8 +10,6 @@
 /// @note 代表元は併合順に依存するため、特定の添字になるとは限らない。
 /// @note `operator[]` は内部の親または負の集合サイズを直接参照する低レベル API。
 ///       通常は `root`・`size`・`same` を使う。
-/// @note コールバック付きの `unite` は `rank()` の連結成分数を更新しない。
-///       `rank()` を使う場合はコールバックなしの `unite(x, y)` を呼ぶ。
 /// @note 併合を巻き戻す必要があれば `data_structure/undo_union_find.hpp` を使う。
 /// @code
 /// #include <iostream>
@@ -92,10 +90,7 @@ struct UnionFind {
     bool unite(int x, int y) {
         x = root(x), y = root(y);
         if (x == y) return false;
-        --_rank;
-        if (data[x] > data[y]) std::swap(x, y);
-        data[x] += data[y];
-        data[y] = x;
+        link(x, y);
         return true;
     }
 
@@ -106,14 +101,10 @@ struct UnionFind {
     requires std::invocable<F, int, int, bool>
     bool unite(int x, int y, F f) {
         x = root(x), y = root(y);
-        bool swapped = false;
-        if (x != y) {
-            if (data[x] > data[y]) std::swap(x, y), swapped = true;
-            data[x] += data[y];
-            data[y] = x;
-        }
+        bool merged = x != y;
+        bool swapped = merged && link(x, y);
         f(x, y, swapped);
-        return x != y;
+        return merged;
     }
 
     /// @brief `x`, `y` を併合し、併合後の代表を `f(x, y)` に渡す
@@ -123,17 +114,20 @@ struct UnionFind {
     template <class F>
     requires(std::invocable<F, int, int> && !std::invocable<F, int, int, bool>)
     bool unite(int x, int y, F f) {
-        x = root(x), y = root(y);
-        if (x != y) {
-            if (data[x] > data[y]) std::swap(x, y);
-            data[x] += data[y];
-            data[y] = x;
-        }
-        f(x, y);
-        return x != y;
+        return unite(x, y, [&](int r, int c, bool) { f(r, c); });
     }
 
   private:
     int _rank;
     std::vector<int> data;
+
+    // 異なる代表 x, y を併合し、x を新しい代表、y を子にする。入れ替えたなら true を返す
+    bool link(int &x, int &y) {
+        --_rank;
+        bool swapped = data[x] > data[y];
+        if (swapped) std::swap(x, y);
+        data[x] += data[y];
+        data[y] = x;
+        return swapped;
+    }
 };
