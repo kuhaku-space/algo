@@ -142,7 +142,7 @@ mint bostan_mori(std::vector<mint> p, std::vector<mint> q, std::int64_t n) {
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
         // AVX2 が使えるなら Montgomery + AVX2 NTT 版に振り分ける。
-        if (mint::is_prime_mod() && internal::has_avx2()) {
+        if (internal::use_avx2<mint>()) {
             std::vector<std::uint32_t> up(p.size()), uq(q.size());
             for (std::size_t i = 0; i < p.size(); ++i) up[i] = (std::uint32_t)p[i].val();
             for (std::size_t i = 0; i < q.size(); ++i) uq[i] = (std::uint32_t)q[i].val();

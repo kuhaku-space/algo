@@ -17,6 +17,17 @@ inline bool has_avx2() {
     return false;
 #endif
 }
+
+// mint の FPS・漸化式を Montgomery + AVX2 実装に振り分けるか。NTT-friendly な素数 mod < 2^30 で、
+// かつ実行時に CPU が AVX2 を持つこと。
+template <static_modint_c mint>
+inline bool use_avx2() {
+    if constexpr ((unsigned int)mint::mod() >= (1u << 30)) {
+        return false;
+    } else {
+        return mint::is_prime_mod() && has_avx2();
+    }
+}
 }  // namespace internal
 
 /// @brief Montgomery + AVX2 による NTT 畳み込み (NTT-friendly な 32bit 素数 mod 専用)

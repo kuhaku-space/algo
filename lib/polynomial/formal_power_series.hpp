@@ -51,18 +51,6 @@ namespace fps {
 
 namespace internal_fps {
 
-// AVX2 + Montgomery 版 (inv/exp/log) を使える条件: NTT-friendly な素数 mod < 2^30 で、
-// かつ実行時に CPU が AVX2 をサポートしていること。
-template <internal::static_modint_c mint>
-inline bool use_avx2() {
-    constexpr unsigned int mod = (unsigned int)mint::mod();
-    if constexpr (mod >= (1u << 30)) {
-        return false;
-    } else {
-        return mint::is_prime_mod() && internal::has_avx2();
-    }
-}
-
 // mint 列 -> Montgomery u32 列。
 template <internal::static_modint_c mint>
 std::vector<std::uint32_t> to_mont(const std::vector<mint> &a) {
@@ -87,7 +75,7 @@ template <internal::static_modint_c mint>
 std::vector<mint> conv_auto(const std::vector<mint> &a, const std::vector<mint> &b) {
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (use_avx2<mint>()) return convolution_avx2(a, b);
+        if (internal::use_avx2<mint>()) return convolution_avx2(a, b);
     }
     return convolution(a, b);
 }
@@ -137,7 +125,7 @@ std::vector<mint> inv(const std::vector<mint> &h, int deg) {
     assert(!h.empty() && h[0] != mint(0));
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>())
+        if (internal::use_avx2<mint>())
             return internal_fps::from_mont<mint>(internal::avx2::inv<mod>(internal_fps::to_mont(h), deg));
     }
     std::vector<mint> res(deg);
@@ -186,7 +174,7 @@ std::vector<mint> log(const std::vector<mint> &h, int deg) {
     assert(!h.empty() && h[0] == 1);
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>())
+        if (internal::use_avx2<mint>())
             return internal_fps::from_mont<mint>(internal::avx2::log<mod>(internal_fps::to_mont(h), deg));
     }
     std::vector<mint> f(h.size() - 1);
@@ -220,7 +208,7 @@ template <internal::static_modint_c mint>
 std::vector<mint> exp(const std::vector<mint> &h, int deg) {
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>())
+        if (internal::use_avx2<mint>())
             return internal_fps::from_mont<mint>(internal::avx2::exp<mod>(internal_fps::to_mont(h), deg));
     }
     std::vector<mint> f(deg), g(deg);
@@ -359,7 +347,7 @@ std::vector<mint> sqrt(const std::vector<mint> &h, int deg) {
     std::vector<mint> g;
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>()) {
+        if (internal::use_avx2<mint>()) {
             using mt = internal::avx2::mont<mod>;
             g = internal_fps::from_mont<mint>(
                 internal::avx2::sqrt<mod>(internal_fps::to_mont(f), core_deg, mt::to((std::uint32_t)g0.val())));
