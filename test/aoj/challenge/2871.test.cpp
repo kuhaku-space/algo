@@ -16,7 +16,7 @@ struct F {
     static constexpr T id() { return 0; }
     static constexpr T op(const T &lhs, const T &rhs) { return lhs ^ rhs; }
 
-    static S f(const T &lhs, S rhs) {
+    static S act(const T &lhs, S rhs) {
         if (lhs == 0) return rhs;
         std::swap(rhs.first, rhs.second);
         return rhs;

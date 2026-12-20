@@ -11,7 +11,8 @@
 
 /// @brief 永続セグメント木
 /// @tparam S データのモノイド
-/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::f` が値への作用）。`void` なら遅延伝播なし
+/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::act` が値への作用）。`void`
+/// なら遅延伝播なし
 ///           （`apply`/`copy` は提供しない）。
 /// @note `void` は内部で `std::monostate` に正規化し、本体を 1 つに保つ。
 ///       `prod`/`get` は遅延伝播の有無によらず、ノードを作らない const な読み取り。
@@ -194,7 +195,7 @@ struct PersistentSegmentTree {
     T prod(int l, int r, int a, int b, node_ptr node, U f) const {
         if (b <= l || r <= a) return S::id();
         if (a <= l && r <= b) {
-            if constexpr (use_lazy) return monoid::Action<F, S>::f(f, node->val);
+            if constexpr (use_lazy) return monoid::Action<F, S>::act(f, node->val);
             else return node->val;
         }
         if constexpr (use_lazy) f = F::op(f, node->lazy);
@@ -206,7 +207,7 @@ struct PersistentSegmentTree {
     requires use_lazy
     {
         if (node == nullptr) return nullptr;
-        return make_node(monoid::Action<F, S>::f(f, node->val), F::op(f, node->lazy), node->left, node->right);
+        return make_node(monoid::Action<F, S>::act(f, node->val), F::op(f, node->lazy), node->left, node->right);
     }
 
     // 遅延を子に伝播させた左右の子を返す。node 自身は作り直さない（呼び出し側が merge で親を作る）

@@ -19,7 +19,7 @@ concept sized_id_monoid = monoid_type<S> && requires(std::int64_t k) {
 /// @brief 動的遅延評価セグメント木
 /// @details 未構築の区間は `S::id(区間長)` の値を持つとみなす。
 /// @tparam S データのモノイド（`sized_id_monoid` を満たすこと）
-/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::f` が値への作用）
+/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::act` が値への作用）
 /// @complexity 点更新・区間作用・区間積は領域長を $n$ として $O(\log n)$
 template <class S, class F>
 requires sized_id_monoid<S> && acts_on<F, S>
@@ -146,7 +146,7 @@ struct DynamicLazySegmentTree {
             k = data.size();
             data.emplace_back(S::id(r - l));
         }
-        data[k].value = monoid::Action<F, S>::f(f, data[k].value);
+        data[k].value = monoid::Action<F, S>::act(f, data[k].value);
         data[k].lazy = F::op(f, data[k].lazy);
         return k;
     }
