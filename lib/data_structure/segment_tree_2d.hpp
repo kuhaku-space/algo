@@ -8,7 +8,7 @@
 
 /// @brief 二次元セグメント木
 /// @complexity 点更新・矩形積は $O(\log h\log w)$
-template <monoid M>
+template <monoid_type M>
 struct SegmentTree2D {
   private:
     using T = typename M::value_type;

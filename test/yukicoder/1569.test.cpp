@@ -5,7 +5,7 @@
 #include "algebra/semiring.hpp"
 #include "linear_algebra/matrix.hpp"
 
-using S = SemiringValue<XorAnd<std::uint64_t>>;
+using S = SemiringValue<semiring::XorAnd<std::uint64_t>>;
 
 int main(void) {
     int n;

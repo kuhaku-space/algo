@@ -12,17 +12,17 @@
 /// @tparam S 判定対象の型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class S>
-concept sized_id_monoid = monoid<S> && requires(std::int64_t k) {
+concept sized_id_monoid = monoid_type<S> && requires(std::int64_t k) {
     { S::id(k) } -> std::same_as<typename S::value_type>;
 };
 
 /// @brief 動的遅延評価セグメント木
 /// @details 未構築の区間は `S::id(区間長)` の値を持つとみなす。
 /// @tparam S データのモノイド（`sized_id_monoid` を満たすこと）
-/// @tparam F 作用素モノイド（op が作用素の合成、f が値への作用）
+/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::act` が値への作用）
 /// @complexity 点更新・区間作用・区間積は領域長を $n$ として $O(\log n)$
 template <class S, class F>
-requires sized_id_monoid<S> && acts_on<F, typename S::value_type>
+requires sized_id_monoid<S> && acts_on<F, S>
 struct DynamicLazySegmentTree {
   private:
     using T = typename S::value_type;
@@ -146,7 +146,7 @@ struct DynamicLazySegmentTree {
             k = data.size();
             data.emplace_back(S::id(r - l));
         }
-        data[k].value = F::f(f, data[k].value);
+        data[k].value = monoid::Action<F, S>::act(f, data[k].value);
         data[k].lazy = F::op(f, data[k].lazy);
         return k;
     }

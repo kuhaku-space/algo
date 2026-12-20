@@ -15,11 +15,12 @@
 ///          根まで splay する。AVL 版（join-based framework）と比較し、reverse/apply のような
 ///          split して戻す操作の再結合コストが軽いためこちらを採用している。
 /// @tparam S データのモノイド
-/// @tparam F 作用素モノイド（op が作用素の合成、f が値への作用）。`void` なら遅延伝播なし
+/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::act` が値への作用）。`void`
+/// なら遅延伝播なし
 ///           （区間 apply は提供しない）。
 /// @note `void` は内部で `std::monostate` に正規化し、本体を 1 つに保つ。
 template <class S, class F = void>
-requires monoid<S> && optional_acts_on<F, typename S::value_type>
+requires monoid_type<S> && optional_acts_on<F, S>
 struct DynamicSequence {
   private:
     using T = typename S::value_type;
@@ -263,8 +264,8 @@ struct DynamicSequence {
 
     static void all_apply(node_ptr node, U f) {
         if (!node) return;
-        node->value = F::f(f, node->value);
-        node->product = F::f(f, node->product);
+        node->value = monoid::Action<F, S>::act(f, node->value);
+        node->product = monoid::Action<F, S>::act(f, node->product);
         node->lazy = node->has_lazy ? F::op(f, node->lazy) : f;
         node->has_lazy = true;
     }

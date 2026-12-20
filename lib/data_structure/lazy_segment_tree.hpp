@@ -7,10 +7,10 @@
 /// @brief 遅延評価セグメント木
 /// @see https://github.com/atcoder/ac-library/blob/master/atcoder/lazysegtree.hpp
 /// @tparam S データのモノイド
-/// @tparam F 作用素モノイド（op が作用素の合成、f が値への作用）
+/// @tparam F 作用素モノイド（`F::op` が作用素の合成、`monoid::Action<F, S>::act` が値への作用）
 /// @complexity 構築は $O(n)$、更新・作用・区間積・境界探索は $O(\log n)$
 template <class S, class F>
-requires monoid<S> && acts_on<F, typename S::value_type>
+requires monoid_type<S> && acts_on<F, S>
 struct LazySegmentTree {
   private:
     using T = typename S::value_type;
@@ -65,7 +65,7 @@ struct LazySegmentTree {
         assert(0 <= k && k < n);
         k += size;
         for (int i = log; i >= 1; --i) push(k >> i);
-        data[k] = F::f(f, data[k]);
+        data[k] = monoid::Action<F, S>::act(f, data[k]);
         for (int i = 1; i <= log; ++i) update(k >> i);
     }
 
@@ -202,7 +202,7 @@ struct LazySegmentTree {
 
     void update(int k) { data[k] = S::op(data[2 * k], data[2 * k + 1]); }
     void all_apply(int k, U f) {
-        data[k] = F::f(f, data[k]);
+        data[k] = monoid::Action<F, S>::act(f, data[k]);
         if (k < size) lazy[k] = F::op(f, lazy[k]);
     }
     void push(int k) {

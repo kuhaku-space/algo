@@ -12,7 +12,7 @@ int main(void) {
     for (auto &e : a) std::cin >> e;
     std::vector<int> to(n);
     for (int i = 0; i < n; ++i) to[i] = (i + a[i]) % n;
-    Doubling<40, Add<std::int64_t>> db(to, a);
+    Doubling<40, monoid::Add<std::int64_t>> db(to, a);
     int q;
     std::cin >> q;
     while (q--) {

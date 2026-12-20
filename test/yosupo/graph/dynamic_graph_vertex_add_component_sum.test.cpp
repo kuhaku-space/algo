@@ -12,7 +12,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<std::int64_t> a(n);
     for (auto &e : a) std::cin >> e;
-    OfflineDynamicConnectivity<Add<std::int64_t>> dc(a, q);
+    OfflineDynamicConnectivity<monoid::Add<std::int64_t>> dc(a, q);
     std::vector<int> query_vertex(q, -1);
     for (int i = 0; i < q; ++i) {
         int t;

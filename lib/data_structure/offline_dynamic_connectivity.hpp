@@ -23,7 +23,7 @@
 ///
 /// int main() {
 ///     // 時刻 0: 辺 (0, 1) を張る、時刻 1: 頂点 2 に 5 を足す、時刻 2: 辺 (1, 2) を張る、時刻 3: 辺 (0, 1) を消す
-///     OfflineDynamicConnectivity<Add<long long>> dc(std::vector<long long>{1, 2, 3}, 4);
+///     OfflineDynamicConnectivity<monoid::Add<long long>> dc(std::vector<long long>{1, 2, 3}, 4);
 ///     dc.add(0, 0, 1);
 ///     dc.apply(1, 2, 5);
 ///     dc.add(2, 1, 2);
@@ -36,7 +36,7 @@
 /// @complexity 前処理はイベント数を $k$ として $O(k\log(k+q))$、
 /// `solve` は $O((q+k\log q)\log n)$（コールバックの実行時間を除く）
 template <class M = void>
-requires std::is_void_v<M> || monoid<M>
+requires std::is_void_v<M> || monoid_type<M>
 struct OfflineDynamicConnectivity {
   private:
     static constexpr bool has_value = !std::is_void_v<M>;

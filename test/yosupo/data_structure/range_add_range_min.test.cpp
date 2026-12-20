@@ -12,7 +12,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<std::int64_t> a(n);
     for (auto &e : a) std::cin >> e;
-    LazySegmentTree<Min<std::int64_t>, Add<std::int64_t>> st(a);
+    LazySegmentTree<monoid::Min<std::int64_t>, monoid::Add<std::int64_t>> st(a);
     while (q--) {
         int t, l, r;
         std::cin >> t >> l >> r;

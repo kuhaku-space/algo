@@ -13,7 +13,7 @@ int main(void) {
     for (auto &e : a) std::cin >> e;
     std::vector<int> to(n);
     for (int i = 0; i < n; ++i) to[i] = (i + l) % n;
-    Doubling<40, Add<std::int64_t>> db(to, a);
+    Doubling<40, monoid::Add<std::int64_t>> db(to, a);
     std::int64_t r = (n * m) % l;
     std::int64_t k = (n * m) / l;
     std::int64_t ans = std::numeric_limits<std::int64_t>::min();

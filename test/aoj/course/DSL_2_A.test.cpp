@@ -10,9 +10,9 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    SegmentTree<Min<int>> st(n, std::numeric_limits<int>::max());
-    LazySegmentTree<Min<int>, Add<int>> st_lazy(n, std::numeric_limits<int>::max());
-    DynamicSegmentTree<Min<int>> st_dynamic(n);
+    SegmentTree<monoid::Min<int>> st(n, std::numeric_limits<int>::max());
+    LazySegmentTree<monoid::Min<int>, monoid::Add<int>> st_lazy(n, std::numeric_limits<int>::max());
+    DynamicSegmentTree<monoid::Min<int>> st_dynamic(n);
     while (q--) {
         int com, x, y;
         std::cin >> com >> x >> y;

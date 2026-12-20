@@ -19,7 +19,7 @@
 ///
 /// int main() {
 ///     std::vector<int> a = {5, 2, 7, 1, 3};
-///     SparseTable<Min<int>> table(a);
+///     SparseTable<monoid::Min<int>> table(a);
 ///     std::cout << table.prod(1, 4) << '\n';  // min(2, 7, 1)
 /// }
 /// @endcode

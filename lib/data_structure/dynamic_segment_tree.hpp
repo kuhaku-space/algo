@@ -8,7 +8,7 @@
 
 /// @brief 動的セグメント木
 /// @complexity 点更新・区間積は領域長を $n$ として $O(\log n)$
-template <monoid M>
+template <monoid_type M>
 struct DynamicSegmentTree {
   private:
     using T = typename M::value_type;

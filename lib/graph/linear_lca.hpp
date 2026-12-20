@@ -12,7 +12,7 @@
 struct LinearLca {
   private:
     // (深さ, 頂点) の最小値。Euler Tour の区間で深さが最小の頂点は LCA だけ
-    using M = ArgMin<int>;
+    using M = monoid::ArgMin<int>;
     using S = M::value_type;
 
   public:

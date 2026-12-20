@@ -9,16 +9,16 @@
 using Mint = Modint998;
 using P = std::pair<Mint, Mint>;
 // 列の左から順に適用した合成を区間長つきで持ち、区間代入では合成を冪で求める
-using M = Rev<Affine<Mint>>;
+using M = monoid::Rev<monoid::Affine<Mint>>;
 
 int main(void) {
     std::cin.tie(nullptr);
     std::ios::sync_with_stdio(false);
     int n, q;
     std::cin >> n >> q;
-    std::vector<SizedValue<M>> v(n);
+    std::vector<monoid::SizedValue<M>> v(n);
     for (auto &e : v) std::cin >> e.val.first >> e.val.second;
-    LazySegmentTree<Sized<M>, Update<P>> st(v);
+    LazySegmentTree<monoid::Sized<M>, monoid::Update<P>> st(v);
     while (q--) {
         int t;
         std::cin >> t;

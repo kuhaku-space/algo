@@ -30,17 +30,17 @@
 ///     std::cout << jumps.jump(0, 5) << '\n';  // 0 -> 1 -> 2 -> 0 -> 1 -> 2
 ///
 ///     std::vector<long long> cost = {10, 20, 30};
-///     Doubling<60, Add<long long>> sums(to, cost);
+///     Doubling<60, monoid::Add<long long>> sums(to, cost);
 ///     auto [vertex, total] = sums.jump(0, 5);
 ///     std::cout << vertex << ' ' << total << '\n';
 /// }
 /// @endcode
 
 /// @brief ダブリングで `M` が取れる型か（void または monoid）
-/// @details `void` は集約なし（遷移先のみ）、`monoid` は遷移に沿った値の集約を表す。
+/// @details `void` は集約なし（遷移先のみ）、`monoid_type` を満たす型は遷移に沿った値の集約を表す。
 /// @complexity コンパイル時制約であり実行時計算量はない
 template <class M>
-concept doubling_monoid = std::is_void_v<M> || monoid<M>;
+concept doubling_monoid = std::is_void_v<M> || monoid_type<M>;
 
 /// @brief ダブリング
 /// @details 各要素の「次の遷移先」を $2^k$ ステップ分前計算し、`jump` で

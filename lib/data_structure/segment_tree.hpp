@@ -26,14 +26,14 @@
 ///
 /// int main() {
 ///     std::vector<long long> a = {2, 1, 4, 3};
-///     SegmentTree<Add<long long>> seg(a);
+///     SegmentTree<monoid::Add<long long>> seg(a);
 ///     std::cout << seg.prod(1, 4) << '\n';  // 1 + 4 + 3
 ///
 ///     seg.set(2, 10);
 ///     seg[0] = 5;                           // set(0, 5) と同じ
 ///     std::cout << seg.all_prod() << '\n';
 ///
-///     SegmentTree<Max<long long>> mx(4, 0);
+///     SegmentTree<monoid::Max<long long>> mx(4, 0);
 ///     chmax(mx[1], 5);                      // v[1] = max(v[1], 5)
 ///     std::cout << mx.prod(0, 4) << '\n';
 /// }
@@ -42,7 +42,7 @@
 /// @brief セグメント木
 /// @see https://noshi91.hatenablog.com/entry/2020/04/22/212649
 /// @complexity 構築は $O(n)$、更新・区間積・境界探索は $O(\log n)$
-template <monoid M>
+template <monoid_type M>
 struct SegmentTree {
   private:
     using T = typename M::value_type;

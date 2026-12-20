@@ -13,7 +13,7 @@ int main(void) {
     std::cin >> n >> q;
     std::vector<std::pair<Mint, Mint>> p(n);
     for (auto &[a, b] : p) std::cin >> a >> b;
-    SegmentTree<Rev<Affine<Mint>>> st(p);
+    SegmentTree<monoid::Rev<monoid::Affine<Mint>>> st(p);
 
     while (q--) {
         int c;

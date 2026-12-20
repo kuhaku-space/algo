@@ -5,7 +5,7 @@
 #include "linear_algebra/matrix.hpp"
 
 // 隣接行列の T 乗の成分が、ちょうど T 歩で到達できるかを表す
-using S = SemiringValue<OrAnd>;
+using S = SemiringValue<semiring::OrAnd>;
 
 int main(void) {
     int n, m;

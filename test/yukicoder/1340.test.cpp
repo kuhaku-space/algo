@@ -5,7 +5,7 @@
 #include "linear_algebra/matrix.hpp"
 
 // 辺を 0、辺の無い所を +inf とすると、T 乗の成分が +inf でないことがちょうど T 歩で到達できることを表す
-using S = SemiringValue<MinPlus<int>>;
+using S = SemiringValue<semiring::MinPlus<int>>;
 
 int main(void) {
     int n, m;

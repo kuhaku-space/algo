@@ -7,7 +7,7 @@
 int main(void) {
     int n, q;
     std::cin >> n >> q;
-    LazySegmentTree<Min<std::int64_t>, Add<std::int64_t>> st(n, 0);
+    LazySegmentTree<monoid::Min<std::int64_t>, monoid::Add<std::int64_t>> st(n, 0);
     while (q--) {
         int com;
         std::cin >> com;

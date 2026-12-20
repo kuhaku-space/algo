@@ -6,7 +6,7 @@
 
 /// @brief Disjoint Sparse Table
 /// @complexity 構築は $O(n\log n)$、区間積は $O(1)$
-template <monoid M>
+template <monoid_type M>
 struct DisjointSparseTable {
   private:
     using T = typename M::value_type;

@@ -10,7 +10,7 @@
 ///          `+` と単項 `-` を持てば加法可換群（単位元は `G(0)`）として自動的に扱う。
 /// @tparam G 群を表す型
 /// @complexity 群演算を $O(1)$ として、代表・差・併合は償却 $O(\alpha(n))$
-template <group G>
+template <group_type G>
 struct PotentializedUnionFind {
     /// @brief 空の Union-Find を作る
     /// @complexity $O(1)$

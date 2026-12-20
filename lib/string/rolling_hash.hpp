@@ -3,7 +3,6 @@
 #include <cassert>
 #include <limits>
 #include <string>
-#include <utility>
 #include <vector>
 #include "number_theory/hash_int.hpp"
 
@@ -78,26 +77,4 @@ struct RollingHash {
     int _size;
     HashInt base;
     std::vector<HashInt> data, p;
-};
-
-/// @brief 文字列の連結に対応するローリングハッシュのモノイド
-/// @details 値は `(ハッシュ, base^長さ)` の `std::pair`。`op(lhs, rhs)` は文字列 `lhs` の後ろに `rhs` をつないだもの。
-///          1 文字の値は `make(c, base)` で作る。ハッシュは同じ `base` の `RollingHash::get` と一致する。
-///          `SegmentTree` と組み合わせると、1 文字ずつ書き換えながら部分文字列のハッシュを求められる。
-/// @complexity 各演算は `HashInt` の演算 $O(1)$ 回
-struct RollingHashMonoid {
-    /// @brief 値型
-    /// @complexity 型エイリアスで実行時計算量はない
-    using value_type = std::pair<HashInt, HashInt>;
-    /// @brief 空文字列 `(0, 1)` を返す
-    /// @complexity $O(1)$
-    static constexpr value_type id() { return {HashInt(0), HashInt(1)}; }
-    /// @brief 連結した文字列の値を返す
-    /// @complexity $O(1)$
-    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
-        return {lhs.first * rhs.second + rhs.first, lhs.second * rhs.second};
-    }
-    /// @brief 1 文字 `c` の値を基数 `base` で作る
-    /// @complexity $O(1)$
-    static constexpr value_type make(char c, HashInt base) { return {HashInt(c), base}; }
 };

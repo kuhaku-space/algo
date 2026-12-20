@@ -57,7 +57,7 @@ struct MultiplicativeGroup {
 /// @brief 加法群か乗法群か
 /// @complexity コンパイル時の型制約のため実行時コストなし
 template <class T>
-concept group = multiplicative_group<T> || additive_group<T>;
+concept group_type = multiplicative_group<T> || additive_group<T>;
 
 /// @brief 群 T の単位元
 /// @complexity $O(1)$

@@ -15,7 +15,7 @@ std::istream &operator>>(std::istream &is, std::pair<T, U> &p) {
     return is >> p.first >> p.second;
 }
 
-struct Monoid : Product<Add<Mint>, Add<Mint>> {
+struct Monoid : monoid::Product<monoid::Add<Mint>, monoid::Add<Mint>> {
     using T = value_type;
 
     template <class U>
