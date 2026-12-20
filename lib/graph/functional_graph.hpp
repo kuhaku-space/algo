@@ -172,11 +172,7 @@ struct FunctionalGraph {
     HeavyLightDecomposition hld;
 
     // 反転木で u が v の祖先（u == v を含む）か返す
-    bool is_ancestor(int u, int v) const {
-        auto [l, r] = hld.subtree(u);
-        int x = hld.get(v);
-        return l <= x && x < r;
-    }
+    bool is_ancestor(int u, int v) const { return hld.is_ancestor(u, v); }
 
     std::vector<int> get_cycle(int v) const {
         std::vector<int> res(1, v);

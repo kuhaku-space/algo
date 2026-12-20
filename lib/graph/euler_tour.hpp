@@ -31,6 +31,11 @@ struct EulerTour {
     /// @complexity $O(1)$
     int order(int i) const { return ord[i]; }
 
+    /// @brief 頂点 `u` が頂点 `v` の祖先か返す
+    /// @details `u == v` なら `true`。
+    /// @complexity $O(1)$
+    bool is_ancestor(int u, int v) const { return ls[u] <= ls[v] && ls[v] < rs[u]; }
+
     /// @brief 頂点 `v` の部分木区間 `[l, r)` を `f(l, r)` に渡す
     /// @complexity $O(1)$（`f` の実行時間を除く）
     template <class F>

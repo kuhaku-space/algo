@@ -117,6 +117,11 @@ struct HeavyLightDecomposition {
     /// @complexity $O(1)$
     int get_depth(int v) const { return dep[v]; }
 
+    /// @brief uがvの祖先か返す
+    /// @details `u == v` なら `true`。
+    /// @complexity $O(1)$
+    bool is_ancestor(int u, int v) const { return vid[u] <= vid[v] && vid[v] < vid[u] + sub[u]; }
+
     /// @brief u-v間の辺数を返す
     /// @complexity $O(\log n)$
     int dist(int u, int v) const {
