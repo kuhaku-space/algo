@@ -54,7 +54,7 @@ struct AuxiliaryTree {
         std::vector<int> stk;
         stk.reserve(m);
         for (int i = 0; i < m; ++i) {
-            while (!stk.empty() && et.right(ord[stk.back()]) <= et.left(ord[i])) stk.pop_back();
+            while (!stk.empty() && !et.is_ancestor(ord[stk.back()], ord[i])) stk.pop_back();
             par[i] = (stk.empty() ? -1 : stk.back());
             stk.emplace_back(i);
         }
