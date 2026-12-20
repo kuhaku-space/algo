@@ -2,18 +2,11 @@
 #include <cassert>
 #include <cstdint>
 #include <utility>
+#include "internal/internal_math.hpp"
 
 namespace internal {
 
 namespace floor_sum {
-
-/// @param m $1 \le m$
-/// @return $x \bmod m$
-constexpr std::int64_t safe_mod(std::int64_t x, std::int64_t m) {
-    x %= m;
-    if (x < 0) x += m;
-    return x;
-}
 
 /// @param n $n < 2^{32}$
 /// @param m $1 \le m < 2^{32}$
@@ -53,12 +46,12 @@ std::int64_t floor_sum(std::int64_t n, std::int64_t m, std::int64_t a, std::int6
     assert(1 <= m && m < (1ll << 32));
     std::uint64_t ans = 0;
     if (a < 0) {
-        std::uint64_t a2 = internal::floor_sum::safe_mod(a, m);
+        std::uint64_t a2 = internal::safe_mod(a, m);
         ans -= 1ull * n * (n - 1) / 2 * ((a2 - a) / m);
         a = a2;
     }
     if (b < 0) {
-        std::uint64_t b2 = internal::floor_sum::safe_mod(b, m);
+        std::uint64_t b2 = internal::safe_mod(b, m);
         ans -= 1ull * n * ((b2 - b) / m);
         b = b2;
     }

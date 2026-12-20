@@ -15,8 +15,7 @@
 /// @complexity 点数を $n$ として $O(n\log n)$
 template <class T>
 std::vector<Point<T>> convex_hull(std::vector<Point<T>> points) {
-    std::sort(std::begin(points), std::end(points),
-              [](const Point<T> &a, const Point<T> &b) { return a.x == b.x ? a.y < b.y : a.x < b.x; });
+    std::sort(std::begin(points), std::end(points));
     points.erase(std::unique(std::begin(points), std::end(points)), std::end(points));
     int n = points.size(), k = 0;
     if (n <= 2) return points;
@@ -26,16 +25,12 @@ std::vector<Point<T>> convex_hull(std::vector<Point<T>> points) {
         return points;
     }
     std::vector<Point<T>> res(n << 1);
-    auto cross = [](Point<T> a, Point<T> b, const Point<T> &c) {
-        a -= c, b -= c;
-        return a.x * b.y - a.y * b.x;
-    };
     for (int i = 0; i < n; ++i) {
-        while (k > 1 && cross(points[i], res[k - 2], res[k - 1]) < 0) --k;
+        while (k > 1 && cross(points[i] - res[k - 1], res[k - 2] - res[k - 1]) < 0) --k;
         res[k++] = points[i];
     }
     for (int i = n - 2, t = k; i >= 0; --i) {
-        while (k > t && cross(points[i], res[k - 2], res[k - 1]) < 0) --k;
+        while (k > t && cross(points[i] - res[k - 1], res[k - 2] - res[k - 1]) < 0) --k;
         res[k++] = points[i];
     }
     res.resize(k - 1);

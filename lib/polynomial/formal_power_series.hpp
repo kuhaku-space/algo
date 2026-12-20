@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 #include "combinatorics/combinatorics.hpp"
 #include "internal/internal_fps_avx2.hpp"
@@ -51,18 +52,6 @@ namespace fps {
 
 namespace internal_fps {
 
-// AVX2 + Montgomery 版 (inv/exp/log) を使える条件: NTT-friendly な素数 mod < 2^30 で、
-// かつ実行時に CPU が AVX2 をサポートしていること。
-template <internal::static_modint_c mint>
-inline bool use_avx2() {
-    constexpr unsigned int mod = (unsigned int)mint::mod();
-    if constexpr (mod >= (1u << 30)) {
-        return false;
-    } else {
-        return mint::is_prime_mod() && internal::has_avx2();
-    }
-}
-
 // mint 列 -> Montgomery u32 列。
 template <internal::static_modint_c mint>
 std::vector<std::uint32_t> to_mont(const std::vector<mint> &a) {
@@ -87,7 +76,7 @@ template <internal::static_modint_c mint>
 std::vector<mint> conv_auto(const std::vector<mint> &a, const std::vector<mint> &b) {
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (use_avx2<mint>()) return convolution_avx2(a, b);
+        if (internal::use_avx2<mint>()) return convolution_avx2(a, b);
     }
     return convolution(a, b);
 }
@@ -104,6 +93,21 @@ void intt(std::vector<mint> &v) {
     internal::butterfly_inv(v);
     mint c = mint((int)v.size()).inv();
     for (auto &e : v) e *= c;
+}
+
+// Newton 法で逆元を d 項から 2d 項へ伸ばす 1 段。f は h mod x^{2d}（長さ 2d、壊す）、gh は
+// g = h^{-1} mod x^d を長さ 2d で NTT したもの。res[i] = (h^{-1})_i を i = d..end-1 に書き込む。
+template <internal::static_modint_c mint>
+void newton_inv_step(std::vector<mint> &f, const std::vector<mint> &gh, int d, std::vector<mint> &res, int end) {
+    int z = 2 * d;
+    ntt(f);
+    for (int i = 0; i < z; ++i) f[i] *= gh[i];
+    intt(f);
+    for (int i = 0; i < d; ++i) f[i] = 0;  // f * g ≡ 1 (mod x^d) なので上位半分だけ残す
+    ntt(f);
+    for (int i = 0; i < z; ++i) f[i] *= gh[i];
+    intt(f);
+    for (int i = d; i < end; ++i) res[i] = -f[i];
 }
 
 }  // namespace internal_fps
@@ -137,7 +141,7 @@ std::vector<mint> inv(const std::vector<mint> &h, int deg) {
     assert(!h.empty() && h[0] != mint(0));
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>())
+        if (internal::use_avx2<mint>())
             return internal_fps::from_mont<mint>(internal::avx2::inv<mod>(internal_fps::to_mont(h), deg));
     }
     std::vector<mint> res(deg);
@@ -146,18 +150,8 @@ std::vector<mint> inv(const std::vector<mint> &h, int deg) {
         std::vector<mint> f(2 * d), g(2 * d);
         for (int i = 0; i < std::min((int)h.size(), 2 * d); ++i) f[i] = h[i];
         for (int i = 0; i < d; ++i) g[i] = res[i];
-        internal::butterfly(f);
-        internal::butterfly(g);
-        for (int i = 0; i < 2 * d; ++i) f[i] *= g[i];
-        internal::butterfly_inv(f);
-        mint id = mint(2 * d).inv();
-        for (int i = 0; i < 2 * d; ++i) f[i] *= id;
-        for (int i = 0; i < d; ++i) f[i] = 0;
-        internal::butterfly(f);
-        for (int i = 0; i < 2 * d; ++i) f[i] *= g[i];
-        internal::butterfly_inv(f);
-        for (int i = 0; i < 2 * d; ++i) f[i] *= id;
-        for (int i = d; i < std::min(2 * d, deg); ++i) res[i] = -f[i];
+        internal_fps::ntt(g);
+        internal_fps::newton_inv_step(f, g, d, res, std::min(2 * d, deg));
     }
     res.resize(deg);
     return res;
@@ -186,7 +180,7 @@ std::vector<mint> log(const std::vector<mint> &h, int deg) {
     assert(!h.empty() && h[0] == 1);
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>())
+        if (internal::use_avx2<mint>())
             return internal_fps::from_mont<mint>(internal::avx2::log<mod>(internal_fps::to_mont(h), deg));
     }
     std::vector<mint> f(h.size() - 1);
@@ -220,7 +214,7 @@ template <internal::static_modint_c mint>
 std::vector<mint> exp(const std::vector<mint> &h, int deg) {
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>())
+        if (internal::use_avx2<mint>())
             return internal_fps::from_mont<mint>(internal::avx2::exp<mod>(internal_fps::to_mont(h), deg));
     }
     std::vector<mint> f(deg), g(deg);
@@ -228,7 +222,7 @@ std::vector<mint> exp(const std::vector<mint> &h, int deg) {
     g[0] = 1;
     for (int d = 1; d < deg; d <<= 1) {
         std::vector<mint> dt(d);
-        for (int i = 0; i < d; ++i) dt[i] = h[i] * i;
+        for (int i = 0; i < std::min((int)h.size(), d); ++i) dt[i] = h[i] * i;
         std::vector<mint> tf(2 * d), tg(2 * d), sf(d);
         for (int i = 0; i < d; ++i) sf[i] = f[i];
         for (int i = 0; i < d; ++i) tf[i] = f[i];
@@ -247,20 +241,10 @@ std::vector<mint> exp(const std::vector<mint> &h, int deg) {
         for (int i = d; i < std::min(deg, 2 * d); ++i) f[i] = tf[i];
 
         std::vector<mint> ft(2 * d), gt(2 * d);
-        for (int i = 0; i < 2 * d; ++i) ft[i] = f[i];
+        for (int i = 0; i < std::min(deg, 2 * d); ++i) ft[i] = f[i];
         for (int i = 0; i < d; ++i) gt[i] = g[i];
-        internal::butterfly(ft);
-        internal::butterfly(gt);
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= gt[i];
-        internal::butterfly_inv(ft);
-        mint id = mint(2 * d).inv();
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= id;
-        for (int i = 0; i < d; ++i) ft[i] = 0;
-        internal::butterfly(ft);
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= gt[i];
-        internal::butterfly_inv(ft);
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= id;
-        for (int i = d; i < std::min(deg, 2 * d); ++i) g[i] = -ft[i];
+        internal_fps::ntt(gt);
+        internal_fps::newton_inv_step(ft, gt, d, g, std::min(deg, 2 * d));
     }
     return f;
 }
@@ -359,7 +343,7 @@ std::vector<mint> sqrt(const std::vector<mint> &h, int deg) {
     std::vector<mint> g;
     constexpr unsigned int mod = (unsigned int)mint::mod();
     if constexpr (mod < (1u << 30)) {
-        if (internal_fps::use_avx2<mint>()) {
+        if (internal::use_avx2<mint>()) {
             using mt = internal::avx2::mont<mod>;
             g = internal_fps::from_mont<mint>(
                 internal::avx2::sqrt<mod>(internal_fps::to_mont(f), core_deg, mt::to((std::uint32_t)g0.val())));
@@ -376,38 +360,26 @@ std::vector<mint> sqrt(const std::vector<mint> &h, int deg) {
     auto fc = [&](int i) { return i < (int)f.size() ? f[i] : mint(); };
     for (int d = 1; d < core_deg; d <<= 1) {
         int z = 2 * d;
-        mint iz = mint(z).inv();
         // sq = g^2 mod x^z
         std::vector<mint> sq(z);
         for (int i = 0; i < d; ++i) sq[i] = g[i];
-        internal::butterfly(sq);
+        internal_fps::ntt(sq);
         for (int i = 0; i < z; ++i) sq[i] *= sq[i];
-        internal::butterfly_inv(sq);
-        for (int i = 0; i < z; ++i) sq[i] *= iz;
+        internal_fps::intt(sq);
         // e = (f - g^2) は x^d で割り切れる。e * hi の [d, z) が g の新しい項 (× 1/2)。
         std::vector<mint> e(z), ht(z);
         for (int i = d; i < z; ++i) e[i] = fc(i) - sq[i];
         for (int i = 0; i < d; ++i) ht[i] = hi[i];
-        internal::butterfly(ht);  // DFT(hi) は逆元更新でも再利用する
-        internal::butterfly(e);
+        internal_fps::ntt(ht);  // DFT(hi) は逆元更新でも再利用する
+        internal_fps::ntt(e);
         for (int i = 0; i < z; ++i) e[i] *= ht[i];
-        internal::butterfly_inv(e);
-        for (int i = 0; i < z; ++i) e[i] *= iz;
+        internal_fps::intt(e);
         for (int i = d; i < std::min(z, core_deg); ++i) g[i] = inv2 * e[i];
         if (z >= core_deg) break;  // これ以上 hi を伸ばす必要はない
         // hi を 2d 項へ更新 (Newton inverse, DFT(hi) を再利用)。
         std::vector<mint> gt(z);
         for (int i = 0; i < z; ++i) gt[i] = g[i];
-        internal::butterfly(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= ht[i];
-        internal::butterfly_inv(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= iz;
-        for (int i = 0; i < d; ++i) gt[i] = 0;
-        internal::butterfly(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= ht[i];
-        internal::butterfly_inv(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= iz;
-        for (int i = d; i < z; ++i) hi[i] = -gt[i];
+        internal_fps::newton_inv_step(gt, ht, d, hi, z);
     }
     g.resize(core_deg);
     g.insert(g.begin(), shift, mint());
@@ -668,6 +640,26 @@ std::vector<mint> compositional_inverse(const std::vector<mint> &f) {
     return compositional_inverse(f, f.size());
 }
 
+namespace internal_fps {
+
+// f = qg + r を満たす商 q（長さ |f| - |g| + 1）と剰余 r（長さ |g| - 1）を返す。f, g は末尾 0 を含まず
+// |f| >= |g| であること。q を反転したものは rev(f) / rev(g) mod x^{|q|} なので、rev(f) と rev(g) は
+// 先頭 |q| 項だけ使えばよい。
+template <internal::static_modint_c mint>
+std::pair<std::vector<mint>, std::vector<mint>> div_mod_core(const std::vector<mint> &f, const std::vector<mint> &g) {
+    int n = f.size(), m = g.size(), k = n - m + 1;
+    std::vector<mint> fr(f.rbegin(), f.rbegin() + k), gr(g.rbegin(), g.rbegin() + std::min(m, k));
+    std::vector<mint> q = conv_auto(fr, inv(gr, k));
+    q.resize(k);
+    std::reverse(q.begin(), q.end());
+    std::vector<mint> p = conv_auto(g, q);
+    std::vector<mint> r(m - 1);
+    for (int i = 0; i < m - 1; ++i) r[i] = f[i] - p[i];
+    return {std::move(q), std::move(r)};
+}
+
+}  // namespace internal_fps
+
 /// @brief 多項式の除算 (商と剰余)
 /// @details $f = qg + r$ を満たす商 $q$ と剰余 $r$（$\deg r < \deg g$）を求める。
 ///          反転して逆元を掛ける標準的な手法。`f`, `g` の末尾 $0$ は内部で除去する。
@@ -683,20 +675,10 @@ std::pair<std::vector<mint>, std::vector<mint>> div_mod(std::vector<mint> f, std
     assert(!g.empty());
     int n = f.size(), m = g.size();
     if (n < m) return {std::vector<mint>(), f};
-    std::reverse(f.begin(), f.end());
-    std::reverse(g.begin(), g.end());
-    std::vector<mint> q = convolution(f, inv(g, n - m + 1));
-    q.resize(n - m + 1);
-    std::reverse(f.begin(), f.end());
-    std::reverse(g.begin(), g.end());
-    std::reverse(q.begin(), q.end());
-    std::vector<mint> p = convolution(g, q);
-    std::vector<mint> r = f;
-    r.resize(std::min(n, m - 1));
-    for (int i = 0; i < std::min(n, m - 1); ++i) r[i] -= p[i];
+    auto [q, r] = internal_fps::div_mod_core(f, g);
     while (!q.empty() && q.back() == mint()) q.pop_back();
     while (!r.empty() && r.back() == mint()) r.pop_back();
-    return {q, r};
+    return {std::move(q), std::move(r)};
 }
 
 /// @brief 多項式の商 f / g
@@ -727,21 +709,13 @@ namespace internal_fps {
 // Horner 法で直接評価した方が速い (NTT の定数倍を避ける)。
 static constexpr int MULTIPOINT_NAIVE_THRESHOLD = 64;
 
-// f mod g (g はモニック前提で正規化済み, 末尾 0 を含まない) を AVX2 対応畳み込みで求める。
-// 既存の div_mod と同じ手順だが、剰余だけを返し畳み込みを conv_auto に通す。
+// f mod g (g はモニック前提で正規化済み, 末尾 0 を含まない) を求める。
 // g は呼び出し側で末尾 0 を持たないことを保証する (部分積木のモニック多項式)。
 template <internal::static_modint_c mint>
 std::vector<mint> mod_monic(std::vector<mint> f, const std::vector<mint> &g) {
     while (!f.empty() && f.back() == mint()) f.pop_back();
-    int n = f.size(), m = g.size();
-    if (n < m) return f;
-    std::vector<mint> fr(f.rbegin(), f.rend()), gr(g.rbegin(), g.rend());
-    std::vector<mint> q = conv_auto(fr, inv(gr, n - m + 1));
-    q.resize(n - m + 1);
-    std::reverse(q.begin(), q.end());
-    std::vector<mint> p = conv_auto(g, q);
-    std::vector<mint> r(std::min(n, m - 1));
-    for (int i = 0; i < (int)r.size(); ++i) r[i] = f[i] - p[i];
+    if (f.size() < g.size()) return f;
+    std::vector<mint> r = div_mod_core(f, g).second;
     while (!r.empty() && r.back() == mint()) r.pop_back();
     return r;
 }

@@ -1,18 +1,10 @@
 #pragma once
-#include <type_traits>
 #include <utility>
 #include <vector>
 #include "graph/graph.hpp"
 #include "internal/internal_csr.hpp"
 
 namespace internal {
-
-// 隣接 range の要素から行き先の頂点を取り出す（辺なら to()、Csr<int> なら値そのもの）
-template <class E>
-constexpr int scc_head(const E &e) {
-    if constexpr (std::is_integral_v<E>) return e;
-    else return e.to();
-}
 
 // g.size()、g[v].size()、g[v][i] だけを使う Kosaraju 法
 template <class G>
@@ -24,7 +16,7 @@ std::vector<int> scc_impl(const G &g) {
 
     std::vector<std::pair<int, int>> redges;
     for (int v = 0; v < n; ++v) {
-        for (auto &e : g[v]) redges.emplace_back(scc_head(e), v);
+        for (auto &e : g[v]) redges.emplace_back(edge_to(e), v);
     }
     Csr<int> rg(n, redges);
 
@@ -44,7 +36,7 @@ std::vector<int> scc_impl(const G &g) {
         while (!stk.empty()) {
             auto &[v, idx, adj] = stk.back();
             if (idx < (int)adj.get().size()) {
-                int to = scc_head(adj.get()[idx++]);
+                int to = edge_to(adj.get()[idx++]);
                 if (!used[to]) {
                     used[to] = true;
                     stk.push_back({to, 0, {g, to}});

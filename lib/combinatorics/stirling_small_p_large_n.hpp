@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstdint>
 #include <vector>
+#include "internal/internal_math.hpp"
 
 /// @brief 第1種・第2種スターリング数 mod 小さい素数 p を、n, k が巨大（~1e18）でも求める
 /// @details $(x)_n\equiv(x^p-x)^q(x)_r\pmod p$ と、
@@ -14,7 +15,7 @@ struct StirlingSmallPLargeN {
         assert(p >= 2);
         fact[0] = 1;
         for (unsigned i = 1; i < p; ++i) fact[i] = (unsigned)((std::uint64_t)fact[i - 1] * i % p);
-        finv[p - 1] = mod_pow(fact[p - 1], p - 2);
+        finv[p - 1] = (unsigned)internal::pow_mod_constexpr(fact[p - 1], p - 2, p);
         for (unsigned i = p - 1; i >= 1; --i) finv[i - 1] = (unsigned)((std::uint64_t)finv[i] * i % p);
 
         // s(i,j) = s(i-1,j-1) - (i-1) s(i-1,j)
@@ -93,16 +94,6 @@ struct StirlingSmallPLargeN {
     unsigned p;
     std::vector<unsigned> fact, finv;
     std::vector<std::vector<unsigned>> s1_rows, s2_rows;
-
-    unsigned mod_pow(unsigned base, unsigned exp) const {
-        std::uint64_t res = 1, b = base % p;
-        while (exp) {
-            if (exp & 1) res = res * b % p;
-            b = b * b % p;
-            exp >>= 1;
-        }
-        return (unsigned)res;
-    }
 
     // 0 <= n,k < p の範囲での C(n,k) mod p
     unsigned binom_small(unsigned n, unsigned k) const {

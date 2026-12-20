@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 #include "algebra/monoid.hpp"
+#include "internal/internal_element_reference.hpp"
 
 /// @file
 /// @brief セグメント木 (SegmentTree)
@@ -52,39 +53,7 @@ struct SegmentTree {
   public:
     /// @brief k番目の要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
     /// @complexity 値の取得は $O(1)$、代入・`+=` は $O(\log n)$
-    struct Reference {
-      private:
-        SegmentTree<M> &self;
-        int k;
-
-      public:
-        Reference(SegmentTree<M> &self, int k) : self(self), k(k) {}
-        Reference(const Reference &) = default;
-        // 参照の張り替えではなく値の代入(std::vector<bool>::referenceと同じ)
-        Reference &operator=(const Reference &x) { return *this = T(x); }
-        Reference &operator=(T x) {
-            self.set(k, std::move(x));
-            return *this;
-        }
-        // M::opではなくTの+で加える
-        Reference &operator+=(const T &x) {
-            self.set(k, self.get(k) + x);
-            return *this;
-        }
-        operator T() const { return self.get(k); }
-        // chmax(seg[k], x) / chmin(seg[k], x) をADLで解決する
-        // (proxyは右辺値なのでchmax(T &, const U &)には束縛できない)
-        friend bool chmax(Reference ref, const T &x) {
-            if (!(ref.self.get(ref.k) < x)) return false;
-            ref.self.set(ref.k, x);
-            return true;
-        }
-        friend bool chmin(Reference ref, const T &x) {
-            if (!(x < ref.self.get(ref.k))) return false;
-            ref.self.set(ref.k, x);
-            return true;
-        }
-    };
+    using Reference = internal::ElementReference<SegmentTree, T, int>;
 
   public:
     /// @brief 空の木を構築する

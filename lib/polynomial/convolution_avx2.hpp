@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <vector>
 #include "internal/internal_fft_avx2.hpp"
+#include "internal/internal_math.hpp"
 #include "polynomial/convolution.hpp"
 
 namespace internal {
@@ -16,6 +17,17 @@ inline bool has_avx2() {
 #else
     return false;
 #endif
+}
+
+// mint の FPS・漸化式を Montgomery + AVX2 実装に振り分けるか。NTT-friendly な素数 mod < 2^30 で、
+// かつ実行時に CPU が AVX2 を持つこと。
+template <static_modint_c mint>
+inline bool use_avx2() {
+    if constexpr ((unsigned int)mint::mod() >= (1u << 30)) {
+        return false;
+    } else {
+        return mint::is_prime_mod() && has_avx2();
+    }
 }
 }  // namespace internal
 
@@ -44,14 +56,8 @@ std::vector<T> convolution_avx2(const std::vector<T> &a, const std::vector<T> &b
     if (!internal::has_avx2()) return convolution<mod>(a, b);
 
     std::vector<std::uint32_t> ua(n), ub(m);
-    for (int i = 0; i < n; ++i) {
-        std::int64_t x = (std::int64_t)a[i] % (std::int64_t)mod;
-        ua[i] = (std::uint32_t)(x < 0 ? x + mod : x);
-    }
-    for (int i = 0; i < m; ++i) {
-        std::int64_t x = (std::int64_t)b[i] % (std::int64_t)mod;
-        ub[i] = (std::uint32_t)(x < 0 ? x + mod : x);
-    }
+    for (int i = 0; i < n; ++i) ua[i] = (std::uint32_t)internal::safe_mod((std::int64_t)a[i], mod);
+    for (int i = 0; i < m; ++i) ub[i] = (std::uint32_t)internal::safe_mod((std::int64_t)b[i], mod);
     auto uc = internal::avx2::convolution<mod>(ua, ub);
     std::vector<T> c(n + m - 1);
     for (int i = 0; i < n + m - 1; ++i) c[i] = (T)uc[i];

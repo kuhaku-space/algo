@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "data_structure/undo_union_find.hpp"
 #include "graph/graph.hpp"
 
 /// @brief 根付き有向全域木（arborescence）
@@ -91,31 +92,11 @@ std::optional<Arborescence<std::remove_cvref_t<graph_weight_t<G>>>> directed_min
     std::vector<int> heap(n, -1);
     for (int i = 0; i < m; ++i) heap[to[i]] = merge(merge, heap[to[i]], i);
 
-    // 縮約を巻き戻せる union-find（併合は大きさ順、経路圧縮なし）
-    std::vector<int> uf(n, -1);
-    std::vector<std::pair<int, int>> history;
-    auto find = [&](int x) {
-        while (uf[x] >= 0) x = uf[x];
-        return x;
-    };
-    auto unite = [&](int a, int b) {
-        a = find(a), b = find(b);
-        if (a == b) return false;
-        if (uf[a] > uf[b]) std::swap(a, b);
-        history.emplace_back(b, uf[b]);
-        uf[a] += uf[b], uf[b] = a;
-        return true;
-    };
-    auto rollback = [&](int t) {
-        while ((int)history.size() > t) {
-            auto [b, size_b] = history.back();
-            history.pop_back();
-            uf[uf[b]] -= size_b, uf[b] = size_b;
-        }
-    };
+    // 縮約を巻き戻せる union-find
+    UndoUnionFind uf(n);
 
     struct contraction {
-        int vertex, time, first, last;  // 縮約した頂点・縮約前の history の長さ・閉路の辺の範囲
+        int vertex, time, first, last;  // 縮約した頂点・縮約前の uf の履歴位置・閉路の辺の範囲
     };
     std::vector<contraction> contractions;
     std::vector<int> cycle_edges;  // 縮約した閉路の辺。contractions の [first, last) が指す
@@ -135,30 +116,30 @@ std::optional<Arborescence<std::remove_cvref_t<graph_weight_t<G>>>> directed_min
             push(e);
             heap[u] = merge(merge, lch[e], rch[e]);
             chosen[len] = e, path[len++] = u, seen[u] = s;
-            u = find(from[e]);
+            u = uf.root(from[e]);
             if (seen[u] == s) {
                 // 閉路を 1 頂点に縮約し、入辺のヒープを併合する
-                int cyc = -1, last = len, time = history.size(), w2;
+                int cyc = -1, last = len, time = uf.snapshot(), w2;
                 do {
                     w2 = path[--len];
                     cyc = merge(merge, cyc, heap[w2]);
-                } while (unite(u, w2));
-                u = find(u);
+                } while (uf.unite(u, w2));
+                u = uf.root(u);
                 heap[u] = cyc, seen[u] = -1;
                 contractions.push_back({u, time, (int)cycle_edges.size(), 0});
                 cycle_edges.insert(cycle_edges.end(), chosen.begin() + len, chosen.begin() + last);
                 contractions.back().last = cycle_edges.size();
             }
         }
-        for (int i = 0; i < len; ++i) in[find(to[chosen[i]])] = chosen[i];
+        for (int i = 0; i < len; ++i) in[uf.root(to[chosen[i]])] = chosen[i];
     }
 
     // 新しい縮約から順に展開する。閉路の辺をすべて採用したあと、外から入る辺で 1 本を置き換える
     for (auto it = contractions.rbegin(); it != contractions.rend(); ++it) {
-        rollback(it->time);
+        uf.rollback(it->time);
         int in_edge = in[it->vertex];
-        for (int i = it->first; i < it->last; ++i) in[find(to[cycle_edges[i]])] = cycle_edges[i];
-        in[find(to[in_edge])] = in_edge;
+        for (int i = it->first; i < it->last; ++i) in[uf.root(to[cycle_edges[i]])] = cycle_edges[i];
+        in[uf.root(to[in_edge])] = in_edge;
     }
 
     Arborescence<T> res{cost, std::vector<int>(n, -1), std::vector<int>(n, -1)};

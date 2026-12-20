@@ -1,8 +1,10 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
 #include <utility>
 #include <vector>
+#include "internal/internal_csr.hpp"
 
 /// @brief 二部グラフの最大マッチング（push-relabel 方式、$O(E\sqrt V)$）
 /// @details 未マッチの右頂点が「レベル最小の左隣接頂点」を奪い、押し出された右頂点が
@@ -47,8 +49,8 @@ struct BipartiteMatching {
                 while (qi < qj) {
                     int u = qq[qi++];
                     if (match_left[root[u]] != -1) continue;
-                    for (int idx = start[u]; idx < start[u + 1]; idx++) {
-                        int v = elist[idx];
+                    for (int idx = g.start[u]; idx < g.start[u + 1]; idx++) {
+                        int v = g.elist[idx];
                         if (match_right[v] == -1) {
                             while (v != -1) match_right[v] = u, std::swap(match_left[u], v), u = prev[u];
                             ++augmented;
@@ -88,8 +90,8 @@ struct BipartiteMatching {
             bool augmentable = false;
             for (int bi = 0; bi < bj; bi++) {
                 int u = bq[bi];
-                for (int idx = start[u]; idx < start[u + 1]; idx++) {
-                    int v = elist[idx];
+                for (int idx = g.start[u]; idx < g.start[u + 1]; idx++) {
+                    int v = g.elist[idx];
                     if (lvl_r[v] > lvl_l[u] + 1) {
                         lvl_r[v] = lvl_l[u] + 1;
                         int w = match_right[v];
@@ -111,8 +113,8 @@ struct BipartiteMatching {
             if (++qh == m) qh = 0;
             --qsz, --till;
             int s = -1, t = total;
-            for (int idx = rstart[v]; idx < rstart[v + 1]; idx++) {
-                int u = relist[idx];
+            for (int idx = rg.start[v]; idx < rg.start[v + 1]; idx++) {
+                int u = rg.elist[idx];
                 if (lvl_l[u] < t) {
                     t = lvl_l[u], s = u;
                     // レベル 0（自由左頂点）より小さいレベルはないので打ち切ってよい
@@ -175,30 +177,22 @@ struct BipartiteMatching {
     const int n, m;
     bool built, rbuilt = false;
     std::vector<std::pair<int, int>> buf;  // add_edge で蓄積した辺（CSR 構築前）
-    std::vector<int> start, elist;         // 左→右の CSR（貪欲フェーズ・BFS 用）
-    std::vector<int> rstart, relist;       // 右→左の CSR（奪取ステップ用、遅延構築）
+    internal::Csr<int> g;                  // 左→右の CSR（貪欲フェーズ・BFS 用）
+    internal::Csr<int> rg;                 // 右→左の CSR（奪取ステップ用、遅延構築）
     std::vector<int> match_left, match_right;
 
     // 蓄積した辺を左→右の CSR に詰める（matching() 先頭で必要時のみ実行）
     void build_csr() {
-        start.assign(n + 1, 0);
-        elist.resize(buf.size());
-        for (auto [u, v] : buf) ++start[u + 1];
-        for (int i = 0; i < n; i++) start[i + 1] += start[i];
-        auto counter = start;
-        for (auto [u, v] : buf) elist[counter[u]++] = v;
+        g = internal::Csr<int>(n, buf);
         built = true;
         rbuilt = false;
     }
 
     // 右→左の CSR（push-relabel 段に入るときだけ必要）
     void build_rcsr() {
-        rstart.assign(m + 1, 0);
-        relist.resize(buf.size());
-        for (auto [u, v] : buf) ++rstart[v + 1];
-        for (int j = 0; j < m; j++) rstart[j + 1] += rstart[j];
-        auto rcounter = rstart;
-        for (auto [u, v] : buf) relist[rcounter[v]++] = u;
+        std::vector<std::pair<int, int>> rbuf(buf.size());
+        for (std::size_t i = 0; i < buf.size(); ++i) rbuf[i] = {buf[i].second, buf[i].first};
+        rg = internal::Csr<int>(m, rbuf);
         rbuilt = true;
     }
 
@@ -212,8 +206,8 @@ struct BipartiteMatching {
         while (!st.empty()) {
             int u = st.back();
             st.pop_back();
-            for (int idx = start[u]; idx < start[u + 1]; idx++) {
-                int v = elist[idx];
+            for (int idx = g.start[u]; idx < g.start[u + 1]; idx++) {
+                int v = g.elist[idx];
                 if (v == match_left[u] || r_reach[v]) continue;
                 r_reach[v] = true;
                 int w = match_right[v];

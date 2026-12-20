@@ -2,12 +2,12 @@
 #include <cassert>
 #include <concepts>
 #include <cstddef>
-#include <new>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
 #include "algebra/monoid.hpp"
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief 永続セグメント木
 /// @tparam S データのモノイド
@@ -29,7 +29,8 @@ struct PersistentSegmentTree {
     };
     using U = typename std::conditional_t<use_lazy, F, VoidMonoid>::value_type;
 
-    struct Node {
+    // ノードは解放しないので、まとめて確保した領域から順に切り出す
+    struct Node : internal::BumpAllocated<Node, std::size_t(1) << 12> {
         using pointer = Node *;
         T val;
         [[no_unique_address]] std::conditional_t<use_lazy, U, std::monostate> lazy;
@@ -124,18 +125,9 @@ struct PersistentSegmentTree {
     int n;
     node_ptr root;
 
-    // ノードは解放しないので、まとめて確保した領域から順に切り出す
     template <class... Args>
     static node_ptr make_node(Args &&...args) {
-        constexpr std::size_t block = std::size_t(1) << 12;
-        static Node *cur = nullptr;
-        static std::size_t rest = 0;
-        if (rest == 0) {
-            cur = static_cast<Node *>(::operator new(sizeof(Node) * block));
-            rest = block;
-        }
-        --rest;
-        return ::new (cur++) Node(std::forward<Args>(args)...);
+        return new Node(std::forward<Args>(args)...);
     }
 
     PersistentSegmentTree with_root(node_ptr _root) const {

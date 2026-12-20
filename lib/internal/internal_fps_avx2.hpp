@@ -92,6 +92,22 @@ ALGO_AVX2_TARGET std::vector<u32> conv(const std::vector<u32> &a, const std::vec
     return fa;
 }
 
+// Newton 法で逆元を d 項から 2d 項へ伸ばす 1 段 (変換長 z = 2d)。f は h mod x^z (長さ z, 壊す)、gh は
+// g = h^{-1} mod x^d を長さ z で DFT したもの。out[i] = (h^{-1})_i を i = d..end-1 に書き込む。
+template <u32 mod>
+ALGO_AVX2_TARGET void newton_inv_step(u32 *f, const u32 *gh, int d, u32 *out, int end) {
+    using s = mont<mod>;
+    int z = 2 * d;
+    butterfly<mod>(f, z);
+    hadamard<mod>(f, gh, z);
+    idft_scaled<mod>(f, z);
+    for (int i = 0; i < d; ++i) f[i] = 0;  // f * g ≡ 1 (mod x^d) なので上位半分だけ残す
+    butterfly<mod>(f, z);
+    hadamard<mod>(f, gh, z);
+    idft_scaled<mod>(f, z);
+    for (int i = d; i < end; ++i) out[i] = s::sub(0, f[i]);
+}
+
 // inv: h の逆元を deg 項求める。Newton 法 (g の DFT を 2 度使い回す)。
 // 入力 hm は Montgomery 表現の係数列 (長さ >= 1, hm[0] != 0)。戻り値も Montgomery, 長さ deg。
 template <u32 mod>
@@ -106,14 +122,7 @@ ALGO_AVX2_TARGET std::vector<u32> inv(const std::vector<u32> &hm, int deg) {
         for (int i = 0; i < std::min(hn, z); ++i) f[i] = hm[i];
         for (int i = 0; i < d; ++i) g[i] = res[i];
         butterfly<mod>(g.data(), z);  // g の DFT は 2 度使う
-        butterfly<mod>(f.data(), z);
-        hadamard<mod>(f.data(), g.data(), z);
-        idft_scaled<mod>(f.data(), z);
-        for (int i = 0; i < d; ++i) f[i] = 0;  // 上位半分のみ残す
-        butterfly<mod>(f.data(), z);
-        hadamard<mod>(f.data(), g.data(), z);
-        idft_scaled<mod>(f.data(), z);
-        for (int i = d; i < std::min(z, deg); ++i) res[i] = s::sub(0, f[i]);
+        newton_inv_step<mod>(f.data(), g.data(), d, res.data(), std::min(z, deg));
     }
     return res;
 }
@@ -132,20 +141,10 @@ ALGO_AVX2_TARGET std::vector<u32> log(const std::vector<u32> &hm, int deg) {
     std::vector<u32> dh(dn);
     for (int i = 0; i < dn; ++i) dh[i] = s::mul(hm[i + 1], s::to((u32)(i + 1)));
     auto ih = inv<mod>(hm, deg);
-    int in = (int)ih.size();
-    int z = std::bit_ceil<unsigned>((unsigned)std::max(1, dn + in - 1));
-    std::vector<u32> a(z, 0), b(z, 0);
-    for (int i = 0; i < dn; ++i) a[i] = dh[i];
-    for (int i = 0; i < in; ++i) b[i] = ih[i];
-    butterfly<mod>(a.data(), z);
-    butterfly<mod>(b.data(), z);
-    hadamard<mod>(a.data(), b.data(), z);
-    idft_scaled<mod>(a.data(), z);
+    auto a = conv<mod>(dh, ih);  // 長さ dn + deg - 1 >= deg - 1
     // 積分: res[i] = a[i-1] / i (i = 1 .. deg-1)
     auto it = inv_table<mod>(deg - 1);
-    for (int i = 1; i < deg; ++i) {
-        if (i - 1 < z) res[i] = s::mul(a[i - 1], it[i]);
-    }
+    for (int i = 1; i < deg; ++i) res[i] = s::mul(a[i - 1], it[i]);
     return res;
 }
 
@@ -165,7 +164,6 @@ ALGO_AVX2_TARGET std::vector<u32> exp(const std::vector<u32> &hm, int deg) {
     std::vector<u32> idx(mx + 1);
     for (int i = 0; i <= mx; ++i) idx[i] = s::to((u32)i);
     auto iv = inv_table<mod>(mx);
-    auto hc = [&](int i) -> u32 { return i < hn ? hm[i] : 0u; };
     auto dhc = [&](int i) -> u32 { return i < hn ? s::mul(hm[i], idx[i]) : 0u; };
 
     for (int d = 1; d < deg; d <<= 1) {
@@ -194,16 +192,8 @@ ALGO_AVX2_TARGET std::vector<u32> exp(const std::vector<u32> &hm, int deg) {
         std::vector<u32> ft(z, 0), gt2(z, 0);
         for (int i = 0; i < std::min(z, deg); ++i) ft[i] = f[i];
         for (int i = 0; i < d; ++i) gt2[i] = g[i];
-        butterfly<mod>(ft.data(), z);
         butterfly<mod>(gt2.data(), z);
-        hadamard<mod>(ft.data(), gt2.data(), z);
-        idft_scaled<mod>(ft.data(), z);
-        for (int i = 0; i < d; ++i) ft[i] = 0;
-        butterfly<mod>(ft.data(), z);
-        hadamard<mod>(ft.data(), gt2.data(), z);
-        idft_scaled<mod>(ft.data(), z);
-        for (int i = d; i < std::min(z, deg); ++i) g[i] = s::sub(0, ft[i]);
-        (void)hc;
+        newton_inv_step<mod>(ft.data(), gt2.data(), d, g.data(), std::min(z, deg));
     }
     return f;
 }
@@ -242,14 +232,7 @@ ALGO_AVX2_TARGET std::vector<u32> sqrt(const std::vector<u32> &hm, int deg, u32 
         // hi を 2d 項へ更新 (Newton inverse, DFT(hi) を再利用)。
         std::vector<u32> gt(z, 0);
         for (int i = 0; i < z; ++i) gt[i] = g[i];
-        butterfly<mod>(gt.data(), z);
-        hadamard<mod>(gt.data(), ht.data(), z);
-        idft_scaled<mod>(gt.data(), z);
-        for (int i = 0; i < d; ++i) gt[i] = 0;
-        butterfly<mod>(gt.data(), z);
-        hadamard<mod>(gt.data(), ht.data(), z);
-        idft_scaled<mod>(gt.data(), z);
-        for (int i = d; i < z; ++i) hi[i] = s::sub(0, gt[i]);
+        newton_inv_step<mod>(gt.data(), ht.data(), d, hi.data(), z);
     }
     return g;
 }

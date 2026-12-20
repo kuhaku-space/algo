@@ -1,13 +1,12 @@
 #pragma once
 #include <algorithm>
 #include <cassert>
-#include <cstddef>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 #include <variant>
-#include <vector>
 #include "algebra/monoid.hpp"
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief 動的配列（スプレー木、反転可能、遅延伝播対応）
 /// @details 親ポインタを持つ反復版 splay で根に運んだノードを起点に split/merge を構成する
@@ -30,7 +29,8 @@ struct DynamicSequence {
     };
     using U = typename std::conditional_t<use_lazy, F, void_monoid>::value_type;
 
-    struct Node {
+    // erase したノードは再利用しないため、確保のみ行うバンプアロケータで malloc 呼び出し回数を減らす
+    struct Node : internal::BumpAllocated<Node> {
         using pointer = Node *;
 
         static int get_size(pointer node) { return !node ? 0 : node->size; }
@@ -57,20 +57,6 @@ struct DynamicSequence {
         int size;
         bool reversed;
         [[no_unique_address]] std::conditional_t<use_lazy, bool, std::monostate> has_lazy;
-
-        // erase したノードは再利用しないため、確保のみ行うバンプアロケータで malloc 呼び出し回数を減らす
-        static constexpr std::size_t chunk_size = 1 << 16;
-        static inline std::vector<Node *> chunks;
-        static inline std::size_t chunk_pos = 0;
-
-        static void *operator new(std::size_t) {
-            if (chunks.empty() || chunk_pos == chunk_size) {
-                chunks.push_back(static_cast<Node *>(::operator new(chunk_size * sizeof(Node))));
-                chunk_pos = 0;
-            }
-            return chunks.back() + (chunk_pos++);
-        }
-        static void operator delete(void *) noexcept {}
     };
 
     using node_ptr = typename Node::pointer;

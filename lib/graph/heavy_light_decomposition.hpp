@@ -1,7 +1,8 @@
 #pragma once
+#include <algorithm>
+#include <utility>
 #include <vector>
 #include "graph/graph.hpp"
-#include "internal/internal_csr.hpp"
 
 /// @brief HL分解
 /// @see https://beet-aizu.github.io/library/tree/heavylightdecomposition.cpp
@@ -12,8 +13,9 @@ struct HeavyLightDecomposition {
     HeavyLightDecomposition() = default;
 
     /// @brief 木gを根rとしてHL分解する
+    /// @tparam G `graph_type` を満たすグラフ型か、隣接頂点を `int` で持つ `internal::Csr<int>`
     /// @complexity $O(n)$
-    template <graph_type G>
+    template <internal::adjacency_graph G>
     HeavyLightDecomposition(const G &g, int r = 0) : HeavyLightDecomposition(g.size()) {
         std::vector<int> heavy_path(_size, -1);
         std::vector<int> stk;
@@ -25,7 +27,7 @@ struct HeavyLightDecomposition {
             stk.pop_back();
             vid[pos++] = v;
             for (auto &e : g[v]) {
-                int u = e.to();
+                int u = internal::edge_to(e);
                 if (u == par[v]) continue;
                 par[u] = v, dep[u] = dep[v] + 1, stk.emplace_back(u);
             }
@@ -34,7 +36,7 @@ struct HeavyLightDecomposition {
             int v = vid[i];
             int max_sub = 0;
             for (auto &e : g[v]) {
-                int u = e.to();
+                int u = internal::edge_to(e);
                 if (u == par[v]) continue;
                 sub[v] += sub[u];
                 if (max_sub < sub[u]) max_sub = sub[u], heavy_path[v] = u;
@@ -50,50 +52,7 @@ struct HeavyLightDecomposition {
             inv[vid[v]] = v;
             int hp = heavy_path[v];
             for (auto &e : g[v]) {
-                int u = e.to();
-                if (u == par[v] || u == hp) continue;
-                nxt[u] = u, stk.emplace_back(u);
-            }
-            if (hp != -1) nxt[hp] = nxt[v], stk.emplace_back(hp);
-        }
-    }
-
-    /// @brief internal CSR木を根rとしてHL分解する
-    /// @complexity $O(n)$
-    HeavyLightDecomposition(const internal::Csr<int> &g, int r = 0) : HeavyLightDecomposition(g.size()) {
-        std::vector<int> heavy_path(_size, -1);
-        std::vector<int> stk;
-        stk.reserve(_size);
-        stk.emplace_back(r);
-        int pos = 0;
-        while (!stk.empty()) {
-            int v = stk.back();
-            stk.pop_back();
-            vid[pos++] = v;
-            for (int u : g[v]) {
-                if (u == par[v]) continue;
-                par[u] = v, dep[u] = dep[v] + 1, stk.emplace_back(u);
-            }
-        }
-        for (int i = _size - 1; i >= 0; --i) {
-            int v = vid[i];
-            int max_sub = 0;
-            for (int u : g[v]) {
-                if (u == par[v]) continue;
-                sub[v] += sub[u];
-                if (max_sub < sub[u]) max_sub = sub[u], heavy_path[v] = u;
-            }
-        }
-        nxt[r] = r;
-        pos = 0;
-        stk.emplace_back(r);
-        while (!stk.empty()) {
-            int v = stk.back();
-            stk.pop_back();
-            vid[v] = pos++;
-            inv[vid[v]] = v;
-            int hp = heavy_path[v];
-            for (int u : g[v]) {
+                int u = internal::edge_to(e);
                 if (u == par[v] || u == hp) continue;
                 nxt[u] = u, stk.emplace_back(u);
             }
@@ -112,6 +71,10 @@ struct HeavyLightDecomposition {
     /// @brief 頂点vの親を返す
     /// @complexity $O(1)$
     int get_parent(int v) const { return par[v]; }
+
+    /// @brief 頂点vを含むheavy pathの先頭（根に最も近い頂点）を返す
+    /// @complexity $O(1)$
+    int head(int v) const { return nxt[v]; }
 
     /// @brief 頂点vの深さを返す
     /// @complexity $O(1)$

@@ -38,7 +38,7 @@ T area2(const Polygon<T> &poly) {
 /// @complexity 頂点数を $n$ として $O(n)$
 template <class T>
 auto area(const Polygon<T> &poly) {
-    using R = std::conditional_t<std::is_floating_point_v<T>, T, double>;
+    using R = GeometryReal<T>;
     return static_cast<R>(area2(poly)) / 2;
 }
 
@@ -82,7 +82,7 @@ int contains(const Polygon<T> &poly, const Point<T> &p) {
 /// @complexity 頂点数を $n$ として $O(n)$
 template <class T>
 auto convex_diameter(const Polygon<T> &poly) {
-    using R = std::conditional_t<std::is_floating_point_v<T>, T, double>;
+    using R = GeometryReal<T>;
     int n = poly.size();
     if (n <= 1) return static_cast<R>(0);
     if (n == 2) return static_cast<R>(abs(poly[0] - poly[1]));
@@ -212,11 +212,6 @@ Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
         Point<T> da = a.b - a.a, db = b.b - b.a;
         return cross(da, db) > eps * abs(da) * abs(db);
     };
-    auto inter = [](const Line<T> &a, const Line<T> &b) {
-        T d = cross(b.b - b.a, b.b - a.a);
-        T e = cross(b.b - b.a, a.b - a.a);
-        return a.a + (a.b - a.a) * d / e;
-    };
     // 偏角順に隣り合う方向の間に π 以上の隙間があると、共通部分は空か非有界になる
     int k = uniq.size();
     if (k < 3) return {};
@@ -226,17 +221,17 @@ Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
     // 以降、deque 内で隣り合う直線は常に turns_left を満たすので交点が定まる
     std::deque<Line<T>> dq;
     for (const auto &l : uniq) {
-        while (dq.size() >= 2 && on_right(l, inter(dq[dq.size() - 2], dq.back()))) dq.pop_back();
-        while (dq.size() >= 2 && on_right(l, inter(dq[0], dq[1]))) dq.pop_front();
+        while (dq.size() >= 2 && on_right(l, cross_point(dq[dq.size() - 2], dq.back()))) dq.pop_back();
+        while (dq.size() >= 2 && on_right(l, cross_point(dq[0], dq[1]))) dq.pop_front();
         if (!dq.empty() && !turns_left(dq.back(), l)) return {};
         dq.push_back(l);
     }
-    while (dq.size() >= 3 && on_right(dq[0], inter(dq[dq.size() - 2], dq.back()))) dq.pop_back();
-    while (dq.size() >= 3 && on_right(dq.back(), inter(dq[0], dq[1]))) dq.pop_front();
+    while (dq.size() >= 3 && on_right(dq[0], cross_point(dq[dq.size() - 2], dq.back()))) dq.pop_back();
+    while (dq.size() >= 3 && on_right(dq.back(), cross_point(dq[0], dq[1]))) dq.pop_front();
     int m = dq.size();
     if (m < 3 || !turns_left(dq.back(), dq[0])) return {};
     Polygon<T> res;
     res.reserve(m);
-    for (int i = 0; i < m; ++i) res.push_back(inter(dq[i], dq[(i + 1) % m]));
+    for (int i = 0; i < m; ++i) res.push_back(cross_point(dq[i], dq[(i + 1) % m]));
     return res;
 }
