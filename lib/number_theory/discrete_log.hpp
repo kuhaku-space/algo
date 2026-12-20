@@ -82,14 +82,14 @@ std::int64_t discrete_log_core(X x, S s, const S &t, const X &id, Op op, Act act
 /// @details 作用素モノイド `M`（合成 `op`・単位元 `id`・作用 `f`）の元 `x` について、
 ///          $x^n$ を状態 `s` に作用させた結果が `t` となる最小の `n` を $[lb, ub)$ から返す。
 ///          逆元を仮定しないモノイド作用で動く（標準的な離散対数・関数反復の合成などを含む）。
-/// @tparam M 作用素モノイド（`acts_on<M, U>` を満たすこと）
+/// @tparam M 作用素モノイド（`acts_on_set<M, U>` を満たすこと）
 /// @tparam U 状態の型
 /// @tparam Key 状態を単射に写すキー関数 `U -> 整数等`
 /// @return 最小の `n`。存在しなければ -1。
 /// @complexity $N = ub - lb$ として $O(\sqrt N)$。内訳はモノイド作用 `f` が $O(\sqrt N)$ 回、
 ///       モノイド合成 `op` が $O(\log N)$ 回、キー関数 `to_key` が $O(\sqrt N)$ 回（ハッシュ集合操作込み）。
 template <class M, class U, class Key>
-requires acts_on<M, U>
+requires acts_on_set<M, U>
 std::int64_t discrete_log_acted(const typename M::value_type &x, U s, U t, Key to_key, std::int64_t lb,
                                 std::int64_t ub) {
     using X = typename M::value_type;

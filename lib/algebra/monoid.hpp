@@ -31,24 +31,54 @@ concept monoid = requires {
 template <class M>
 concept idempotent_monoid = monoid<M> && requires { requires bool(M::idempotent); };
 
-/// @brief 作用素モノイド M を値型 U に作用させられるか
-/// @details モノイドに加えて作用 `f(作用素, 値)` を持つこと。遅延セグ木では `op` が作用素の合成、
-///          `f` が値への作用を表す。`f` は関数テンプレートでも非テンプレートでもよい。
+/// @brief 作用素モノイド `M` が集合 `U` に作用するか
+/// @details モノイドに加えて作用 `M::f(作用素, 値)` を持つこと。`f` は関数テンプレートでも非テンプレートでもよい。
+///          `U` はモノイドでなくてよい（`discrete_log_acted` の状態など）。
 /// @tparam M 作用素モノイド
 /// @tparam U 作用させる値の型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class M, class U>
-concept acts_on = monoid<M> && requires(const typename M::value_type &m, const U &x) {
+concept acts_on_set = monoid<M> && requires(const typename M::value_type &m, const U &x) {
     { M::f(m, x) } -> std::convertible_to<U>;
 };
 
-/// @brief `M` が `void`（作用なし）か、値型 `U` に作用する作用素モノイドか
-/// @details 遅延伝播を省略できるデータ構造の作用素の型引数に使う。`void` なら遅延伝播なし。
-/// @tparam M 作用素モノイドまたは `void`
-/// @tparam U 作用させる値の型
+/// @brief 作用素モノイド `F` のモノイド `S` への作用
+/// @details 遅延セグ木などは作用をこの型の `f` で呼ぶ。既定では `F::f` を `S` の値にそのまま使う。値が区間長などを
+///          持ち、作用の仕方が `S` によって変わるときは `F` と `S` の組で部分特殊化する。特殊化は `F` と `S`
+///          のどちらの定義にも手を入れずに足せる。`f(F::op(a, b), x) == f(a, f(b, x))` と
+///          `f(a, S::op(x, y)) == S::op(f(a, x), f(a, y))` を満たすこと。
+/// @tparam F 作用素モノイド
+/// @tparam S 作用されるモノイド
+/// @complexity `F::f` 1 回
+template <class F, class S>
+struct Action {
+    /// @brief 値 `x` に作用素 `a` を作用させる
+    /// @complexity `F::f` 1 回
+    static constexpr typename S::value_type f(const typename F::value_type &a, const typename S::value_type &x)
+    requires acts_on_set<F, typename S::value_type>
+    {
+        return F::f(a, x);
+    }
+};
+
+/// @brief 作用素モノイド `F` がモノイド `S` に作用するか
+/// @details `Action<F, S>::f` を呼べること。遅延セグ木では `F::op` が作用素の合成、`Action<F, S>::f` が値への
+///          作用を表す。
+/// @tparam F 作用素モノイド
+/// @tparam S 作用されるモノイド
 /// @complexity コンパイル時制約で実行時計算量はない
-template <class M, class U>
-concept optional_acts_on = std::is_void_v<M> || acts_on<M, U>;
+template <class F, class S>
+concept acts_on = monoid<F> && monoid<S> && requires(const typename F::value_type &a, const typename S::value_type &x) {
+    { Action<F, S>::f(a, x) } -> std::convertible_to<typename S::value_type>;
+};
+
+/// @brief `F` が `void`（作用なし）か、モノイド `S` に作用する作用素モノイドか
+/// @details 遅延伝播を省略できるデータ構造の作用素の型引数に使う。`void` なら遅延伝播なし。
+/// @tparam F 作用素モノイドまたは `void`
+/// @tparam S 作用されるモノイド
+/// @complexity コンパイル時制約で実行時計算量はない
+template <class F, class S>
+concept optional_acts_on = std::is_void_v<F> || acts_on<F, S>;
 
 /// @brief モノイド `M` における $x^k$（`x` を `k` 個並べた積）を返す
 /// @details `k == 0` なら単位元を返す。非可換でもよい（`x` の冪どうしは可換）。
@@ -181,17 +211,32 @@ struct Add {
     static constexpr U f(const T &lhs, const U &rhs) noexcept {
         return lhs + rhs;
     }
-    /// @brief 区間の各要素にlhsを加算する
+};
+
+/// @brief 区間の各要素への加算
+/// @tparam T 加える値の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Add<T>, RangeSum<U>> {
+    /// @brief 区間の各要素に `a` を加える（和は `a` の長さ倍だけ増える）
     /// @complexity $O(1)$
-    template <class U>
-    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
-        return RangeSumValue<U>(rhs.sum + lhs * rhs.len, rhs.len);
+    static constexpr RangeSumValue<U> f(const T &a, const RangeSumValue<U> &x) {
+        return RangeSumValue<U>(x.sum + a * x.len, x.len);
     }
-    /// @brief 区間の各要素にlhsを加算する（最小値だけが変わる）
+};
+
+/// @brief 区間の各要素への加算（最小値だけが変わる）
+/// @tparam T 加える値の型
+/// @tparam U 最小値の型
+/// @tparam C 個数の型
+/// @complexity $O(1)$
+template <class T, class U, class C>
+struct Action<Add<T>, MinCount<U, C>> {
+    /// @brief 区間の各要素に `a` を加える
     /// @complexity $O(1)$
-    template <class U, class C>
-    static constexpr MinCountValue<U, C> f(const T &lhs, const MinCountValue<U, C> &rhs) {
-        return MinCountValue<U, C>(rhs.min + lhs, rhs.count);
+    static constexpr MinCountValue<U, C> f(const T &a, const MinCountValue<U, C> &x) {
+        return MinCountValue<U, C>(x.min + a, x.count);
     }
 };
 
@@ -223,11 +268,18 @@ struct Mul {
     static constexpr U f(const T &lhs, const U &rhs) noexcept {
         return lhs * rhs;
     }
-    /// @brief 区間の各要素にlhsを乗算する
+};
+
+/// @brief 区間の各要素への乗算
+/// @tparam T 掛ける値の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Mul<T>, RangeSum<U>> {
+    /// @brief 区間の各要素に `a` を掛ける
     /// @complexity $O(1)$
-    template <class U>
-    static constexpr RangeSumValue<U> f(const T &lhs, const RangeSumValue<U> &rhs) {
-        return RangeSumValue<U>(lhs * rhs.sum, rhs.len);
+    static constexpr RangeSumValue<U> f(const T &a, const RangeSumValue<U> &x) {
+        return RangeSumValue<U>(a * x.sum, x.len);
     }
 };
 
@@ -544,17 +596,31 @@ struct Update {
     static constexpr U f(const value_type &lhs, const U &rhs) {
         return lhs ? U(*lhs) : rhs;
     }
-    /// @brief 未設定でなければ区間の各要素をlhsで上書きする
+};
+
+/// @brief 区間の各要素への代入（区間和）
+/// @tparam T 代入する値の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Update<T>, RangeSum<U>> {
+    /// @brief 未設定でなければ区間の各要素を `a` で上書きする
     /// @complexity $O(1)$
-    template <class U>
-    static constexpr RangeSumValue<U> f(const value_type &lhs, const RangeSumValue<U> &rhs) {
-        return lhs ? RangeSumValue<U>(U(*lhs) * rhs.len, rhs.len) : rhs;
+    static constexpr RangeSumValue<U> f(const std::optional<T> &a, const RangeSumValue<U> &x) {
+        return a ? RangeSumValue<U>(U(*a) * x.len, x.len) : x;
     }
-    /// @brief 未設定でなければ区間の各要素をlhsで上書きする
+};
+
+/// @brief 区間の各要素への代入（任意のモノイドの区間積）
+/// @tparam T 代入する値の型
+/// @tparam M 値のモノイド
+/// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
+template <class T, class M>
+struct Action<Update<T>, Sized<M>> {
+    /// @brief 未設定でなければ区間の各要素を `a` で上書きする
     /// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
-    template <class M>
-    static constexpr SizedValue<M> f(const value_type &lhs, const SizedValue<M> &rhs) {
-        return lhs ? SizedValue<M>(monoid_pow<M>(*lhs, rhs.len), rhs.len) : rhs;
+    static constexpr SizedValue<M> f(const std::optional<T> &a, const SizedValue<M> &x) {
+        return a ? SizedValue<M>(monoid_pow<M>(*a, x.len), x.len) : x;
     }
 };
 
@@ -659,16 +725,23 @@ struct Affine {
     static constexpr U f(const P &lhs, const U &rhs) {
         return lhs.first * rhs + lhs.second;
     }
-    /// @brief 区間の各要素にアフィン変換lhsを適用する
+};
+
+/// @brief 区間の各要素へのアフィン変換
+/// @tparam T 係数の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Affine<T>, RangeSum<U>> {
+    /// @brief 区間の各要素にアフィン変換 `a` を適用する
     /// @complexity $O(1)$
-    template <class U>
-    static constexpr RangeSumValue<U> f(const P &lhs, const RangeSumValue<U> &rhs) {
-        return RangeSumValue<U>(lhs.first * rhs.sum + lhs.second * rhs.len, rhs.len);
+    static constexpr RangeSumValue<U> f(const std::pair<T, T> &a, const RangeSumValue<U> &x) {
+        return RangeSumValue<U>(a.first * x.sum + a.second * x.len, x.len);
     }
 };
 
 /// @brief モノイドの演算順序を反転するアダプタ
-/// @details `M` が作用 `f` を持てば、`f` はそのまま転送する。
+/// @details 作用 `f` は持たない（合成の順序が逆になるので、元の作用を転送すると作用の条件を満たさない）。
 /// @tparam M 元となるモノイド
 /// @complexity 元のモノイドの各演算と同じ
 template <class M>
@@ -685,13 +758,6 @@ struct Rev {
     /// @brief 引数順を逆にして元の演算を適用する
     /// @complexity $M::op$ と同じ
     static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return M::op(rhs, lhs); }
-
-    /// @brief 元のモノイドの作用をそのまま適用する
-    /// @complexity $M::f$ と同じ
-    template <class U>
-    static constexpr auto f(const value_type &lhs, const U &rhs) -> decltype(M::f(lhs, rhs)) {
-        return M::f(lhs, rhs);
-    }
 };
 
 /// @brief 2 つのモノイドの直積
