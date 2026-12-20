@@ -96,6 +96,9 @@ YUKICODER_TOKEN = (
 
 STDCXX_INCLUDE = re.compile(r"^#include <bits/stdc\+\+\.h>")
 OPTIMIZE_PRAGMA = re.compile(r"^#pragma GCC optimize\((.*)\)")
+# Doxygen comments in lib/ only feed the reference docs.  ``////`` is not one.
+DOC_COMMENT_LINE = re.compile(r"^\s*///(?!/)")
+TRAILING_DOC_COMMENT = re.compile(r"\s+///<.*$")
 
 
 class TaskError(Exception):
@@ -118,13 +121,22 @@ def run(cmd: Sequence[str | Path], **kwargs) -> subprocess.CompletedProcess:
 
 
 def clean_bundled(text: str) -> str:
-    """Drop #line, #pragma once and blank lines from oj-bundle output."""
+    """Drop #line, #pragma once, Doxygen comments and blank lines from oj-bundle output.
+
+    Lines that are only a ``///`` comment are dropped, and a trailing ``///<``
+    comment is cut off.  String literals are not parsed, so a ``///`` inside one
+    would be treated as a comment too.
+    """
     lines = (
-        line
+        TRAILING_DOC_COMMENT.sub("", line)
         for line in text.splitlines()
+        if not DOC_COMMENT_LINE.match(line)
+    )
+    return "".join(
+        f"{line}\n"
+        for line in lines
         if line and not line.startswith("#line ") and not line.startswith("#pragma once")
     )
-    return "".join(f"{line}\n" for line in lines)
 
 
 def _preamble(source: str) -> list[str]:

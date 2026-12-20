@@ -35,6 +35,18 @@ class CleanBundledTest(unittest.TestCase):
         text = '#line 1 "a.cpp"\n#pragma once\n\nint x;\n\n\nint y;\n'
         self.assertEqual(clean_bundled(text), "int x;\nint y;\n")
 
+    def test_drops_doc_comment_lines(self) -> None:
+        text = "/// @file\n/// @brief A\nstruct A {\n    /// @brief f\n    void f();\n};\n"
+        self.assertEqual(clean_bundled(text), "struct A {\n    void f();\n};\n")
+
+    def test_cuts_trailing_doc_comment(self) -> None:
+        text = "    int a;  ///< 説明\n    B,  ///< 説明\n"
+        self.assertEqual(clean_bundled(text), "    int a;\n    B,\n")
+
+    def test_keeps_other_comments(self) -> None:
+        text = "// note\n//// rule\nint x;  // note\n"
+        self.assertEqual(clean_bundled(text), text)
+
 
 class OptimizeOptionToFlagTest(unittest.TestCase):
     def test_mapping(self) -> None:
