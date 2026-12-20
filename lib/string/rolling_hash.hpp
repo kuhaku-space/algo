@@ -80,12 +80,14 @@ struct RollingHash {
     std::vector<HashInt> data, p;
 };
 
+namespace monoid {
+
 /// @brief 文字列の連結に対応するローリングハッシュのモノイド
 /// @details 値は `(ハッシュ, base^長さ)` の `std::pair`。`op(lhs, rhs)` は文字列 `lhs` の後ろに `rhs` をつないだもの。
-///          1 文字の値は `make(c, base)` で作る。ハッシュは同じ `base` の `RollingHash::get` と一致する。
+///          1 文字の値は `make(c, base)` で作る。ハッシュは同じ `base` の `::RollingHash::get` と一致する。
 ///          `SegmentTree` と組み合わせると、1 文字ずつ書き換えながら部分文字列のハッシュを求められる。
 /// @complexity 各演算は `HashInt` の演算 $O(1)$ 回
-struct RollingHashMonoid {
+struct RollingHash {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = std::pair<HashInt, HashInt>;
@@ -101,3 +103,5 @@ struct RollingHashMonoid {
     /// @complexity $O(1)$
     static constexpr value_type make(char c, HashInt base) { return {HashInt(c), base}; }
 };
+
+}  // namespace monoid

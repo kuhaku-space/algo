@@ -12,8 +12,8 @@
 
 /// @file
 /// @brief モノイドとモノイド作用
-/// @details 要件を表す concept（`monoid_type`・`acts_on` など）と `monoid_pow` はグローバルに、具体的なモノイド
-///          （`monoid::Add` など）と作用 `monoid::Action` は名前空間 `monoid` に置く。
+/// @details 要件を表す concept（`monoid_type`・`acts_on` など）はグローバルに、具体的なモノイド
+///          （`monoid::Add` など）・作用 `monoid::Action`・冪 `monoid::pow` は名前空間 `monoid` に置く。
 
 /// @brief モノイドの要件
 /// @details 値型 `value_type`、単位元 `id()`、二項演算 `op()` を持つこと。
@@ -92,12 +92,14 @@ concept acts_on =
 template <class F, class S>
 concept optional_acts_on = std::is_void_v<F> || acts_on<F, S>;
 
+namespace monoid {
+
 /// @brief モノイド `M` における $x^k$（`x` を `k` 個並べた積）を返す
 /// @details `k == 0` なら単位元を返す。非可換でもよい（`x` の冪どうしは可換）。
 /// @tparam M モノイド
 /// @complexity `M::op` を $O(\log k)$ 回
 template <monoid_type M>
-constexpr typename M::value_type monoid_pow(typename M::value_type x, std::uint64_t k) {
+constexpr typename M::value_type pow(typename M::value_type x, std::uint64_t k) {
     typename M::value_type res = M::id();
     while (k) {
         if (k & 1) res = M::op(res, x);
@@ -106,8 +108,6 @@ constexpr typename M::value_type monoid_pow(typename M::value_type x, std::uint6
     }
     return res;
 }
-
-namespace monoid {
 
 /// @brief 区間の和と長さの組
 /// @details `RangeSum` の値型。`Add`・`Mul`・`Update`・`Affine` の作用は区間長を考慮して和を更新する。
@@ -471,7 +471,7 @@ struct SizedValue {
 /// @brief 区間長つきのモノイド
 /// @details 値は `monoid::SizedValue<M>`。`LazySegmentTree<monoid::Sized<M>, monoid::Update<T>>`
 /// で、任意のモノイドについて区間代入と
-///          区間積を扱える（長さ $k$ の区間に `x` を代入すると積は `monoid_pow<M>(x, k)` になる）。
+///          区間積を扱える（長さ $k$ の区間に `x` を代入すると積は `monoid::pow<M>(x, k)` になる）。
 /// @tparam M 値のモノイド
 /// @complexity 各演算は `M::op` 1 回
 template <monoid_type M>
@@ -924,7 +924,7 @@ struct Action<Update<T>, Sized<M>> {
     /// @brief 未設定でなければ各要素を `a` で上書きする
     /// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
     static constexpr SizedValue<M> act(const std::optional<T> &a, const SizedValue<M> &x) {
-        return a ? SizedValue<M>(monoid_pow<M>(typename M::value_type(*a), x.len), x.len) : x;
+        return a ? SizedValue<M>(monoid::pow<M>(typename M::value_type(*a), x.len), x.len) : x;
     }
 };
 
