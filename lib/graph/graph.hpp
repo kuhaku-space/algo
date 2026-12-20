@@ -545,6 +545,22 @@ struct adjacency_ref {
     }
 };
 
+// 隣接 range の要素から行き先の頂点を取り出す（辺なら to()、Csr<int> なら値そのもの）
+template <class E>
+constexpr int edge_to(const E &e) {
+    if constexpr (std::is_integral_v<E>) return e;
+    else return e.to();
+}
+
+// graph_type か、g[v] が隣接頂点の int を並べた range のグラフ（Csr<int>）。辺の重みも ID も使わず
+// 行き先だけを edge_to で辿る処理（HL 分解・強連結成分分解）が両方を受け取るのに使う。
+template <class G>
+concept adjacency_graph = graph_type<G> || requires(const G &g, int v) {
+    { g.size() } -> std::convertible_to<int>;
+    { g[v] } -> std::ranges::range;
+    requires std::integral<std::ranges::range_value_t<decltype(g[v])>>;
+};
+
 // 辺 ID ごとの始点・終点・重み。found[i] が偽の ID は格納されていない。
 // グラフから辺 ID 順に新しいグラフを作る処理（subdivide_edges・contract）が使う。
 template <graph_type G>
