@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 #include "combinatorics/combinatorics.hpp"
 #include "internal/internal_fps_avx2.hpp"
@@ -639,6 +640,26 @@ std::vector<mint> compositional_inverse(const std::vector<mint> &f) {
     return compositional_inverse(f, f.size());
 }
 
+namespace internal_fps {
+
+// f = qg + r を満たす商 q（長さ |f| - |g| + 1）と剰余 r（長さ |g| - 1）を返す。f, g は末尾 0 を含まず
+// |f| >= |g| であること。q を反転したものは rev(f) / rev(g) mod x^{|q|} なので、rev(f) と rev(g) は
+// 先頭 |q| 項だけ使えばよい。
+template <internal::static_modint_c mint>
+std::pair<std::vector<mint>, std::vector<mint>> div_mod_core(const std::vector<mint> &f, const std::vector<mint> &g) {
+    int n = f.size(), m = g.size(), k = n - m + 1;
+    std::vector<mint> fr(f.rbegin(), f.rbegin() + k), gr(g.rbegin(), g.rbegin() + std::min(m, k));
+    std::vector<mint> q = conv_auto(fr, inv(gr, k));
+    q.resize(k);
+    std::reverse(q.begin(), q.end());
+    std::vector<mint> p = conv_auto(g, q);
+    std::vector<mint> r(m - 1);
+    for (int i = 0; i < m - 1; ++i) r[i] = f[i] - p[i];
+    return {std::move(q), std::move(r)};
+}
+
+}  // namespace internal_fps
+
 /// @brief 多項式の除算 (商と剰余)
 /// @details $f = qg + r$ を満たす商 $q$ と剰余 $r$（$\deg r < \deg g$）を求める。
 ///          反転して逆元を掛ける標準的な手法。`f`, `g` の末尾 $0$ は内部で除去する。
@@ -654,20 +675,10 @@ std::pair<std::vector<mint>, std::vector<mint>> div_mod(std::vector<mint> f, std
     assert(!g.empty());
     int n = f.size(), m = g.size();
     if (n < m) return {std::vector<mint>(), f};
-    std::reverse(f.begin(), f.end());
-    std::reverse(g.begin(), g.end());
-    std::vector<mint> q = convolution(f, inv(g, n - m + 1));
-    q.resize(n - m + 1);
-    std::reverse(f.begin(), f.end());
-    std::reverse(g.begin(), g.end());
-    std::reverse(q.begin(), q.end());
-    std::vector<mint> p = convolution(g, q);
-    std::vector<mint> r = f;
-    r.resize(std::min(n, m - 1));
-    for (int i = 0; i < std::min(n, m - 1); ++i) r[i] -= p[i];
+    auto [q, r] = internal_fps::div_mod_core(f, g);
     while (!q.empty() && q.back() == mint()) q.pop_back();
     while (!r.empty() && r.back() == mint()) r.pop_back();
-    return {q, r};
+    return {std::move(q), std::move(r)};
 }
 
 /// @brief 多項式の商 f / g
@@ -698,21 +709,13 @@ namespace internal_fps {
 // Horner 法で直接評価した方が速い (NTT の定数倍を避ける)。
 static constexpr int MULTIPOINT_NAIVE_THRESHOLD = 64;
 
-// f mod g (g はモニック前提で正規化済み, 末尾 0 を含まない) を AVX2 対応畳み込みで求める。
-// 既存の div_mod と同じ手順だが、剰余だけを返し畳み込みを conv_auto に通す。
+// f mod g (g はモニック前提で正規化済み, 末尾 0 を含まない) を求める。
 // g は呼び出し側で末尾 0 を持たないことを保証する (部分積木のモニック多項式)。
 template <internal::static_modint_c mint>
 std::vector<mint> mod_monic(std::vector<mint> f, const std::vector<mint> &g) {
     while (!f.empty() && f.back() == mint()) f.pop_back();
-    int n = f.size(), m = g.size();
-    if (n < m) return f;
-    std::vector<mint> fr(f.rbegin(), f.rend()), gr(g.rbegin(), g.rend());
-    std::vector<mint> q = conv_auto(fr, inv(gr, n - m + 1));
-    q.resize(n - m + 1);
-    std::reverse(q.begin(), q.end());
-    std::vector<mint> p = conv_auto(g, q);
-    std::vector<mint> r(std::min(n, m - 1));
-    for (int i = 0; i < (int)r.size(); ++i) r[i] = f[i] - p[i];
+    if (f.size() < g.size()) return f;
+    std::vector<mint> r = div_mod_core(f, g).second;
     while (!r.empty() && r.back() == mint()) r.pop_back();
     return r;
 }
