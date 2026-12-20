@@ -11,7 +11,7 @@
   5. 入力から結果を 1 回で返すもの → `algorithm/`。クエリを溜めて `solve` を 1 回呼ぶクラス（`Mo`）も
 - セグ木・ヒープなどファミリ専用のディレクトリを作らない（ファミリの境界は曖昧で、置き場所を思い出す必要が生じる）。
 - 既存実装へ転送するだけのアダプタは、その実装と同じヘッダに置く（別ファイルだと追随漏れが diff に出ない）。例: `CompressedWaveletMatrix`、`StringSuffixAutomaton`、`StaticModint`。
-- 独自の構築処理や状態を持つ variant は別ヘッダにする。例: `DynamicWaveletMatrix`、`WaveletMatrixRectangleSum`。
+- 共通の基底を持つ兄弟クラスも同じヘッダに置く。例: `Mo`・`RollbackMo`（基底 `MoBase`）。
 
 ## 基本
 
