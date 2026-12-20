@@ -26,7 +26,8 @@ int main(void) {
         } else {
             int i;
             std::cin >> i;
-            std::cout << Affine<Mint>::f(st.get(i), a[i]) << '\n';
+            auto [b, c] = st.get(i);
+            std::cout << b * a[i] + c << '\n';
         }
     }
 

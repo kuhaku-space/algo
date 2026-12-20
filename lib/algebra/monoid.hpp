@@ -43,10 +43,12 @@ concept acts_on_set = monoid<M> && requires(const typename M::value_type &m, con
 };
 
 /// @brief 作用素モノイド `F` のモノイド `S` への作用
-/// @details 遅延セグ木などは作用をこの型の `f` で呼ぶ。既定では `F::f` を `S` の値にそのまま使う。値が区間長などを
-///          持ち、作用の仕方が `S` によって変わるときは `F` と `S` の組で部分特殊化する。特殊化は `F` と `S`
-///          のどちらの定義にも手を入れずに足せる。`f(F::op(a, b), x) == f(a, f(b, x))` と
-///          `f(a, S::op(x, y)) == S::op(f(a, x), f(a, y))` を満たすこと。
+/// @details 遅延セグ木などは作用をこの型の `f` で呼ぶ。組み込みの作用素モノイドは `f` を持たず、作用の条件を満たす
+///          組だけを部分特殊化で定義する（このヘッダの末尾）。特殊化の無い組は `acts_on` を満たさないので、
+///          `LazySegmentTree<Add<T>, Add<T>>` のような誤った組み合わせはコンパイルエラーになる。自作の作用素モノイドが
+///          `f` を持てば、既定ではそれを `S` の値にそのまま使う。特殊化は `F` と `S` のどちらの定義にも手を入れずに
+///          足せる。`f(F::op(a, b), x) == f(a, f(b, x))` と `f(a, S::op(x, y)) == S::op(f(a, x), f(a, y))`
+///          を満たすこと。
 /// @tparam F 作用素モノイド
 /// @tparam S 作用されるモノイド
 /// @complexity `F::f` 1 回
@@ -204,40 +206,6 @@ struct Add {
     /// @brief lhs+rhsを返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs + rhs; }
-
-    /// @brief lhsをrhsへ加算して作用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs + rhs;
-    }
-};
-
-/// @brief 区間の各要素への加算
-/// @tparam T 加える値の型
-/// @tparam U 和と長さの型
-/// @complexity $O(1)$
-template <class T, class U>
-struct Action<Add<T>, RangeSum<U>> {
-    /// @brief 区間の各要素に `a` を加える（和は `a` の長さ倍だけ増える）
-    /// @complexity $O(1)$
-    static constexpr RangeSumValue<U> f(const T &a, const RangeSumValue<U> &x) {
-        return RangeSumValue<U>(x.sum + a * x.len, x.len);
-    }
-};
-
-/// @brief 区間の各要素への加算（最小値だけが変わる）
-/// @tparam T 加える値の型
-/// @tparam U 最小値の型
-/// @tparam C 個数の型
-/// @complexity $O(1)$
-template <class T, class U, class C>
-struct Action<Add<T>, MinCount<U, C>> {
-    /// @brief 区間の各要素に `a` を加える
-    /// @complexity $O(1)$
-    static constexpr MinCountValue<U, C> f(const T &a, const MinCountValue<U, C> &x) {
-        return MinCountValue<U, C>(x.min + a, x.count);
-    }
 };
 
 /// @brief 積モノイド
@@ -261,26 +229,6 @@ struct Mul {
     /// @brief `lhs * rhs` を返す
     /// @complexity `T` の乗算 1 回
     static constexpr T op(const T &lhs, const T &rhs) { return lhs * rhs; }
-
-    /// @brief lhsをrhsへ乗算して作用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs * rhs;
-    }
-};
-
-/// @brief 区間の各要素への乗算
-/// @tparam T 掛ける値の型
-/// @tparam U 和と長さの型
-/// @complexity $O(1)$
-template <class T, class U>
-struct Action<Mul<T>, RangeSum<U>> {
-    /// @brief 区間の各要素に `a` を掛ける
-    /// @complexity $O(1)$
-    static constexpr RangeSumValue<U> f(const T &a, const RangeSumValue<U> &x) {
-        return RangeSumValue<U>(a * x.sum, x.len);
-    }
 };
 
 /// @brief ビット積モノイド
@@ -301,13 +249,6 @@ struct And {
     /// @brief bit積を返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs & rhs; }
-
-    /// @brief bit積を作用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs & rhs;
-    }
 };
 
 /// @brief ビット和モノイド
@@ -327,13 +268,6 @@ struct Or {
     /// @brief bit和を返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs | rhs; }
-
-    /// @brief bit和を作用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs | rhs;
-    }
 };
 
 /// @brief ビット排他的論理和モノイド
@@ -350,13 +284,6 @@ struct Xor {
     /// @brief bit排他的論理和を返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs ^ rhs; }
-
-    /// @brief bit排他的論理和を作用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return lhs ^ rhs;
-    }
 };
 
 /// @brief 最小値モノイド
@@ -377,13 +304,6 @@ struct Min {
     /// @brief 小さい方を返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return std::min(lhs, rhs); }
-
-    /// @brief rhsをlhs以下へ制限する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return std::min(U(lhs), rhs);
-    }
 };
 
 /// @brief 最大値モノイド
@@ -404,13 +324,6 @@ struct Max {
     /// @brief 大きい方を返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return std::max(lhs, rhs); }
-
-    /// @brief rhsをlhs以上へ制限する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return std::max(U(lhs), rhs);
-    }
 };
 
 /// @brief 最大値モノイド（単位元 0 固定）
@@ -431,13 +344,6 @@ struct MaxZero {
     /// @brief 大きい方を返す
     /// @complexity $O(1)$
     static constexpr T op(const T &lhs, const T &rhs) noexcept { return std::max(lhs, rhs); }
-
-    /// @brief rhsをlhs以上へ制限する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const T &lhs, const U &rhs) noexcept {
-        return std::max(U(lhs), rhs);
-    }
 };
 
 /// @brief 最小値とその位置のモノイド
@@ -589,39 +495,6 @@ struct Update {
     /// @brief 新しい上書き値を優先して合成する
     /// @complexity $O(1)$
     static constexpr value_type op(const value_type &lhs, const value_type &rhs) { return lhs ? lhs : rhs; }
-
-    /// @brief 未設定でなければlhsでrhsを上書きする
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const value_type &lhs, const U &rhs) {
-        return lhs ? U(*lhs) : rhs;
-    }
-};
-
-/// @brief 区間の各要素への代入（区間和）
-/// @tparam T 代入する値の型
-/// @tparam U 和と長さの型
-/// @complexity $O(1)$
-template <class T, class U>
-struct Action<Update<T>, RangeSum<U>> {
-    /// @brief 未設定でなければ区間の各要素を `a` で上書きする
-    /// @complexity $O(1)$
-    static constexpr RangeSumValue<U> f(const std::optional<T> &a, const RangeSumValue<U> &x) {
-        return a ? RangeSumValue<U>(U(*a) * x.len, x.len) : x;
-    }
-};
-
-/// @brief 区間の各要素への代入（任意のモノイドの区間積）
-/// @tparam T 代入する値の型
-/// @tparam M 値のモノイド
-/// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
-template <class T, class M>
-struct Action<Update<T>, Sized<M>> {
-    /// @brief 未設定でなければ区間の各要素を `a` で上書きする
-    /// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
-    static constexpr SizedValue<M> f(const std::optional<T> &a, const SizedValue<M> &x) {
-        return a ? SizedValue<M>(monoid_pow<M>(*a, x.len), x.len) : x;
-    }
 };
 
 /// @brief 加算と上下からの切り詰めを合成した関数 $x \mapsto \min(\max(x + a, lo), hi)$
@@ -681,13 +554,6 @@ struct Clamp {
         return {T(rhs.add + lhs.add), lo, hi};
     }
 
-    /// @brief 値 `rhs` に関数 `lhs` を適用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const value_type &lhs, const U &rhs) {
-        return U(clamp(T(rhs + lhs.add), lhs.lo, lhs.hi));
-    }
-
   private:
     static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
     static constexpr T pos_inf() { return std::numeric_limits<T>::max(); }
@@ -698,7 +564,7 @@ struct Clamp {
 
 /// @brief アフィン変換モノイド
 /// @details $f(x) = ax + b$ を `[a, b]` で表す。`op(g, h)` は合成 $g \circ h$（先に h、次に g を適用）で、
-///          `f(op(g, h), x) == f(g, f(h, x))` が成り立つ。遅延セグ木などの作用素にはそのまま使える。
+///          区間和への作用 `Action<Affine<T>, RangeSum<U>>` を持ち、遅延セグ木などの作用素に使える。
 ///          セグ木で列の左から順に適用した合成を求めるときは `Rev<Affine<T>>` を使う。
 /// @tparam T 係数の型
 /// @complexity 各演算 $O(1)$
@@ -718,30 +584,10 @@ struct Affine {
     static constexpr P op(const P &lhs, const P &rhs) {
         return {lhs.first * rhs.first, lhs.first * rhs.second + lhs.second};
     }
-
-    /// @brief 値rhsにアフィン変換lhsを適用する
-    /// @complexity $O(1)$
-    template <class U>
-    static constexpr U f(const P &lhs, const U &rhs) {
-        return lhs.first * rhs + lhs.second;
-    }
-};
-
-/// @brief 区間の各要素へのアフィン変換
-/// @tparam T 係数の型
-/// @tparam U 和と長さの型
-/// @complexity $O(1)$
-template <class T, class U>
-struct Action<Affine<T>, RangeSum<U>> {
-    /// @brief 区間の各要素にアフィン変換 `a` を適用する
-    /// @complexity $O(1)$
-    static constexpr RangeSumValue<U> f(const std::pair<T, T> &a, const RangeSumValue<U> &x) {
-        return RangeSumValue<U>(a.first * x.sum + a.second * x.len, x.len);
-    }
 };
 
 /// @brief モノイドの演算順序を反転するアダプタ
-/// @details 作用 `f` は持たない（合成の順序が逆になるので、元の作用を転送すると作用の条件を満たさない）。
+/// @details 作用は持たない（合成の順序が逆になるので、元の作用を転送すると作用の条件を満たさない）。
 /// @tparam M 元となるモノイド
 /// @complexity 元のモノイドの各演算と同じ
 template <class M>
@@ -875,4 +721,208 @@ struct MaxSubarraySum {
   private:
     static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
     static constexpr T add(const T &x, const T &y) { return x == neg_inf() || y == neg_inf() ? neg_inf() : x + y; }
+};
+
+namespace internal {
+
+// `S` が `Ms` のいずれかを型引数 1 つで実体化した型か
+template <class S, template <class> class... Ms>
+inline constexpr bool is_instance_of_any = false;
+template <template <class> class M, class U, template <class> class... Ms>
+inline constexpr bool is_instance_of_any<M<U>, Ms...> = (std::is_same_v<M<U>, Ms<U>> || ...);
+
+}  // namespace internal
+
+/// @brief 各要素への加算の、最小値・最大値への作用
+/// @details 加算は単調なので最小値・最大値と交換する。単位元（型の最大値・最小値）に加えると溢れるので、作用させる
+///          要素は単位元以外で初期化すること。
+/// @tparam T 加える値の型
+/// @tparam S `Min<U>` か `Max<U>`
+/// @complexity $O(1)$
+template <class T, class S>
+requires internal::is_instance_of_any<S, Min, Max>
+struct Action<Add<T>, S> {
+    /// @brief 各要素に `a` を加える
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const T &a, const typename S::value_type &x) { return a + x; }
+};
+
+/// @brief 各要素への加算の、区間和への作用
+/// @tparam T 加える値の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Add<T>, RangeSum<U>> {
+    /// @brief 各要素に `a` を加える（和は `a` の長さ倍だけ増える）
+    /// @complexity $O(1)$
+    static constexpr RangeSumValue<U> f(const T &a, const RangeSumValue<U> &x) {
+        return RangeSumValue<U>(x.sum + a * x.len, x.len);
+    }
+};
+
+/// @brief 各要素への加算の、最小値とその個数への作用
+/// @details 最小値だけが変わる。単位元の最小値は型の最大値なので、作用させる要素は単位元以外で初期化すること。
+/// @tparam T 加える値の型
+/// @tparam U 最小値の型
+/// @tparam C 個数の型
+/// @complexity $O(1)$
+template <class T, class U, class C>
+struct Action<Add<T>, MinCount<U, C>> {
+    /// @brief 各要素に `a` を加える
+    /// @complexity $O(1)$
+    static constexpr MinCountValue<U, C> f(const T &a, const MinCountValue<U, C> &x) {
+        return MinCountValue<U, C>(x.min + a, x.count);
+    }
+};
+
+/// @brief 各要素への乗算の、和への作用
+/// @tparam T 掛ける値の型
+/// @tparam U 和の型
+/// @complexity `T` の乗算 1 回
+template <class T, class U>
+struct Action<Mul<T>, Add<U>> {
+    /// @brief 各要素に左から `a` を掛ける
+    /// @complexity `T` の乗算 1 回
+    static constexpr U f(const T &a, const U &x) { return a * x; }
+};
+
+/// @brief 各要素への乗算の、区間和への作用
+/// @tparam T 掛ける値の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Mul<T>, RangeSum<U>> {
+    /// @brief 各要素に左から `a` を掛ける
+    /// @complexity $O(1)$
+    static constexpr RangeSumValue<U> f(const T &a, const RangeSumValue<U> &x) {
+        return RangeSumValue<U>(a * x.sum, x.len);
+    }
+};
+
+/// @brief 各要素への chmin の、最小値・最大値への作用
+/// @details $\min(a, \cdot)$ は単調なので最小値・最大値と交換する。
+/// @tparam T 上限の型
+/// @tparam S `Min<U>` か `Max<U>`
+/// @complexity $O(1)$
+template <class T, class S>
+requires internal::is_instance_of_any<S, Min, Max>
+struct Action<Min<T>, S> {
+    /// @brief 各要素を `a` 以下に切り詰める
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const T &a, const typename S::value_type &x) {
+        return std::min(typename S::value_type(a), x);
+    }
+};
+
+/// @brief 各要素への chmax の、最小値・最大値への作用
+/// @details $\max(a, \cdot)$ は単調なので最小値・最大値と交換する。
+/// @tparam T 下限の型
+/// @tparam S `Min<U>` か `Max<U>`
+/// @complexity $O(1)$
+template <class T, class S>
+requires internal::is_instance_of_any<S, Min, Max>
+struct Action<Max<T>, S> {
+    /// @brief 各要素を `a` 以上に切り詰める
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const T &a, const typename S::value_type &x) {
+        return std::max(typename S::value_type(a), x);
+    }
+};
+
+/// @brief 各要素への加算と切り詰めの、最小値・最大値への作用
+/// @details `Clamp` の関数は単調なので最小値・最大値と交換する。単位元（型の最大値・最小値）に加えると溢れるので、
+///          作用させる要素は単位元以外で初期化すること。
+/// @tparam T 値の型
+/// @tparam S `Min<U>` か `Max<U>`
+/// @complexity $O(1)$
+template <class T, class S>
+requires internal::is_instance_of_any<S, Min, Max>
+struct Action<Clamp<T>, S> {
+    /// @brief 各要素に関数 `a` を適用する
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const ClampValue<T> &a, const typename S::value_type &x) {
+        return typename S::value_type(std::min(std::max(T(x + a.add), a.lo), a.hi));
+    }
+};
+
+/// @brief 各要素へのビット積の、ビット積・ビット和への作用
+/// @details ビット積はビット積・ビット和に分配する。
+/// @tparam T マスクの型
+/// @tparam S `And<U>` か `Or<U>`
+/// @complexity $O(1)$
+template <class T, class S>
+requires internal::is_instance_of_any<S, And, Or>
+struct Action<And<T>, S> {
+    /// @brief 各要素と `a` のビット積を取る
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const T &a, const typename S::value_type &x) { return a & x; }
+};
+
+/// @brief 各要素へのビット和の、ビット積・ビット和への作用
+/// @details ビット和はビット積・ビット和に分配する。
+/// @tparam T マスクの型
+/// @tparam S `And<U>` か `Or<U>`
+/// @complexity $O(1)$
+template <class T, class S>
+requires internal::is_instance_of_any<S, And, Or>
+struct Action<Or<T>, S> {
+    /// @brief 各要素と `a` のビット和を取る
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const T &a, const typename S::value_type &x) { return a | x; }
+};
+
+/// @brief 各要素への代入の、冪等なモノイドへの作用
+/// @details 冪等なので、区間をすべて `a` にした積は `a` になる。
+/// @tparam T 代入する値の型
+/// @tparam S 冪等なモノイド（`Min`・`Max`・`Gcd` など）
+/// @complexity $O(1)$
+template <class T, idempotent_monoid S>
+requires std::constructible_from<typename S::value_type, const T &>
+struct Action<Update<T>, S> {
+    /// @brief 未設定でなければ各要素を `a` で上書きする
+    /// @complexity $O(1)$
+    static constexpr typename S::value_type f(const std::optional<T> &a, const typename S::value_type &x) {
+        return a ? typename S::value_type(*a) : x;
+    }
+};
+
+/// @brief 各要素への代入の、区間和への作用
+/// @tparam T 代入する値の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+requires std::constructible_from<U, const T &>
+struct Action<Update<T>, RangeSum<U>> {
+    /// @brief 未設定でなければ各要素を `a` で上書きする
+    /// @complexity $O(1)$
+    static constexpr RangeSumValue<U> f(const std::optional<T> &a, const RangeSumValue<U> &x) {
+        return a ? RangeSumValue<U>(U(*a) * x.len, x.len) : x;
+    }
+};
+
+/// @brief 各要素への代入の、任意のモノイドの区間積への作用
+/// @tparam T 代入する値の型
+/// @tparam M 値のモノイド
+/// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
+template <class T, class M>
+requires std::constructible_from<typename M::value_type, const T &>
+struct Action<Update<T>, Sized<M>> {
+    /// @brief 未設定でなければ各要素を `a` で上書きする
+    /// @complexity 区間長を $k$ として `M::op` を $O(\log k)$ 回
+    static constexpr SizedValue<M> f(const std::optional<T> &a, const SizedValue<M> &x) {
+        return a ? SizedValue<M>(monoid_pow<M>(typename M::value_type(*a), x.len), x.len) : x;
+    }
+};
+
+/// @brief 各要素へのアフィン変換の、区間和への作用
+/// @tparam T 係数の型
+/// @tparam U 和と長さの型
+/// @complexity $O(1)$
+template <class T, class U>
+struct Action<Affine<T>, RangeSum<U>> {
+    /// @brief 各要素にアフィン変換 `a` を適用する
+    /// @complexity $O(1)$
+    static constexpr RangeSumValue<U> f(const std::pair<T, T> &a, const RangeSumValue<U> &x) {
+        return RangeSumValue<U>(a.first * x.sum + a.second * x.len, x.len);
+    }
 };
