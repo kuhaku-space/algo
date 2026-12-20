@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "data_structure/segment_tree.hpp"
 #include "number_theory/hash_int.hpp"
 #include "string/rolling_hash.hpp"

@@ -9,6 +9,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "number_theory/hash_int.hpp"
 
 /// @file
 /// @brief モノイドとモノイド作用
@@ -735,6 +736,29 @@ struct MaxSubarraySum {
   private:
     static constexpr T neg_inf() { return std::numeric_limits<T>::lowest(); }
     static constexpr T add(const T &x, const T &y) { return x == neg_inf() || y == neg_inf() ? neg_inf() : x + y; }
+};
+
+/// @brief 文字列の連結に対応するローリングハッシュのモノイド
+/// @details 値は `(ハッシュ, base^長さ)` の `std::pair`。`op(lhs, rhs)` は文字列 `lhs` の後ろに `rhs` をつないだもの。
+///          1 文字の値は `make(c, base)` で作る。ハッシュは同じ `base` の `::RollingHash::get`
+///          （`string/rolling_hash.hpp`）と一致する。`SegmentTree` と組み合わせると、1 文字ずつ書き換えながら
+///          部分文字列のハッシュを求められる。
+/// @complexity 各演算は `HashInt` の演算 $O(1)$ 回
+struct RollingHash {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::pair<HashInt, HashInt>;
+    /// @brief 空文字列 `(0, 1)` を返す
+    /// @complexity $O(1)$
+    static constexpr value_type id() { return {HashInt(0), HashInt(1)}; }
+    /// @brief 連結した文字列の値を返す
+    /// @complexity $O(1)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        return {lhs.first * rhs.second + rhs.first, lhs.second * rhs.second};
+    }
+    /// @brief 1 文字 `c` の値を基数 `base` で作る
+    /// @complexity $O(1)$
+    static constexpr value_type make(char c, HashInt base) { return {HashInt(c), base}; }
 };
 
 namespace internal {
