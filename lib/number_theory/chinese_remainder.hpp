@@ -10,7 +10,7 @@
 /// @details 任意の i において、x % m_i = b_i となる x を求める
 /// @return `std::pair<std::int64_t, std::int64_t>` $(r, M)$（$x = r + Mk$、$k$ は整数）
 /// @complexity 式の個数を $n$、法の積を $M$ として $O(n\log M)$
-template <class T, class U>
+template <std::integral T, std::integral U>
 std::pair<std::int64_t, std::int64_t> chinese_remainder(const std::vector<T> &b, const std::vector<U> &m) {
     std::int64_t r = 0, M = 1;
     int n = b.size();
@@ -38,7 +38,7 @@ std::pair<std::int64_t, std::int64_t> chinese_remainder(const std::vector<T> &b,
 /// @param mod 出力を取る法（$2^{63}$ 未満）
 /// @return $x \bmod \mathrm{mod}$
 /// @complexity 式の個数を $n$ として $O(n^2)$
-template <class T, class U, std::integral M>
+template <std::integral T, std::integral U, std::integral M>
 M chinese_remainder_mod(const std::vector<T> &b, const std::vector<U> &m, const M mod) {
     // 法未満の 2 数の積が収まる型
     using wide_type = std::conditional_t<(sizeof(M) <= 4), std::int64_t, __int128>;
@@ -71,7 +71,7 @@ M chinese_remainder_mod(const std::vector<T> &b, const std::vector<U> &m, const 
 /// @param m 互いに素な法（mod が 32 bit 以下なら各 $2^{31}$ 未満、64 bit なら各 $2^{63}$ 未満）
 /// @return $x \bmod \mathrm{mod}$
 /// @complexity 式の個数を $n$ として $O(n^2)$
-template <auto mod, class T, class U>
+template <std::integral auto mod, std::integral T, std::integral U>
 auto chinese_remainder_mod(const std::vector<T> &b, const std::vector<U> &m) {
     return chinese_remainder_mod(b, m, mod);
 }
