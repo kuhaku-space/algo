@@ -216,7 +216,7 @@ std::vector<mint> exp(const std::vector<mint> &h, int deg) {
     g[0] = 1;
     for (int d = 1; d < deg; d <<= 1) {
         std::vector<mint> dt(d);
-        for (int i = 0; i < d; ++i) dt[i] = h[i] * i;
+        for (int i = 0; i < std::min((int)h.size(), d); ++i) dt[i] = h[i] * i;
         std::vector<mint> tf(2 * d), tg(2 * d), sf(d);
         for (int i = 0; i < d; ++i) sf[i] = f[i];
         for (int i = 0; i < d; ++i) tf[i] = f[i];
@@ -235,7 +235,7 @@ std::vector<mint> exp(const std::vector<mint> &h, int deg) {
         for (int i = d; i < std::min(deg, 2 * d); ++i) f[i] = tf[i];
 
         std::vector<mint> ft(2 * d), gt(2 * d);
-        for (int i = 0; i < 2 * d; ++i) ft[i] = f[i];
+        for (int i = 0; i < std::min(deg, 2 * d); ++i) ft[i] = f[i];
         for (int i = 0; i < d; ++i) gt[i] = g[i];
         internal::butterfly(ft);
         internal::butterfly(gt);
