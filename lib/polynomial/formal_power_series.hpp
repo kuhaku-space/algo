@@ -94,6 +94,21 @@ void intt(std::vector<mint> &v) {
     for (auto &e : v) e *= c;
 }
 
+// Newton 法で逆元を d 項から 2d 項へ伸ばす 1 段。f は h mod x^{2d}（長さ 2d、壊す）、gh は
+// g = h^{-1} mod x^d を長さ 2d で NTT したもの。res[i] = (h^{-1})_i を i = d..end-1 に書き込む。
+template <internal::static_modint_c mint>
+void newton_inv_step(std::vector<mint> &f, const std::vector<mint> &gh, int d, std::vector<mint> &res, int end) {
+    int z = 2 * d;
+    ntt(f);
+    for (int i = 0; i < z; ++i) f[i] *= gh[i];
+    intt(f);
+    for (int i = 0; i < d; ++i) f[i] = 0;  // f * g ≡ 1 (mod x^d) なので上位半分だけ残す
+    ntt(f);
+    for (int i = 0; i < z; ++i) f[i] *= gh[i];
+    intt(f);
+    for (int i = d; i < end; ++i) res[i] = -f[i];
+}
+
 }  // namespace internal_fps
 
 /// @brief 形式的冪級数の加算
@@ -134,18 +149,8 @@ std::vector<mint> inv(const std::vector<mint> &h, int deg) {
         std::vector<mint> f(2 * d), g(2 * d);
         for (int i = 0; i < std::min((int)h.size(), 2 * d); ++i) f[i] = h[i];
         for (int i = 0; i < d; ++i) g[i] = res[i];
-        internal::butterfly(f);
-        internal::butterfly(g);
-        for (int i = 0; i < 2 * d; ++i) f[i] *= g[i];
-        internal::butterfly_inv(f);
-        mint id = mint(2 * d).inv();
-        for (int i = 0; i < 2 * d; ++i) f[i] *= id;
-        for (int i = 0; i < d; ++i) f[i] = 0;
-        internal::butterfly(f);
-        for (int i = 0; i < 2 * d; ++i) f[i] *= g[i];
-        internal::butterfly_inv(f);
-        for (int i = 0; i < 2 * d; ++i) f[i] *= id;
-        for (int i = d; i < std::min(2 * d, deg); ++i) res[i] = -f[i];
+        internal_fps::ntt(g);
+        internal_fps::newton_inv_step(f, g, d, res, std::min(2 * d, deg));
     }
     res.resize(deg);
     return res;
@@ -237,18 +242,8 @@ std::vector<mint> exp(const std::vector<mint> &h, int deg) {
         std::vector<mint> ft(2 * d), gt(2 * d);
         for (int i = 0; i < std::min(deg, 2 * d); ++i) ft[i] = f[i];
         for (int i = 0; i < d; ++i) gt[i] = g[i];
-        internal::butterfly(ft);
-        internal::butterfly(gt);
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= gt[i];
-        internal::butterfly_inv(ft);
-        mint id = mint(2 * d).inv();
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= id;
-        for (int i = 0; i < d; ++i) ft[i] = 0;
-        internal::butterfly(ft);
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= gt[i];
-        internal::butterfly_inv(ft);
-        for (int i = 0; i < 2 * d; ++i) ft[i] *= id;
-        for (int i = d; i < std::min(deg, 2 * d); ++i) g[i] = -ft[i];
+        internal_fps::ntt(gt);
+        internal_fps::newton_inv_step(ft, gt, d, g, std::min(deg, 2 * d));
     }
     return f;
 }
@@ -364,38 +359,26 @@ std::vector<mint> sqrt(const std::vector<mint> &h, int deg) {
     auto fc = [&](int i) { return i < (int)f.size() ? f[i] : mint(); };
     for (int d = 1; d < core_deg; d <<= 1) {
         int z = 2 * d;
-        mint iz = mint(z).inv();
         // sq = g^2 mod x^z
         std::vector<mint> sq(z);
         for (int i = 0; i < d; ++i) sq[i] = g[i];
-        internal::butterfly(sq);
+        internal_fps::ntt(sq);
         for (int i = 0; i < z; ++i) sq[i] *= sq[i];
-        internal::butterfly_inv(sq);
-        for (int i = 0; i < z; ++i) sq[i] *= iz;
+        internal_fps::intt(sq);
         // e = (f - g^2) は x^d で割り切れる。e * hi の [d, z) が g の新しい項 (× 1/2)。
         std::vector<mint> e(z), ht(z);
         for (int i = d; i < z; ++i) e[i] = fc(i) - sq[i];
         for (int i = 0; i < d; ++i) ht[i] = hi[i];
-        internal::butterfly(ht);  // DFT(hi) は逆元更新でも再利用する
-        internal::butterfly(e);
+        internal_fps::ntt(ht);  // DFT(hi) は逆元更新でも再利用する
+        internal_fps::ntt(e);
         for (int i = 0; i < z; ++i) e[i] *= ht[i];
-        internal::butterfly_inv(e);
-        for (int i = 0; i < z; ++i) e[i] *= iz;
+        internal_fps::intt(e);
         for (int i = d; i < std::min(z, core_deg); ++i) g[i] = inv2 * e[i];
         if (z >= core_deg) break;  // これ以上 hi を伸ばす必要はない
         // hi を 2d 項へ更新 (Newton inverse, DFT(hi) を再利用)。
         std::vector<mint> gt(z);
         for (int i = 0; i < z; ++i) gt[i] = g[i];
-        internal::butterfly(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= ht[i];
-        internal::butterfly_inv(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= iz;
-        for (int i = 0; i < d; ++i) gt[i] = 0;
-        internal::butterfly(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= ht[i];
-        internal::butterfly_inv(gt);
-        for (int i = 0; i < z; ++i) gt[i] *= iz;
-        for (int i = d; i < z; ++i) hi[i] = -gt[i];
+        internal_fps::newton_inv_step(gt, ht, d, hi, z);
     }
     g.resize(core_deg);
     g.insert(g.begin(), shift, mint());
