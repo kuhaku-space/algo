@@ -17,6 +17,7 @@
 ///       `f` が真から偽へ一度だけ変わる単調性を仮定する。
 /// @note 非 const の `operator[]` は `Reference` プロキシを返す。`seg[i] = seg[j]` は参照の
 ///       張り替えではなく値の代入（`std::vector<bool>::reference` と同じ）。
+/// @note `seg[k] += x` は `set(k, get(k) + x)` と同じで、`M::op` ではなく `T` の `+` を使う。
 /// @note `Reference` は `chmax` / `chmin` を hidden friend に持つので `chmax(seg[k], val)` と書ける。
 ///       比較には `operator<` のみを使い、値が変わらないときは `set` を呼ばないので $O(1)$ で済む。
 /// @code
@@ -31,6 +32,7 @@
 ///
 ///     seg.set(2, 10);
 ///     seg[0] = 5;                           // set(0, 5) と同じ
+///     seg[1] += 2;                          // set(1, get(1) + 2) と同じ
 ///     std::cout << seg.all_prod() << '\n';
 ///
 ///     SegmentTree<monoid::Max<long long>> mx(4, 0);
@@ -48,8 +50,8 @@ struct SegmentTree {
     using T = typename M::value_type;
 
   public:
-    /// @brief k番目の要素として振る舞うproxy。値への変換・代入・`chmax` / `chmin` ができる
-    /// @complexity 値の取得は $O(1)$、代入は $O(\log n)$
+    /// @brief k番目の要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
+    /// @complexity 値の取得は $O(1)$、代入・`+=` は $O(\log n)$
     struct Reference {
       private:
         SegmentTree<M> &self;
@@ -62,6 +64,11 @@ struct SegmentTree {
         Reference &operator=(const Reference &x) { return *this = T(x); }
         Reference &operator=(T x) {
             self.set(k, std::move(x));
+            return *this;
+        }
+        // M::opではなくTの+で加える
+        Reference &operator+=(const T &x) {
+            self.set(k, self.get(k) + x);
             return *this;
         }
         operator T() const { return self.get(k); }

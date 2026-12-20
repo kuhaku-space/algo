@@ -25,7 +25,7 @@ std::vector<std::int64_t> solve_euler_tour(int n, const std::vector<int> &a, con
     std::vector<std::int64_t> ans;
     for (auto &[c, v, x] : ops) {
         if (c == 0) {
-            st.set(et.left(v), st.get(et.left(v)) + x);
+            st[et.left(v)] += x;
         } else {
             auto [l, r] = et[v];
             ans.emplace_back(st.prod(l, r));

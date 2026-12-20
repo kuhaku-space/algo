@@ -27,13 +27,13 @@ int main(void) {
 
     rt.build();
     for (auto [x, y, z] : points) {
-        rt.set(x, y, rt.get(x, y) + z);
-        st.set(x, y, st.get(x, y) + z);
+        rt(x, y) += z;
+        st(x, y) += z;
     }
     for (auto [x, y, z, w, v] : queries) {
         if (x == 0) {
-            rt.set(y, z, rt.get(y, z) + w);
-            st.set(y, z, st.get(y, z) + w);
+            rt(y, z) += w;
+            st(y, z) += w;
         } else {
             auto ans_rt = rt.prod(y, z, w, v);
             auto ans_st = st.prod(y, w, z, v);
