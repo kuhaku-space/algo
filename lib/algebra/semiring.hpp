@@ -7,10 +7,13 @@
 
 /// @file
 /// @brief 半環と、その要素を `+`・`*` で演算できる値型
-/// @details `Matrix<SemiringValue<MaxPlus<long long>>>` のように行列の要素型にすると、和・スカラー倍・行列積・
-/// ベクトルとの積・`pow`・`identity`・`trace` が半環の演算になる。`transposed`・`==`・入出力も使える。
-/// スカラー倍も半環の乗法なので、例えば max-plus では全要素に足す。整数は要素型へ暗黙に変換されるので、
-/// `a * 3` も全要素に 3 を足す意味になる。引き算と割り算が無いので、差・符号反転・スカラー除算・行列式・階数・
+/// @details 要件の concept `semiring_type` と `SemiringValue` はグローバルに、具体的な半環（`semiring::MaxPlus` など）
+/// は名前空間 `semiring` に置く。
+/// @details `Matrix<SemiringValue<semiring::MaxPlus<long long>>>`
+/// のように行列の要素型にすると、和・スカラー倍・行列積・ ベクトルとの積・`pow`・`identity`・`trace`
+/// が半環の演算になる。`transposed`・`==`・入出力も使える。 スカラー倍も半環の乗法なので、例えば max-plus
+/// では全要素に足す。整数は要素型へ暗黙に変換されるので、 `a * 3` も全要素に 3
+/// を足す意味になる。引き算と割り算が無いので、差・符号反転・スカラー除算・行列式・階数・
 /// 逆行列・連立一次方程式・特性多項式は使えない (コンパイルエラー)
 
 /// @brief 半環の要件
@@ -19,12 +22,14 @@
 /// @tparam S 判定対象の型
 /// @complexity コンパイル時制約で実行時計算量はない
 template <class S>
-concept semiring = requires(const typename S::value_type &x, const typename S::value_type &y) {
+concept semiring_type = requires(const typename S::value_type &x, const typename S::value_type &y) {
     { S::zero() } -> std::same_as<typename S::value_type>;
     { S::one() } -> std::same_as<typename S::value_type>;
     { S::add(x, y) } -> std::same_as<typename S::value_type>;
     { S::mul(x, y) } -> std::same_as<typename S::value_type>;
 };
+
+namespace semiring {
 
 /// @brief 加法を max、乗法を + とする半環
 /// @details 加法単位元 ($-\infty$) を `std::numeric_limits<T>::lowest()` で表し、乗法では $-\infty$
@@ -165,11 +170,13 @@ struct XorAnd {
     static constexpr T mul(const T &x, const T &y) noexcept { return x & y; }
 };
 
+}  // namespace semiring
+
 /// @brief 半環 `S` の要素を `+`・`*` で演算できる値型
 /// @details 既定構築すると加法単位元になる。`Matrix` は `one()` を単位行列の対角成分に使う
 /// @tparam S 半環
 /// @complexity 各演算は `S` の演算 1 回
-template <semiring S>
+template <semiring_type S>
 struct SemiringValue {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
