@@ -68,7 +68,8 @@ struct PersistentDualSegmentTree {
         return res;
     }
 
-    static node_ptr merge(node_ptr left, node_ptr right) { return new Node(M::op(left->val, right->val), left, right); }
+    // 内部ノードは未伝播の作用を持つので、構築時は単位元にする
+    static node_ptr merge(node_ptr left, node_ptr right) { return new Node(M::id(), left, right); }
 
     node_ptr build(int l, int r, T val) const {
         if (l + 1 == r) return new Node(val);
