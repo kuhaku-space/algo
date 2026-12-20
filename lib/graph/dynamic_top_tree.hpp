@@ -1,7 +1,7 @@
 #pragma once
-#include <cstddef>
 #include <utility>
 #include <vector>
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief Dynamic Top Tree（Link/Cut/Evert に対応した全方位木 DP）
 /// @details LCT の compress パス（splay 木）に加え、各頂点にぶら下がる軽辺
@@ -105,23 +105,12 @@ struct DynamicTopTree {
     }
 
   private:
-    struct LightNode {
+    // LightNode は再利用しないので、まとめて確保した領域から切り出す
+    struct LightNode : internal::BumpAllocated<LightNode> {
         LightNode *l, *r, *p;
         Light key, sum;
 
         explicit LightNode(const Light &v) : l(), r(), p(), key(v), sum(v) {}
-
-        static constexpr std::size_t chunk_size = 1 << 16;
-        static inline std::vector<LightNode *> chunks;
-        static inline std::size_t chunk_pos = 0;
-        static void *operator new(std::size_t) {
-            if (chunks.empty() || chunk_pos == chunk_size) {
-                chunks.push_back(static_cast<LightNode *>(::operator new(chunk_size * sizeof(LightNode))));
-                chunk_pos = 0;
-            }
-            return chunks.back() + (chunk_pos++);
-        }
-        static void operator delete(void *) noexcept {}
     };
 
     struct Node {
