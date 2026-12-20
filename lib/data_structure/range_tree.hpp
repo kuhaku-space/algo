@@ -4,6 +4,7 @@
 #include <iterator>
 #include <utility>
 #include "data_structure/segment_tree.hpp"
+#include "internal/internal_element_reference.hpp"
 
 /// @file
 /// @brief 領域木 (RangeTree)
@@ -41,39 +42,7 @@ struct RangeTree {
   public:
     /// @brief 座標(x,y)の要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
     /// @complexity 各操作は $O(\log^2 n)$（値の読み出しだけなら $O(\log n)$）
-    struct Reference {
-      private:
-        RangeTree<M, T> &self;
-        T x, y;
-
-      public:
-        Reference(RangeTree<M, T> &self, T x, T y) : self(self), x(x), y(y) {}
-        Reference(const Reference &) = default;
-        // 参照の張り替えではなく値の代入(std::vector<bool>::referenceと同じ)
-        Reference &operator=(const Reference &v) { return *this = VT(v); }
-        Reference &operator=(VT v) {
-            self.set(x, y, std::move(v));
-            return *this;
-        }
-        // M::opではなく値の型の+で加える
-        Reference &operator+=(const VT &v) {
-            self.set(x, y, self.get(x, y) + v);
-            return *this;
-        }
-        operator VT() const { return self.get(x, y); }
-        // chmax(t(x, y), v) / chmin(t(x, y), v) をADLで解決する
-        // (proxyは右辺値なのでchmax(T &, const U &)には束縛できない)
-        friend bool chmax(Reference ref, const VT &v) {
-            if (!(ref.self.get(ref.x, ref.y) < v)) return false;
-            ref.self.set(ref.x, ref.y, v);
-            return true;
-        }
-        friend bool chmin(Reference ref, const VT &v) {
-            if (!(v < ref.self.get(ref.x, ref.y))) return false;
-            ref.self.set(ref.x, ref.y, v);
-            return true;
-        }
-    };
+    using Reference = internal::ElementReference<RangeTree, VT, T, T>;
 
     /// @brief 空の領域木を構築する
     /// @complexity $O(1)$

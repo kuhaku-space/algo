@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 #include "algebra/monoid.hpp"
+#include "internal/internal_element_reference.hpp"
 
 /// @file
 /// @brief 動的セグメント木 (DynamicSegmentTree)
@@ -178,39 +179,7 @@ struct DynamicSegmentTree {
   public:
     /// @brief k番目の要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
     /// @complexity 各操作 $O(\log n)$
-    struct Reference {
-      private:
-        DynamicSegmentTree<M> &self;
-        std::int64_t k;
-
-      public:
-        Reference(DynamicSegmentTree<M> &self, std::int64_t k) : self(self), k(k) {}
-        Reference(const Reference &) = default;
-        // 参照の張り替えではなく値の代入(std::vector<bool>::referenceと同じ)
-        Reference &operator=(const Reference &x) { return *this = T(x); }
-        Reference &operator=(T x) {
-            self.set(k, std::move(x));
-            return *this;
-        }
-        // M::opではなくTの+で加える
-        Reference &operator+=(const T &x) {
-            self.set(k, self.get(k) + x);
-            return *this;
-        }
-        operator T() const { return self.get(k); }
-        // chmax(seg[k], x) / chmin(seg[k], x) をADLで解決する
-        // (proxyは右辺値なのでchmax(T &, const U &)には束縛できない)
-        friend bool chmax(Reference ref, const T &x) {
-            if (!(ref.self.get(ref.k) < x)) return false;
-            ref.self.set(ref.k, x);
-            return true;
-        }
-        friend bool chmin(Reference ref, const T &x) {
-            if (!(x < ref.self.get(ref.k))) return false;
-            ref.self.set(ref.k, x);
-            return true;
-        }
-    };
+    using Reference = internal::ElementReference<DynamicSegmentTree, T, std::int64_t>;
 
     /// @brief 添字領域[0,n)の空の木を構築する
     /// @complexity $O(1)$
