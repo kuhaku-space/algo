@@ -16,7 +16,7 @@ int main(void) {
     RangeTree<monoid::Add<int>> rt;
     for (int i = 0; i < n; ++i) rt.add(x[i], y[i]);
     rt.build();
-    for (int i = 0; i < n; ++i) rt.set(x[i], y[i], rt.get(x[i], y[i]) + 1);
+    for (int i = 0; i < n; ++i) rt(x[i], y[i]) += 1;
 
     // 座標圧縮 + 2 次元累積和でオフラインに前計算する版。
     CoordinateCompression<int> cps_x, cps_y;

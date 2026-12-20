@@ -3,8 +3,29 @@
 #include <cassert>
 #include <cstdint>
 #include <iterator>
+#include <utility>
 #include <vector>
 #include "data_structure/dynamic_segment_tree.hpp"
+
+/// @file
+/// @brief 二次元セグメント木 (SegmentTree2D)
+/// @details $h \times w$ の格子のうち値を設定した位置だけノードを作り、点更新と矩形積を $O(\log h \log w)$ で処理する。
+/// @note 非 const の `operator()(x, y)` は `Reference` プロキシを返し、`st(x, y) = v`・`st(x, y) += v`・
+///       `chmax(st(x, y), v)` と書ける。`+=` は `set(x, y, get(x, y) + v)` と同じで、`M::op` ではなく値の型の `+`
+///       を使う。
+/// @code
+/// #include <iostream>
+/// #include "data_structure/segment_tree_2d.hpp"
+///
+/// int main() {
+///     SegmentTree2D<monoid::Add<long long>> st(1'000'000'000, 1'000'000'000);
+///     st(1, 2) += 5;
+///     st(999'999'999, 4) = 7;
+///     st(1, 2) += 1;
+///     std::cout << st.prod(0, 2, 0, 5) << '\n';  // 6
+///     std::cout << st.all_prod() << '\n';        // 13
+/// }
+/// @endcode
 
 /// @brief 二次元セグメント木
 /// @complexity 点更新・矩形積は $O(\log h\log w)$
@@ -12,6 +33,7 @@ template <monoid_type M>
 struct SegmentTree2D {
   private:
     using T = typename M::value_type;
+    using VT = T;
 
     struct Node {
         using pointer = Node *;
@@ -22,6 +44,42 @@ struct SegmentTree2D {
     };
 
   public:
+    /// @brief 座標(x,y)の要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
+    /// @complexity 各操作は $O(\log h\log w)$
+    struct Reference {
+      private:
+        SegmentTree2D<M> &self;
+        std::int64_t x, y;
+
+      public:
+        Reference(SegmentTree2D<M> &self, std::int64_t x, std::int64_t y) : self(self), x(x), y(y) {}
+        Reference(const Reference &) = default;
+        // 参照の張り替えではなく値の代入(std::vector<bool>::referenceと同じ)
+        Reference &operator=(const Reference &v) { return *this = VT(v); }
+        Reference &operator=(VT v) {
+            self.set(x, y, std::move(v));
+            return *this;
+        }
+        // M::opではなく値の型の+で加える
+        Reference &operator+=(const VT &v) {
+            self.set(x, y, self.get(x, y) + v);
+            return *this;
+        }
+        operator VT() const { return self.get(x, y); }
+        // chmax(t(x, y), v) / chmin(t(x, y), v) をADLで解決する
+        // (proxyは右辺値なのでchmax(T &, const U &)には束縛できない)
+        friend bool chmax(Reference ref, const VT &v) {
+            if (!(ref.self.get(ref.x, ref.y) < v)) return false;
+            ref.self.set(ref.x, ref.y, v);
+            return true;
+        }
+        friend bool chmin(Reference ref, const VT &v) {
+            if (!(v < ref.self.get(ref.x, ref.y))) return false;
+            ref.self.set(ref.x, ref.y, v);
+            return true;
+        }
+    };
+
     /// @brief 内部ノードへのpointer型
     /// @complexity 型エイリアスで実行時計算量はない
     using node_ptr = typename Node::pointer;
@@ -43,6 +101,18 @@ struct SegmentTree2D {
         }
         return node ? node->segtree.get(y) : M::id();
     }
+
+    /// @brief 座標(x,y)を参照・代入できるproxyを返す
+    /// @complexity $O(1)$
+    Reference operator()(std::int64_t x, std::int64_t y) {
+        assert(0 <= x && x < h);
+        assert(0 <= y && y < w);
+        return Reference(*this, x, y);
+    }
+
+    /// @brief 座標(x,y)の値を返す
+    /// @complexity $O(\log h\log w)$
+    T operator()(std::int64_t x, std::int64_t y) const { return at(x, y); }
 
     /// @brief 座標(x,y)の値を返す
     /// @complexity $O(\log h\log w)$
