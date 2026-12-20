@@ -2,6 +2,7 @@
 #include <cassert>
 #include <vector>
 #include "algebra/monoid.hpp"
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief 永続双対セグメント木
 /// @complexity 構築は $O(n)$、点取得・区間作用は $O(\log n)$
@@ -10,7 +11,8 @@ struct PersistentDualSegmentTree {
   private:
     using T = typename M::value_type;
 
-    struct Node {
+    // ノードは解放しないので、まとめて確保した領域から順に切り出す
+    struct Node : internal::BumpAllocated<Node> {
         using pointer = Node *;
         T val;
         pointer left, right;
