@@ -6,7 +6,7 @@
 #include <functional>
 #include <utility>
 #include <vector>
-#include "random/xoroshiro128.hpp"
+#include "random/random_engine.hpp"
 
 namespace internal {
 

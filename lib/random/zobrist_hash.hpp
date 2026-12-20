@@ -3,7 +3,7 @@
 #include <functional>
 #include <random>
 #include <unordered_map>
-#include "random/xoroshiro128.hpp"
+#include "random/random_engine.hpp"
 
 namespace internal {
 

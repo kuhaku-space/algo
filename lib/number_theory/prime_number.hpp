@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 #include "internal/internal_math.hpp"
-#include "random/xoroshiro128.hpp"
+#include "random/random_engine.hpp"
 
 /// @file
 /// @brief 素数
