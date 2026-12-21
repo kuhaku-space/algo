@@ -46,39 +46,6 @@ constexpr bool chmin(T &a, const Us &...bs) {
 // 2 つ足しても溢れない大きな値。inf<int> は 1073741823、inf<std::int64_t> は 4611686018427387903。
 template <class T>
 constexpr T inf = std::numeric_limits<T>::max() / 2;
-namespace internal {
-// x の値すべてに f を適用する。範囲・pair・tuple の中へは再帰的に入る。
-template <class T, class F>
-constexpr void for_each_leaf(T &x, const F &f) {
-    if constexpr (std::ranges::range<T>) {
-        for (auto &&e : x) for_each_leaf(e, f);
-    } else if constexpr (requires { std::tuple_size<T>::value; }) {
-        std::apply([&](auto &...e) { (for_each_leaf(e, f), ...); }, x);
-    } else {
-        f(x);
-    }
-}
-}  // namespace internal
-
-// Inc >> a >> b で a, b の値をすべて 1 増やす。Dec は 1 減らす。
-// 整数単体、vector・array などの範囲、pair・tuple、それらの入れ子に使える（vector<pair<int, int>> の辺など）。
-// pair・tuple は全要素が変わるので、(u, v, w) の辺に使うと重みも変わる。
-struct increment_impl {
-    template <class T>
-    constexpr const increment_impl &operator>>(T &x) const {
-        internal::for_each_leaf(x, [](auto &e) { ++e; });
-        return *this;
-    }
-};
-inline constexpr increment_impl Inc;
-struct decrement_impl {
-    template <class T>
-    constexpr const decrement_impl &operator>>(T &x) const {
-        internal::for_each_leaf(x, [](auto &e) { --e; });
-        return *this;
-    }
-};
-inline constexpr decrement_impl Dec;
 // Sort >> v で v を昇順に、RSort >> v で降順に並べる。vector・string・array などに使える。
 struct sort_impl {
     template <std::ranges::random_access_range R>
@@ -108,6 +75,10 @@ struct unique_impl {
 inline constexpr unique_impl Uniq;
 // 入出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
 // io.input(a, b) は a, b を読み、io.println(a, b) は空白区切りで出して改行する。io.debug は標準エラー出力に出す。
+// io.input_index は 1-indexed の添字を読んで 0-indexed にし（整数から 1 を引く）、
+// io.println_index は 0-indexed の添字を 1-indexed にして出す（整数に 1 を足す）。
+// 1 を足し引きするのは bool・char 以外の整数だけで、文字列や小数はそのまま読み書きする。
+// pair・tuple は整数の要素がすべて変わるので、(u, v, w) の辺に使うと重みも変わる。
 // vector・set・array・map などの範囲、pair・tuple、それらの入れ子も読み書きできる。
 // 出すときは範囲・pair・tuple を空白区切りにし、vector<vector<T>> のように要素も範囲なら改行で区切る。
 struct IO {
@@ -124,16 +95,24 @@ struct IO {
 
     template <class... Ts>
     void input(Ts &...a) const {
-        (read(std::cin, a), ...);
+        (read(std::cin, a, 0), ...);
+    }
+    template <class... Ts>
+    void input_index(Ts &...a) const {
+        (read(std::cin, a, -1), ...);
     }
     // 引数なしなら改行だけを出す。
     template <class... Ts>
     void println(const Ts &...a) const {
-        print_joined(std::cout, a...) << '\n';
+        print_joined(std::cout, 0, a...) << '\n';
+    }
+    template <class... Ts>
+    void println_index(const Ts &...a) const {
+        print_joined(std::cout, 1, a...) << '\n';
     }
     template <class... Ts>
     void debug(const Ts &...a) const {
-        print_joined(std::cerr, a...) << '\n';
+        print_joined(std::cerr, 0, a...) << '\n';
     }
 
     // ok なら Yes、そうでなければ No を出す。no は逆。YES・NO は大文字で、takahashi・aoki は Takahashi か Aoki を出す。
@@ -145,21 +124,27 @@ struct IO {
     void aoki(bool ok = true) const { takahashi(!ok); }
 
   private:
-    // >> で読めない範囲・pair・tuple は要素ごとに読む。
+    // 1-indexed と 0-indexed の変換で shift を足す整数。
     template <class T>
-    static void read(std::istream &is, T &x) {
+    static constexpr bool is_index = std::integral<T> && !std::same_as<T, bool> && !std::same_as<T, char>;
+    // x を読み、整数には shift を足す。>> で読めない範囲・pair・tuple は要素ごとに読む。
+    template <class T>
+    static void read(std::istream &is, T &x, [[maybe_unused]] int shift) {
         if constexpr (requires { is >> x; }) {
             is >> x;
+            if constexpr (is_index<T>) x += shift;
         } else if constexpr (std::ranges::range<T>) {
-            for (auto &e : x) read(is, e);
+            for (auto &e : x) read(is, e, shift);
         } else {
-            std::apply([&](auto &...e) { (read(is, e), ...); }, x);
+            std::apply([&](auto &...e) { (read(is, e, shift), ...); }, x);
         }
     }
-    // << で出せない範囲・pair・tuple は要素ごとに出す。
+    // x を出し、整数には shift を足す。<< で出せない範囲・pair・tuple は要素ごとに出す。
     template <class T>
-    static void write(std::ostream &os, const T &x) {
-        if constexpr (requires { os << x; }) {
+    static void write(std::ostream &os, const T &x, [[maybe_unused]] int shift) {
+        if constexpr (is_index<T>) {
+            os << x + shift;
+        } else if constexpr (requires { os << x; }) {
             os << x;
         } else if constexpr (std::ranges::range<const T>) {
             using E = std::ranges::range_value_t<const T>;
@@ -168,16 +153,16 @@ struct IO {
             for (const auto &e : x) {
                 if (!first) os << (nested ? '\n' : ' ');
                 first = false;
-                write(os, e);
+                write(os, e, shift);
             }
         } else {
-            std::apply([&](const auto &...e) { print_joined(os, e...); }, x);
+            std::apply([&](const auto &...e) { print_joined(os, shift, e...); }, x);
         }
     }
     template <class... Ts>
-    static std::ostream &print_joined(std::ostream &os, const Ts &...a) {
+    static std::ostream &print_joined(std::ostream &os, [[maybe_unused]] int shift, const Ts &...a) {
         [[maybe_unused]] bool first = true;
-        ((first ? os : os << ' ', write(os, a), first = false), ...);
+        ((first ? os : os << ' ', write(os, a, shift), first = false), ...);
         return os;
     }
 };
