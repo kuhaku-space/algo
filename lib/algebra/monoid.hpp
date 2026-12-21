@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -9,6 +10,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "algebra/identity.hpp"
 #include "number_theory/hash_int.hpp"
 
 /// @file
@@ -207,23 +209,49 @@ struct MinCount {
 };
 
 /// @brief 和モノイド
+/// @details 単位元は `additive_identity<T>()`（`T()`）。整数から作れない `StaticMatrix`
+/// などでも行列和のモノイドになる。
 /// @tparam T 要素の型
-/// @complexity 各演算 $O(1)$
+/// @complexity 各演算は `T` の加算 1 回
 template <class T>
 struct Add {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
-    /// @brief 加法単位元0を返す
-    /// @complexity $O(1)$
-    static constexpr T id() noexcept { return T(0); }
+    /// @brief 加法単位元 `T()` を返す
+    /// @complexity `T()` の構築 1 回
+    static constexpr T id() { return additive_identity<T>(); }
     /// @brief lhs+rhsを返す
-    /// @complexity $O(1)$
-    static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs + rhs; }
+    /// @complexity `T` の加算 1 回
+    static constexpr T op(const T &lhs, const T &rhs) { return lhs + rhs; }
+};
+
+/// @brief ベクトルの和モノイド
+/// @details 成分ごとの和を取る。行ベクトルか列ベクトルかは作用素で決まる。`Mul<M>` を作用させると行列 `M` を
+///          左から掛け（列ベクトル）、`Rev<Mul<M>>` を作用させると右から掛ける（行ベクトル）。
+/// @tparam T 成分の型
+/// @tparam N 次元
+/// @complexity 各演算 $O(N)$
+template <class T, std::size_t N>
+struct Add<std::array<T, N>> {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::array<T, N>;
+    /// @brief 全成分が `T()` の零ベクトルを返す
+    /// @complexity $O(N)$
+    static constexpr value_type id() { return value_type{}; }
+    /// @brief 成分ごとの和を返す
+    /// @complexity $O(N)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        value_type res;
+        for (std::size_t i = 0; i < N; ++i) res[i] = lhs[i] + rhs[i];
+        return res;
+    }
 };
 
 /// @brief 積モノイド
-/// @details `T` が引数なしの `T::identity()` を持てばそれを単位元にする。`StaticMatrix` なら行列積のモノイドになる。
+/// @details 単位元は `multiplicative_identity<T>()`（`T::identity()`・`T::one()`・`T(1)` の順）。`StaticMatrix` なら
+///          行列積のモノイドになる。
 /// @tparam T 要素の型
 /// @complexity 各演算は `T` の乗算 1 回
 template <class T>
@@ -231,15 +259,9 @@ struct Mul {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
-    /// @brief 乗法単位元（`T::identity()` があればそれ、なければ `T(1)`）を返す
-    /// @complexity `T::identity()` の計算量、なければ $O(1)$
-    static constexpr T id() {
-        if constexpr (requires {
-                          { T::identity() } -> std::convertible_to<T>;
-                      })
-            return T::identity();
-        else return T(1);
-    }
+    /// @brief 乗法単位元（`T::identity()`・`T::one()`・`T(1)` の順）を返す
+    /// @complexity `multiplicative_identity<T>()` 1 回
+    static constexpr T id() { return multiplicative_identity<T>(); }
     /// @brief `lhs * rhs` を返す
     /// @complexity `T` の乗算 1 回
     static constexpr T op(const T &lhs, const T &rhs) { return lhs * rhs; }
@@ -593,7 +615,7 @@ struct Affine {
     using value_type = P;
     /// @brief 恒等変換を返す
     /// @complexity $O(1)$
-    static constexpr P id() { return P(T(1), T(0)); }
+    static constexpr P id() { return P(multiplicative_identity<T>(), additive_identity<T>()); }
     /// @brief 合成 $lhs \circ rhs$（先に rhs、次に lhs を適用）を返す
     /// @complexity $O(1)$
     static constexpr P op(const P &lhs, const P &rhs) {
@@ -602,7 +624,8 @@ struct Affine {
 };
 
 /// @brief モノイドの演算順序を反転するアダプタ
-/// @details 作用は持たない（合成の順序が逆になるので、元の作用を転送すると作用の条件を満たさない）。
+/// @details 元の作用は転送しない（合成の順序が逆になるので作用の条件を満たさない）。`Rev<Mul<T>>` だけは右から
+///          掛ける作用を和に持つ（行ベクトルに行列を掛ける用途）。
 /// @tparam M 元となるモノイド
 /// @complexity 元のモノイドの各演算と同じ
 template <class M>
@@ -822,6 +845,19 @@ struct Action<Mul<T>, Add<U>> {
     /// @brief 各要素に左から `a` を掛ける
     /// @complexity `T` の乗算 1 回
     static constexpr U act(const T &a, const U &x) { return a * x; }
+};
+
+/// @brief 各要素への右からの乗算の、和への作用
+/// @details `Rev<Mul<T>>` の合成 `op(a, b)` は `b * a` なので、右から掛ける作用の条件を満たす。行ベクトルの和
+///          `Add<std::array<U, N>>` に行列を右から掛ける用途に使う。
+/// @tparam T 掛ける値の型
+/// @tparam U 和の型
+/// @complexity `T` の乗算 1 回
+template <class T, class U>
+struct Action<Rev<Mul<T>>, Add<U>> {
+    /// @brief 各要素に右から `a` を掛ける
+    /// @complexity `T` の乗算 1 回
+    static constexpr U act(const T &a, const U &x) { return x * a; }
 };
 
 /// @brief 各要素への乗算の、区間和への作用

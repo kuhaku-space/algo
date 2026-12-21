@@ -11,6 +11,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "algebra/identity.hpp"
 
 namespace internal {
 
@@ -28,10 +29,11 @@ concept field_like = subtractable_and_divisible<T> && !std::is_integral_v<T>;
 }  // namespace internal
 
 /// @brief 行列の四則演算・行列式・累乗・転置・階数・逆行列・連立一次方程式・特性多項式
-/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`*` が要り、`T()` を加法単位元、`T::one()`
-/// があればそれを、無ければ `T(1)` を乗法単位元とする。差・符号反転には `-`、スカラー除算には `/` が要る。
-/// 行列式は `-` と `/` が要り、整数型でも使える。階数・逆行列・連立一次方程式・特性多項式は `T` を体とみなして
-/// `T(1) / x` で逆元を取るので、整数型や `SemiringValue` では使えない (`requires` 節で除く)。`SemiringValue`
+/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`*` が要り、`T()` を加法単位元、
+/// `multiplicative_identity<T>()` (`T::identity()`・`T::one()`・`T(1)` の順) を乗法単位元とする。差・符号反転には
+/// `-`、スカラー除算には `/` が要る。 行列式は `-` と `/`
+/// が要り、整数型でも使える。階数・逆行列・連立一次方程式・特性多項式は `T` を体とみなして `T(1) / x`
+/// で逆元を取るので、整数型や `SemiringValue` では使えない (`requires` 節で除く)。`SemiringValue`
 /// を要素にすると半環の行列になる。浮動小数点数では絶対値最大の要素をピボットに選ぶが、零かどうかは `== T(0)`
 /// で判定する
 /// @tparam T 要素の型
@@ -76,14 +78,7 @@ struct Matrix {
     /// @complexity $O(n^2)$
     static Matrix identity(int n) {
         Matrix res(n, n);
-        T one;
-        if constexpr (requires {
-                          { T::one() } -> std::convertible_to<T>;
-                      }) {
-            one = T::one();
-        } else {
-            one = T(1);
-        }
+        const T one = multiplicative_identity<T>();
         for (int i = 0; i < n; ++i) res[i][i] = one;
         return res;
     }
