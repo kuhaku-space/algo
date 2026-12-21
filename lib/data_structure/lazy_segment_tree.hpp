@@ -27,7 +27,8 @@ struct LazySegmentTree {
 
     /// @brief 列vから構築する
     /// @complexity $O(n)$
-    explicit LazySegmentTree(const std::vector<T> &v) : n(int(v.size())) {
+    template <class V>
+    explicit LazySegmentTree(const std::vector<V> &v) : n(int(v.size())) {
         size = std::bit_ceil<unsigned>(n);
         log = std::countr_zero<unsigned>(size);
         data = std::vector<T>(2 * size, S::id());
