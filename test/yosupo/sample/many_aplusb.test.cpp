@@ -7,7 +7,7 @@ int main(void) {
     while (t--) {
         ll a, b;
         cin >> a >> b;
-        co(a + b);
+        writeln(a + b);
     }
 
     return 0;

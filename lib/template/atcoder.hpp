@@ -205,15 +205,15 @@ void input(Ts &...a) {
 #define VEC(type, name, size)     \
     std::vector<type> name(size); \
     input(name)
-// co(a, b, c) は空白区切りで出して改行する。co() は改行だけを出す。
+// writeln(a, b, c) は空白区切りで出して改行する。writeln() は改行だけを出す。
 // 範囲（vector・set・array・map など）・pair・tuple も空白区切りで出す。
 template <class... Ts>
-void co(const Ts &...a) {
+void writeln(const Ts &...a) {
     internal::print_joined(std::cout, a...) << '\n';
 }
-// ce は co と同じ形で標準エラー出力に出す（デバッグ用）。
+// debug は writeln と同じ形で標準エラー出力に出す。
 template <class... Ts>
-void ce(const Ts &...a) {
+void debug(const Ts &...a) {
     internal::print_joined(std::cerr, a...) << '\n';
 }
 void Yes(bool is_correct = true) { std::cout << (is_correct ? "Yes\n" : "No\n"); }
