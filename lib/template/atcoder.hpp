@@ -106,79 +106,55 @@ struct unique_impl {
     }
 };
 inline constexpr unique_impl Uniq;
-// 入れ子になった型どうしで呼び合うので、定義の前にすべて宣言する。
-template <class T, class U>
-std::istream &operator>>(std::istream &is, std::pair<T, U> &p);
-template <class... Ts>
-std::istream &operator>>(std::istream &is, std::tuple<Ts...> &t);
-template <class T, std::size_t N>
-std::istream &operator>>(std::istream &is, std::array<T, N> &a);
-template <class T>
-std::istream &operator>>(std::istream &is, std::vector<T> &v);
-template <class T, class U>
-std::istream &operator>>(std::istream &is, std::pair<T, U> &p) {
-    return is >> p.first >> p.second;
-}
-template <class... Ts>
-std::istream &operator>>(std::istream &is, std::tuple<Ts...> &t) {
-    std::apply([&](auto &...e) { (is >> ... >> e); }, t);
-    return is;
-}
-template <class T, std::size_t N>
-std::istream &operator>>(std::istream &is, std::array<T, N> &a) {
-    for (T &e : a) is >> e;
-    return is;
-}
-template <class T>
-std::istream &operator>>(std::istream &is, std::vector<T> &v) {
-    for (T &e : v) is >> e;
-    return is;
-}
 namespace internal {
-// 要素を並べて出す範囲。文字列は標準の出力に任せる。
 template <class T>
-concept printable_range = std::ranges::input_range<T> && !std::is_convertible_v<const T &, std::string_view>;
-}  // namespace internal
-// pair・tuple・範囲は要素を空白区切りで出す。vector<vector<T>> のように要素も範囲なら改行で区切る。
-// 入れ子になった型どうしで呼び合うので、定義の前にすべて宣言する。
-template <class T, class U>
-std::ostream &operator<<(std::ostream &os, const std::pair<T, U> &p);
-template <class... Ts>
-std::ostream &operator<<(std::ostream &os, const std::tuple<Ts...> &t);
-template <internal::printable_range R>
-std::ostream &operator<<(std::ostream &os, const R &r);
-namespace internal {
+concept istreamable = requires(std::istream &is, T &x) { is >> x; };
+template <class T>
+concept ostreamable = requires(std::ostream &os, const T &x) { os << x; };
+// x を読む。>> で読めない範囲・pair・tuple は要素ごとに読む。
+template <class T>
+void read(std::istream &is, T &x) {
+    if constexpr (istreamable<T>) {
+        is >> x;
+    } else if constexpr (std::ranges::range<T>) {
+        for (auto &e : x) read(is, e);
+    } else {
+        std::apply([&](auto &...e) { (read(is, e), ...); }, x);
+    }
+}
+template <class T>
+void write(std::ostream &os, const T &x);
 template <class... Ts>
 std::ostream &print_joined(std::ostream &os, const Ts &...a) {
     [[maybe_unused]] bool first = true;
-    (((first ? os : os << ' ') << a, first = false), ...);
+    ((first ? os : os << ' ', write(os, a), first = false), ...);
     return os;
+}
+// x を出す。<< で出せない範囲は空白区切り（要素も範囲なら改行区切り）、pair・tuple は空白区切りで出す。
+template <class T>
+void write(std::ostream &os, const T &x) {
+    if constexpr (ostreamable<T>) {
+        os << x;
+    } else if constexpr (std::ranges::range<const T>) {
+        using E = std::ranges::range_value_t<const T>;
+        constexpr char sep = !ostreamable<E> && std::ranges::range<const E> ? '\n' : ' ';
+        bool first = true;
+        for (const auto &e : x) {
+            if (!first) os << sep;
+            first = false;
+            write(os, e);
+        }
+    } else {
+        std::apply([&](const auto &...e) { print_joined(os, e...); }, x);
+    }
 }
 }  // namespace internal
-template <class T, class U>
-std::ostream &operator<<(std::ostream &os, const std::pair<T, U> &p) {
-    return os << p.first << ' ' << p.second;
-}
-template <class... Ts>
-std::ostream &operator<<(std::ostream &os, const std::tuple<Ts...> &t) {
-    return std::apply([&](const auto &...e) -> std::ostream & { return internal::print_joined(os, e...); }, t);
-}
-template <internal::printable_range R>
-std::ostream &operator<<(std::ostream &os, const R &r) {
-    constexpr char sep = internal::printable_range<std::ranges::range_value_t<R>> ? '\n' : ' ';
-    bool first = true;
-    for (const auto &e : r) {
-        if (!first) os << sep;
-        first = false;
-        os << e;
-    }
-    return os;
-}
+// input(a, b, ...) は a, b, ... を読む。vector・array などの範囲、pair・tuple、それらの入れ子も読める。
 // INT(n, m); のように宣言と入力をまとめて書く。VEC(int, a, n); は長さ n の vector<int> a を読む。
 // VEC の型に , を含むとき（pair<int, int> など）は using で別名を付けて渡す。
 template <class... Ts>
 void input(Ts &...a) {
-    (std::cin >> ... >> a);
+    (internal::read(std::cin, a), ...);
 }
 #define INT(...)     \
     int __VA_ARGS__; \
