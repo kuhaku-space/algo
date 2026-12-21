@@ -10,6 +10,9 @@
 #include "algebra/identity.hpp"
 #include "linear_algebra/static_matrix.hpp"
 
+template <class T, int N>
+struct StaticLowerTriangularMatrix;
+
 /// @brief 大きさがコンパイル時に決まる上三角行列の四則演算・累乗
 /// @details 対角成分より上の $n(n+1)/2$ 個だけを `std::array` に行優先で詰めて持つ。積は $i\leq k\leq j$ の項だけを
 /// 計算するので、乗算回数が `StaticMatrix` の約 $1/6$ になる。上三角行列どうしの和・差・積は上三角行列なので、
@@ -295,6 +298,16 @@ struct StaticUpperTriangularMatrix {
         return res;
     }
 
+    /// @brief 転置した下三角行列を返す
+    /// @complexity $O(n^2)$
+    constexpr StaticLowerTriangularMatrix<T, N> transposed() const {
+        StaticLowerTriangularMatrix<T, N> res;
+        for (int i = 0; i < N; ++i) {
+            for (int j = i; j < N; ++j) res(j, i) = (*this)(i, j);
+        }
+        return res;
+    }
+
     /// @brief 各行の対角成分から右の要素を、行優先で入力ストリームから読む
     /// @complexity $O(n^2)$
     friend std::istream &operator>>(std::istream &is, StaticUpperTriangularMatrix &m) {
@@ -320,3 +333,6 @@ struct StaticUpperTriangularMatrix {
     // i 行目の対角成分の位置
     static constexpr int offset(int i) { return i * N - i * (i - 1) / 2; }
 };
+
+// transposed の戻り値の型を完全型にする
+#include "linear_algebra/static_lower_triangular_matrix.hpp"
