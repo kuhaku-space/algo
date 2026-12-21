@@ -76,11 +76,13 @@ run = [
   "mise install",
   # CLI でしか入らないシステムパッケージ。
   "which xclip > /dev/null || (sudo apt update -qq && sudo apt install -qq xclip)",
-  "which g++-15 > /dev/null || (sudo apt update -qq && sudo apt install -qq g++-15)",
+  # g++-15 はリポジトリに無いディストリビューションがある。無くても oj 系は g++ で動くので、失敗は警告に留める。
+  "which g++-15 > /dev/null || (sudo apt update -qq && sudo apt install -qq g++-15) || echo '警告: g++-15 を導入できませんでした。g++ で代用します。' >&2",
   # プロファイラ。linux-tools-common の perf はカーネル版ごとの実体を探すラッパーで WSL では動かないので、
-  # which ではなく perf --version で実体を確かめ、無ければ linux-perf を入れる。
+  # which ではなく perf --version で実体を確かめ、無ければ linux-perf を入れる。linux-perf は Debian にしか無く
+  # Ubuntu では失敗するが、perf は profile タスクでしか使わないので警告に留める。
   # 既定の paranoid=2 では -g（コールグラフ）が失敗するので 1 を sysctl.d に永続化する。
-  "perf --version > /dev/null 2>&1 || (sudo apt update -qq && sudo apt install -qq linux-perf)",
+  "perf --version > /dev/null 2>&1 || (sudo apt update -qq && sudo apt install -qq linux-perf) || echo '警告: perf を導入できませんでした。mise run profile は使えません。' >&2",
   '[ "$(cat /proc/sys/kernel/perf_event_paranoid)" -le 1 ] || (echo kernel.perf_event_paranoid=1 | sudo tee /etc/sysctl.d/60-perf.conf > /dev/null && sudo sysctl -q -p /etc/sysctl.d/60-perf.conf)',
   "git config core.hooksPath .githooks",
   "mise run install-shims",
