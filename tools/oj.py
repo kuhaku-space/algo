@@ -46,7 +46,8 @@ PCH_HEADER = PCH / "bits" / "stdc++.h"
 PCH_GCH = PCH / "bits" / "stdc++.h.gch"
 PCH_FLAGS = PCH / "flags"
 
-CXX = "g++-15"
+# Prefer the GCC the judges use; fall back to the default g++ where it is not installed.
+CXX = "g++-15" if shutil.which("g++-15") else "g++"
 # The PCH is used only when it was built with the same flags, so keep them here.
 CXX_FLAGS = [
     # Macros defined by the judges this repository targets.
