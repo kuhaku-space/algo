@@ -46,19 +46,6 @@ constexpr bool chmin(T &a, const Us &...bs) {
 // 2 つ足しても溢れない大きな値。inf<int> は 1073741823、inf<std::int64_t> は 4611686018427387903。
 template <class T>
 constexpr T inf = std::numeric_limits<T>::max() / 2;
-// main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
-struct Sonic {
-    Sonic() {
-        std::ios::sync_with_stdio(false);
-        std::cin.tie(nullptr);
-        std::cout << std::fixed << std::setprecision(20);
-    }
-
-    // インタラクティブ問題用: 入力を読む前に出力を flush する。
-    void interactive() const { std::cin.tie(&std::cout); }
-    // 小数を出す桁数を n にする。
-    void precision(int n) const { std::cout << std::setprecision(n); }
-} sonic;
 namespace internal {
 // x の値すべてに f を適用する。範囲・pair・tuple の中へは再帰的に入る。
 template <class T, class F>
@@ -205,20 +192,37 @@ void input(Ts &...a) {
 #define VEC(type, name, size)     \
     std::vector<type> name(size); \
     input(name)
-// writeln(a, b, c) は空白区切りで出して改行する。writeln() は改行だけを出す。
+// 出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
+// io.writeln(a, b, c) は空白区切りで出して改行し、io.debug は同じ形で標準エラー出力に出す。
 // 範囲（vector・set・array・map など）・pair・tuple も空白区切りで出す。
-template <class... Ts>
-void writeln(const Ts &...a) {
-    internal::print_joined(std::cout, a...) << '\n';
-}
-// debug は writeln と同じ形で標準エラー出力に出す。
-template <class... Ts>
-void debug(const Ts &...a) {
-    internal::print_joined(std::cerr, a...) << '\n';
-}
-void Yes(bool is_correct = true) { std::cout << (is_correct ? "Yes\n" : "No\n"); }
-void No(bool is_not_correct = true) { Yes(!is_not_correct); }
-void YES(bool is_correct = true) { std::cout << (is_correct ? "YES\n" : "NO\n"); }
-void NO(bool is_not_correct = true) { YES(!is_not_correct); }
-void Takahashi(bool is_correct = true) { std::cout << (is_correct ? "Takahashi" : "Aoki") << '\n'; }
-void Aoki(bool is_not_correct = true) { Takahashi(!is_not_correct); }
+struct IO {
+    IO() {
+        std::ios::sync_with_stdio(false);
+        std::cin.tie(nullptr);
+        std::cout << std::fixed << std::setprecision(20);
+    }
+
+    // インタラクティブ問題用: 入力を読む前に出力を flush する。
+    void interactive() const { std::cin.tie(&std::cout); }
+    // 小数を出す桁数を n にする。
+    void precision(int n) const { std::cout << std::setprecision(n); }
+
+    // 引数なしなら改行だけを出す。
+    template <class... Ts>
+    void writeln(const Ts &...a) const {
+        internal::print_joined(std::cout, a...) << '\n';
+    }
+    template <class... Ts>
+    void debug(const Ts &...a) const {
+        internal::print_joined(std::cerr, a...) << '\n';
+    }
+
+    // ok なら Yes、そうでなければ No を出す。no は逆。YES・NO は大文字で、takahashi・aoki は Takahashi か Aoki を出す。
+    void yes(bool ok = true) const { writeln(ok ? "Yes" : "No"); }
+    void no(bool ok = true) const { yes(!ok); }
+    void YES(bool ok = true) const { writeln(ok ? "YES" : "NO"); }
+    void NO(bool ok = true) const { YES(!ok); }
+    void takahashi(bool ok = true) const { writeln(ok ? "Takahashi" : "Aoki"); }
+    void aoki(bool ok = true) const { takahashi(!ok); }
+};
+inline IO io;
