@@ -46,47 +46,22 @@ constexpr bool chmin(T &a, const Us &...bs) {
 // 2 つ足しても溢れない大きな値。inf<int> は 1073741823、inf<std::int64_t> は 4611686018427387903。
 template <class T>
 constexpr T inf = std::numeric_limits<T>::max() / 2;
-// Sort >> v で v を昇順に、RSort >> v で降順に並べる。vector・string・array などに使える。
-struct sort_impl {
-    template <std::ranges::random_access_range R>
-    constexpr const sort_impl &operator>>(R &v) const {
-        std::ranges::sort(v);
-        return *this;
-    }
-};
-inline constexpr sort_impl Sort;
-struct reverse_sort_impl {
-    template <std::ranges::random_access_range R>
-    constexpr const reverse_sort_impl &operator>>(R &v) const {
-        std::ranges::sort(v, std::greater{});
-        return *this;
-    }
-};
-inline constexpr reverse_sort_impl RSort;
-// Uniq >> v で v を昇順に並べ、重複を取り除く。vector・string などに使える。
-struct unique_impl {
-    template <std::ranges::random_access_range R>
-    constexpr const unique_impl &operator>>(R &v) const {
-        std::ranges::sort(v);
-        v.erase(std::ranges::unique(v).begin(), v.end());
-        return *this;
-    }
-};
-inline constexpr unique_impl Uniq;
 // sorted(v) は v を昇順に並べたコピーを返し、v は変えない。rsorted は降順、uniqued は昇順に並べて重複を除く。
+// v 自体を並べ替えるときは v = sorted(std::move(v)) と書けばコピーしない。
 template <std::ranges::random_access_range R>
 constexpr R sorted(R v) {
-    Sort >> v;
+    std::ranges::sort(v);
     return v;
 }
 template <std::ranges::random_access_range R>
 constexpr R rsorted(R v) {
-    RSort >> v;
+    std::ranges::sort(v, std::greater{});
     return v;
 }
 template <std::ranges::random_access_range R>
 constexpr R uniqued(R v) {
-    Uniq >> v;
+    std::ranges::sort(v);
+    v.erase(std::ranges::unique(v).begin(), v.end());
     return v;
 }
 // 入出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
