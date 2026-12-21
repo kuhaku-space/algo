@@ -141,6 +141,8 @@ struct StaticMatrix {
     template <int K>
     constexpr StaticMatrix<T, H, K> operator*(const StaticMatrix<T, W, K> &rhs) const {
         StaticMatrix<T, H, K> res;
+        // 小さい行列は展開すると数倍速い。最外ループまで全部展開すると 16 次程度でコードが膨らみ逆に遅くなるので、
+        // 最外ループだけ展開数を 4 に抑える
         if constexpr (requires(const T &e) {
                           { T::mod() } -> std::convertible_to<int>;
                           { e.val() } -> std::same_as<unsigned int>;
@@ -149,11 +151,15 @@ struct StaticMatrix {
             // 32 ビットの modint は積を 64 ビットで溜め、溢れる前にだけ剰余を取る
             const std::uint64_t m = T::mod(), sq = (m - 1) * (m - 1);
             const int chunk = sq == 0 ? W : (int)std::min<std::uint64_t>(W, (~std::uint64_t(0) - m) / sq);
+#pragma GCC unroll 4
             for (int i = 0; i < H; ++i) {
+#pragma GCC unroll 16
                 for (int j = 0; j < K; ++j) {
                     std::uint64_t acc = 0;
+#pragma GCC unroll 16
                     for (int k0 = 0; k0 < W; k0 += chunk) {
                         const int k1 = std::min(W, k0 + chunk);
+#pragma GCC unroll 16
                         for (int k = k0; k < k1; ++k) acc += (std::uint64_t)a[i * W + k].val() * rhs.a[k * K + j].val();
                         acc %= m;
                     }
@@ -161,9 +167,12 @@ struct StaticMatrix {
                 }
             }
         } else {
+#pragma GCC unroll 4
             for (int i = 0; i < H; ++i) {
+#pragma GCC unroll 16
                 for (int k = 0; k < W; ++k) {
                     const T l = a[i * W + k];
+#pragma GCC unroll 16
                     for (int j = 0; j < K; ++j) res.a[i * K + j] += l * rhs.a[k * K + j];
                 }
             }
