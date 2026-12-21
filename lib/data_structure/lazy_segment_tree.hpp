@@ -1,6 +1,7 @@
 #pragma once
 #include <bit>
 #include <cassert>
+#include <concepts>
 #include <vector>
 #include "algebra/monoid.hpp"
 
@@ -207,6 +208,10 @@ struct LazySegmentTree {
         if (k < size) lazy[k] = F::op(f, lazy[k]);
     }
     void push(int k) {
+        // 単位元は子に作用させても変わらない。行列など作用が重い型では比較のほうが安い
+        if constexpr (std::equality_comparable<U>) {
+            if (lazy[k] == F::id()) return;
+        }
         all_apply(2 * k, lazy[k]);
         all_apply(2 * k + 1, lazy[k]);
         lazy[k] = F::id();

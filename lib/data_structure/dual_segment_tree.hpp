@@ -1,6 +1,7 @@
 #pragma once
 #include <bit>
 #include <cassert>
+#include <concepts>
 #include <vector>
 #include "algebra/monoid.hpp"
 
@@ -70,6 +71,10 @@ struct DualSegmentTree {
 
     void all_apply(int k, T val) { data[k] = M::op(val, data[k]); }
     void push(int k) {
+        // 単位元は子に作用させても変わらない。行列など作用が重い型では比較のほうが安い
+        if constexpr (std::equality_comparable<T>) {
+            if (data[k] == M::id()) return;
+        }
         all_apply(2 * k, data[k]);
         all_apply(2 * k + 1, data[k]);
         data[k] = M::id();
