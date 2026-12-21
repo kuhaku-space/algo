@@ -8,11 +8,13 @@
 #include <iostream>
 #include <span>
 #include <type_traits>
+#include "algebra/identity.hpp"
 
 /// @brief 大きさがコンパイル時に決まる行列の四則演算・累乗・転置
 /// @details 要素は行優先の `std::array` で持つのでヒープを確保しない。小さい行列を多数作る用途 (DP の遷移、
 /// セグメント木に載せる行列など) で `Matrix` より速い。行列式・逆行列などは無いので `Matrix` を使う。
-/// `T` には `+`・`*` が要り、`T()` を加法単位元、`T::one()` があればそれを、無ければ `T(1)` を乗法単位元とする。
+/// `T` には `+`・`*` が要り、`T()` を加法単位元、`multiplicative_identity<T>()`
+/// (`T::identity()`・`T::one()`・`T(1)` の順) を乗法単位元とする。
 /// 差・符号反転には `-`、スカラー除算には `/` が要る。`SemiringValue` を要素にすると半環の行列になる
 /// @tparam T 要素の型
 /// @tparam H 行数
@@ -58,14 +60,7 @@ struct StaticMatrix {
     requires(H == W)
     {
         StaticMatrix res;
-        T one;
-        if constexpr (requires {
-                          { T::one() } -> std::convertible_to<T>;
-                      }) {
-            one = T::one();
-        } else {
-            one = T(1);
-        }
+        const T one = multiplicative_identity<T>();
         for (int i = 0; i < H; ++i) res[i][i] = one;
         return res;
     }

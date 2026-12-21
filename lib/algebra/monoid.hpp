@@ -10,6 +10,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "algebra/identity.hpp"
 #include "number_theory/hash_int.hpp"
 
 /// @file
@@ -208,7 +209,8 @@ struct MinCount {
 };
 
 /// @brief 和モノイド
-/// @details `T()` を単位元にする。整数から作れない `StaticMatrix` などでも行列和のモノイドになる。
+/// @details 単位元は `additive_identity<T>()`（`T()`）。整数から作れない `StaticMatrix`
+/// などでも行列和のモノイドになる。
 /// @tparam T 要素の型
 /// @complexity 各演算は `T` の加算 1 回
 template <class T>
@@ -218,7 +220,7 @@ struct Add {
     using value_type = T;
     /// @brief 加法単位元 `T()` を返す
     /// @complexity `T()` の構築 1 回
-    static constexpr T id() { return T(); }
+    static constexpr T id() { return additive_identity<T>(); }
     /// @brief lhs+rhsを返す
     /// @complexity `T` の加算 1 回
     static constexpr T op(const T &lhs, const T &rhs) { return lhs + rhs; }
@@ -248,7 +250,8 @@ struct Add<std::array<T, N>> {
 };
 
 /// @brief 積モノイド
-/// @details `T` が引数なしの `T::identity()` を持てばそれを単位元にする。`StaticMatrix` なら行列積のモノイドになる。
+/// @details 単位元は `multiplicative_identity<T>()`（`T::identity()`・`T::one()`・`T(1)` の順）。`StaticMatrix` なら
+///          行列積のモノイドになる。
 /// @tparam T 要素の型
 /// @complexity 各演算は `T` の乗算 1 回
 template <class T>
@@ -256,15 +259,9 @@ struct Mul {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
-    /// @brief 乗法単位元（`T::identity()` があればそれ、なければ `T(1)`）を返す
-    /// @complexity `T::identity()` の計算量、なければ $O(1)$
-    static constexpr T id() {
-        if constexpr (requires {
-                          { T::identity() } -> std::convertible_to<T>;
-                      })
-            return T::identity();
-        else return T(1);
-    }
+    /// @brief 乗法単位元（`T::identity()`・`T::one()`・`T(1)` の順）を返す
+    /// @complexity `multiplicative_identity<T>()` 1 回
+    static constexpr T id() { return multiplicative_identity<T>(); }
     /// @brief `lhs * rhs` を返す
     /// @complexity `T` の乗算 1 回
     static constexpr T op(const T &lhs, const T &rhs) { return lhs * rhs; }
@@ -618,7 +615,7 @@ struct Affine {
     using value_type = P;
     /// @brief 恒等変換を返す
     /// @complexity $O(1)$
-    static constexpr P id() { return P(T(1), T(0)); }
+    static constexpr P id() { return P(multiplicative_identity<T>(), additive_identity<T>()); }
     /// @brief 合成 $lhs \circ rhs$（先に rhs、次に lhs を適用）を返す
     /// @complexity $O(1)$
     static constexpr P op(const P &lhs, const P &rhs) {

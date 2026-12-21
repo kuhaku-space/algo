@@ -7,13 +7,15 @@
 #include <initializer_list>
 #include <iostream>
 #include <type_traits>
+#include "algebra/identity.hpp"
 #include "linear_algebra/static_matrix.hpp"
 
 /// @brief 大きさがコンパイル時に決まる上三角行列の四則演算・累乗
 /// @details 対角成分より上の $n(n+1)/2$ 個だけを `std::array` に行優先で詰めて持つ。積は $i\leq k\leq j$ の項だけを
 /// 計算するので、乗算回数が `StaticMatrix` の約 $1/6$ になる。上三角行列どうしの和・差・積は上三角行列なので、
 /// 遷移が後ろの状態へしか進まない DP の遷移行列をセグメント木に載せる用途に向く。
-/// `T` には `+`・`*` が要り、`T()` を加法単位元、`T::one()` があればそれを、無ければ `T(1)` を乗法単位元とする。
+/// `T` には `+`・`*` が要り、`T()` を加法単位元、`multiplicative_identity<T>()`
+/// (`T::identity()`・`T::one()`・`T(1)` の順) を乗法単位元とする。
 /// 差・符号反転には `-`、スカラー除算には `/` が要る
 /// @tparam T 要素の型
 /// @tparam N 行数・列数
@@ -73,7 +75,7 @@ struct StaticUpperTriangularMatrix {
     /// @complexity $O(n^2)$
     static constexpr StaticUpperTriangularMatrix identity() {
         StaticUpperTriangularMatrix res;
-        const T one = identity_element();
+        const T one = multiplicative_identity<T>();
         for (int i = 0; i < N; ++i) res.a[offset(i)] = one;
         return res;
     }
@@ -261,7 +263,7 @@ struct StaticUpperTriangularMatrix {
     /// @details 0 次なら乗法単位元を返す
     /// @complexity $O(n)$
     constexpr T det() const {
-        T res = identity_element();
+        T res = multiplicative_identity<T>();
         for (int i = 0; i < N; ++i) res *= a[offset(i)];
         return res;
     }
@@ -317,13 +319,4 @@ struct StaticUpperTriangularMatrix {
 
     // i 行目の対角成分の位置
     static constexpr int offset(int i) { return i * N - i * (i - 1) / 2; }
-    static constexpr T identity_element() {
-        if constexpr (requires {
-                          { T::one() } -> std::convertible_to<T>;
-                      }) {
-            return T::one();
-        } else {
-            return T(1);
-        }
-    }
 };

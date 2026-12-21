@@ -13,6 +13,9 @@ struct sl2 {
     /// デフォルト構築で単位行列
     sl2() : a{{{Mint(1), Mint(0)}, {Mint(0), Mint(1)}}} {}
 
+    /// 乗法単位元（`multiplicative_identity` が使う）
+    static sl2 identity() { return sl2(); }
+
     sl2 operator*(const sl2 &rhs) const {
         sl2 res;
         for (int i = 0; i < 2; ++i) {
