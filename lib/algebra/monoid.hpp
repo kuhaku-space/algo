@@ -207,19 +207,20 @@ struct MinCount {
 };
 
 /// @brief 和モノイド
+/// @details `T()` を単位元にする。整数から作れない `StaticMatrix` などでも行列和のモノイドになる。
 /// @tparam T 要素の型
-/// @complexity 各演算 $O(1)$
+/// @complexity 各演算は `T` の加算 1 回
 template <class T>
 struct Add {
     /// @brief 値型
     /// @complexity 型エイリアスで実行時計算量はない
     using value_type = T;
-    /// @brief 加法単位元0を返す
-    /// @complexity $O(1)$
-    static constexpr T id() noexcept { return T(0); }
+    /// @brief 加法単位元 `T()` を返す
+    /// @complexity `T()` の構築 1 回
+    static constexpr T id() { return T(); }
     /// @brief lhs+rhsを返す
-    /// @complexity $O(1)$
-    static constexpr T op(const T &lhs, const T &rhs) noexcept { return lhs + rhs; }
+    /// @complexity `T` の加算 1 回
+    static constexpr T op(const T &lhs, const T &rhs) { return lhs + rhs; }
 };
 
 /// @brief 積モノイド
