@@ -174,12 +174,7 @@ struct StaticLowerTriangularMatrix {
     /// @complexity $O(n^3)$ (乗算は約 $n^3/6$ 回)
     constexpr StaticLowerTriangularMatrix operator*(const StaticLowerTriangularMatrix &rhs) const {
         StaticLowerTriangularMatrix res;
-        if constexpr (requires(const T &e) {
-                          { T::mod() } -> std::convertible_to<int>;
-                          { e.val() } -> std::same_as<unsigned int>;
-                          T::raw(0);
-                      }) {
-            // 32 ビットの modint は積を 64 ビットで溜め、溢れる前にだけ剰余を取る
+        if constexpr (is_modint32) {
             const std::uint64_t m = T::mod(), sq = (m - 1) * (m - 1);
             const std::uint64_t chunk = sq == 0 ? N + 1 : (~std::uint64_t(0) - m) / sq;
             std::array<std::uint64_t, N> acc;
@@ -238,9 +233,23 @@ struct StaticLowerTriangularMatrix {
     /// @complexity $O(n^2)$
     constexpr std::array<T, N> operator*(const std::array<T, N> &rhs) const {
         std::array<T, N> res{};
-        for (int i = 0; i < N; ++i) {
-            const int oi = offset(i);
-            for (int j = 0; j <= i; ++j) res[i] += a[oi + j] * rhs[j];
+        if constexpr (is_modint32) {
+            const std::uint64_t m = T::mod(), sq = (m - 1) * (m - 1);
+            const std::uint64_t chunk = sq == 0 ? N + 1 : (~std::uint64_t(0) - m) / sq;
+            for (int i = 0; i < N; ++i) {
+                const int oi = offset(i);
+                std::uint64_t acc = 0, cnt = 0;
+                for (int j = 0; j <= i; ++j) {
+                    acc += std::uint64_t(a[oi + j].val()) * rhs[j].val();
+                    if (++cnt == chunk) acc %= m, cnt = 0;
+                }
+                res[i] = T::raw(acc % m);
+            }
+        } else {
+            for (int i = 0; i < N; ++i) {
+                const int oi = offset(i);
+                for (int j = 0; j <= i; ++j) res[i] += a[oi + j] * rhs[j];
+            }
         }
         return res;
     }
@@ -248,9 +257,26 @@ struct StaticLowerTriangularMatrix {
     /// @complexity $O(n^2)$
     friend constexpr std::array<T, N> operator*(const std::array<T, N> &lhs, const StaticLowerTriangularMatrix &m) {
         std::array<T, N> res{};
-        for (int i = 0; i < N; ++i) {
-            const int oi = offset(i);
-            for (int j = 0; j <= i; ++j) res[j] += lhs[i] * m.a[oi + j];
+        if constexpr (is_modint32) {
+            const std::uint64_t md = T::mod(), sq = (md - 1) * (md - 1);
+            const std::uint64_t chunk = sq == 0 ? N + 1 : (~std::uint64_t(0) - md) / sq;
+            std::array<std::uint64_t, N> acc{};
+            std::uint64_t cnt = 0;
+            for (int i = 0; i < N; ++i) {
+                const std::uint64_t l = lhs[i].val();
+                const int oi = offset(i);
+                for (int j = 0; j <= i; ++j) acc[j] += l * m.a[oi + j].val();
+                if (++cnt == chunk) {
+                    for (int j = 0; j <= i; ++j) acc[j] %= md;
+                    cnt = 0;
+                }
+            }
+            for (int j = 0; j < N; ++j) res[j] = T::raw(acc[j] % md);
+        } else {
+            for (int i = 0; i < N; ++i) {
+                const int oi = offset(i);
+                for (int j = 0; j <= i; ++j) res[j] += lhs[i] * m.a[oi + j];
+            }
         }
         return res;
     }
@@ -327,6 +353,12 @@ struct StaticLowerTriangularMatrix {
 
   private:
     static constexpr int S = N * (N + 1) / 2;
+    // 32 ビットの modint は積を 64 ビットで溜め、溢れる前にだけ剰余を取る
+    static constexpr bool is_modint32 = requires(const T &e) {
+        { T::mod() } -> std::convertible_to<int>;
+        { e.val() } -> std::same_as<unsigned int>;
+        T::raw(0);
+    };
 
     std::array<T, S> a{};
 
