@@ -10,7 +10,7 @@ int main(void) {
     int n;
     std::cin >> n;
     EdgeInput<int> ei(n - 1, 0);
-    auto g = ei.to_undirected(n);
+    auto g = ei.to_undirected<std::int64_t>(n);
     auto d = tree_info<std::int64_t>(g, 0).dist;
     int st = std::max_element(d.begin(), d.end()) - d.begin();
     auto t = tree_info<std::int64_t>(g, st);
