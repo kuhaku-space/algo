@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 #include "string/misc.hpp"
-#include "template/vector.hpp"
 
 int main(void) {
     while (true) {
@@ -14,7 +13,7 @@ int main(void) {
         if (!n) break;
         std::vector<int> a(n);
         for (auto &e : a) std::cin >> e;
-        Dec >> a;
+        for (auto &e : a) --e;
         int ans = n;
         for (int i = 0; i < n; ++i) {
             auto b = a;

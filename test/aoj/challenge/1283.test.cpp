@@ -1,12 +1,15 @@
 // competitive-verifier: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/1283
 // competitive-verifier: ERROR 0.00001
 #include <algorithm>
+#include <iomanip>
 #include <iostream>
 #include <vector>
 #include "geometry/polygon.hpp"
-#include "template/sonic.hpp"
 
 int main(void) {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+    std::cout << std::fixed << std::setprecision(20);
     int n;
     while (std::cin >> n && n > 0) {
         Polygon<long double> poly(n);

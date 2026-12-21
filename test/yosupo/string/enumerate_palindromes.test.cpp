@@ -2,7 +2,6 @@
 #include <iostream>
 #include <string>
 #include "string/manacher.hpp"
-#include "template/vector.hpp"
 
 int main(void) {
     std::string s;
@@ -18,7 +17,7 @@ int main(void) {
     auto ans = ma.get();
     ans.erase(ans.begin());
     ans.pop_back();
-    Dec >> ans;
+    for (auto &e : ans) --e;
     for (int i = 0; i < (int)ans.size(); ++i) std::cout << ans[i] << (i == (int)ans.size() - 1 ? '\n' : ' ');
 
     return 0;
