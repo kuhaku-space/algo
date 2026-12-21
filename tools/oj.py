@@ -5,7 +5,8 @@ Subcommands:
 
 - ``build [--debug] [SRC]``: bundle SRC into main.cpp and compile it, using the
   precompiled bits/stdc++.h when it matches.
-- ``pch``: create the precompiled bits/stdc++.h in workspace/.pch.
+- ``pch``: create the precompiled bits/stdc++.h in workspace/.pch.  build does
+  it by itself, so this is needed only to rebuild it by hand.
 - ``random-check [SRC]``: build SRC, then build and run checker/test.cpp.
 - ``submit [--yes] [SRC]``: submit main.cpp, built from SRC, to the problem of SRC.
   yukicoder takes it through its API.  Elsewhere main.cpp goes to the
@@ -15,16 +16,23 @@ Subcommands:
 Paths other than the library and the PCH are relative to the current
 directory, which mise sets to workspace/.
 
-Parsing bits/stdc++.h dominates build time, hence the PCH.  Rebuild it after
-changing g++ or the flags (``-Winvalid-pch`` warns when it is stale).  The
-optimize pragmas move to the command line to make the PCH usable, so
-optimizations that are not per function (such as IPA) may differ slightly from
-what the judge does.
+Parsing bits/stdc++.h dominates build time, hence the PCH.  A release build
+creates it when it is missing or was made by another g++ or with other base
+flags; it takes the optimize pragmas of the template, and a source with other
+pragmas compiles without it.  The optimize pragmas move to the command line to
+make the PCH usable, so optimizations that are not per function (such as IPA)
+may differ slightly from what the judge does.
+
+Compiling is skipped when the command and the source are those that made the
+current a.out, so ojs right after ojt does not compile again.  The warnings of
+a skipped compile are not shown again.
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
+import hashlib
 import json
 import os
 import re
@@ -44,7 +52,9 @@ LIB = ROOT / "lib"
 PCH = ROOT / "workspace" / ".pch"
 PCH_HEADER = PCH / "bits" / "stdc++.h"
 PCH_GCH = PCH / "bits" / "stdc++.h.gch"
-PCH_FLAGS = PCH / "flags"
+PCH_KEY = PCH / "key.json"
+# Beside the output: what made it, to skip compiling when nothing changed.
+BUILD_KEY_SUFFIX = ".hash"
 
 # Prefer the GCC the judges use; fall back to the default g++ where it is not installed.
 CXX = "g++-15" if shutil.which("g++-15") else "g++"
@@ -198,16 +208,58 @@ def bundle(src: Path) -> str:
     return clean_bundled(result.stdout)
 
 
+@functools.cache
+def compiler_id() -> str:
+    """The first line of ``CXX --version``, which names the package version too."""
+    result = run([CXX, "--version"], capture_output=True, text=True)
+    return result.stdout.partition("\n")[0]
+
+
+def build_key(cmd: Sequence[str | Path], source: str) -> str:
+    """A digest of what decides the output: the compiler, the command and the source."""
+    data = json.dumps([compiler_id(), [str(c) for c in cmd], source])
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def is_built(out: Path, key: str) -> bool:
+    """Whether out exists, unchanged since it was built from key."""
+    try:
+        saved = json.loads(Path(f"{out}{BUILD_KEY_SUFFIX}").read_text())
+        st = out.stat()
+    except (OSError, json.JSONDecodeError):
+        return False
+    return saved == {"key": key, "mtime_ns": st.st_mtime_ns, "size": st.st_size}
+
+
+def save_build_key(out: Path, key: str) -> None:
+    st = out.stat()
+    record = {"key": key, "mtime_ns": st.st_mtime_ns, "size": st.st_size}
+    Path(f"{out}{BUILD_KEY_SUFFIX}").write_text(json.dumps(record) + "\n")
+
+
 def compile_cxx(
     args: Sequence[str | Path],
     *,
+    source: str,
     debug: bool = False,
     cwd: Path | None = None,
     stdin: str | None = None,
 ) -> None:
-    """Compile and link with the shared flags; args come last to override them."""
+    """Compile and link to a.out with the shared flags; args come last to override them.
+
+    source is the text compiled, read from a file in args or given as stdin.
+    Compiling is skipped when a.out was built from the same command and source.
+    """
     opt_flags = DEBUG_FLAGS if debug else RELEASE_FLAGS
-    run([CXX, *CXX_FLAGS, *opt_flags, *LINK_FLAGS, *args], cwd=cwd, input=stdin, text=True)
+    cmd = [CXX, *CXX_FLAGS, *opt_flags, *LINK_FLAGS, *args]
+    out = (cwd or Path()) / "a.out"
+    key = build_key(cmd, source)
+    if is_built(out, key):
+        print("変更が無いのでコンパイルを省略しました。", file=sys.stderr)
+        return
+    Path(f"{out}{BUILD_KEY_SUFFIX}").unlink(missing_ok=True)
+    run(cmd, cwd=cwd, input=stdin, text=True)
+    save_build_key(out, key)
 
 
 def raise_stack_limit() -> None:
@@ -219,10 +271,51 @@ def raise_stack_limit() -> None:
     resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))
 
 
-def pch_matches(flags: Sequence[str]) -> bool:
-    if not PCH_GCH.is_file() or not PCH_FLAGS.is_file():
-        return False
-    return PCH_FLAGS.read_text().split() == list(flags)
+def pch_key(pragma: Sequence[str]) -> dict[str, object]:
+    """What a PCH must have been made with to be used: GCC rejects it otherwise."""
+    return {
+        "compiler": compiler_id(),
+        "flags": [*CXX_FLAGS, *RELEASE_FLAGS],
+        "pragma": list(pragma),
+    }
+
+
+def saved_pch_key(path: Path = PCH_KEY) -> dict[str, object] | None:
+    if not PCH_GCH.is_file():
+        return None
+    try:
+        saved = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    return saved if isinstance(saved, dict) else None
+
+
+def pch_matches(flags: Sequence[str], path: Path = PCH_KEY) -> bool:
+    return saved_pch_key(path) == pch_key(flags)
+
+
+def pch_is_current(path: Path = PCH_KEY) -> bool:
+    """Whether the PCH was made by this g++ with the base flags, whatever its pragmas."""
+    saved = saved_pch_key(path)
+    pragma = saved and saved.get("pragma")
+    return isinstance(pragma, list) and saved == pch_key(pragma)
+
+
+def ensure_pch() -> None:
+    """Create the PCH when it is missing or stale, warning instead of failing."""
+    if pch_is_current():
+        return
+    print(
+        "PCH を作成します（十数秒かかります。g++ かフラグが変わるまで再作成しません）。",
+        file=sys.stderr,
+    )
+    try:
+        pch()
+    except TaskError as e:
+        print(
+            f"警告: PCH を作成できませんでした（{e}）。PCH なしでコンパイルします。",
+            file=sys.stderr,
+        )
 
 
 # --- subcommands -----------------------------------------------------------
@@ -233,13 +326,16 @@ def build(src: Path, *, debug: bool = False) -> None:
     main = Path("main.cpp")
     main.write_text(source)
     flags = pragma_flags(source)
+    if not debug:
+        ensure_pch()
     if not debug and pch_matches(flags):
         # main.cpp is submitted as is; the compiler reads a copy without the
         # pragmas, with #line keeping diagnostics pointing at main.cpp.
         stdin = '#line 1 "main.cpp"\n' + strip_preamble_pragmas(source)
-        compile_cxx(["-I", PCH, "-Winvalid-pch", *flags, "-x", "c++", "-"], stdin=stdin)
+        args = ["-I", PCH, "-Winvalid-pch", *flags, "-x", "c++", "-"]
+        compile_cxx(args, source=stdin, stdin=stdin)
     else:
-        compile_cxx([main], debug=debug)
+        compile_cxx([main], source=source, debug=debug)
 
 
 def find_stdcxx_header() -> Path:
@@ -261,23 +357,25 @@ def pch() -> None:
     # Use the template's pragmas; build uses the PCH only when they match.
     flags = pragma_flags(bundle(Path("template/template.cpp")))
     header = find_stdcxx_header()
-    PCH_FLAGS.unlink(missing_ok=True)
+    PCH_KEY.unlink(missing_ok=True)
     # Keep the plain header beside the PCH so it is read when the PCH is rejected.
     PCH_HEADER.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(header, PCH_HEADER)
     run([CXX, *CXX_FLAGS, *RELEASE_FLAGS, *flags, "-x", "c++-header", PCH_HEADER, "-o", PCH_GCH])
-    PCH_FLAGS.write_text(" ".join(flags) + "\n")
+    PCH_KEY.write_text(json.dumps(pch_key(flags)) + "\n")
     print(f"PCH を作成しました: {PCH}（optimize pragma 由来のフラグ: {' '.join(flags) or 'なし'}）")
 
 
 def random_check(src: Path) -> None:
-    Path("main.cpp").write_text(bundle(src))
-    compile_cxx(["main.cpp"])
+    source = bundle(src)
+    Path("main.cpp").write_text(source)
+    compile_cxx(["main.cpp"], source=source)
     checker = Path("checker")
     test_dir = checker / "test"
     test_dir.mkdir(parents=True, exist_ok=True)
-    (test_dir / "main.cpp").write_text(bundle(checker / "test.cpp"))
-    compile_cxx(["main.cpp"], cwd=test_dir)
+    checker_source = bundle(checker / "test.cpp")
+    (test_dir / "main.cpp").write_text(checker_source)
+    compile_cxx(["main.cpp"], source=checker_source, cwd=test_dir)
     raise_stack_limit()
     run(["./a.out"], cwd=test_dir)
 
