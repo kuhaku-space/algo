@@ -46,19 +46,6 @@ constexpr bool chmin(T &a, const Us &...bs) {
 // 2 つ足しても溢れない大きな値。inf<int> は 1073741823、inf<std::int64_t> は 4611686018427387903。
 template <class T>
 constexpr T inf = std::numeric_limits<T>::max() / 2;
-// main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
-struct Sonic {
-    Sonic() {
-        std::ios::sync_with_stdio(false);
-        std::cin.tie(nullptr);
-        std::cout << std::fixed << std::setprecision(20);
-    }
-
-    // インタラクティブ問題用: 入力を読む前に出力を flush する。
-    void interactive() const { std::cin.tie(&std::cout); }
-    // 小数を出す桁数を n にする。
-    void precision(int n) const { std::cout << std::setprecision(n); }
-} sonic;
 namespace internal {
 // x の値すべてに f を適用する。範囲・pair・tuple の中へは再帰的に入る。
 template <class T, class F>
@@ -119,81 +106,93 @@ struct unique_impl {
     }
 };
 inline constexpr unique_impl Uniq;
-// 入れ子になった型どうしで呼び合うので、定義の前にすべて宣言する。
-template <class T, class U>
-std::istream &operator>>(std::istream &is, std::pair<T, U> &p);
-template <class... Ts>
-std::istream &operator>>(std::istream &is, std::tuple<Ts...> &t);
-template <class T, std::size_t N>
-std::istream &operator>>(std::istream &is, std::array<T, N> &a);
-template <class T>
-std::istream &operator>>(std::istream &is, std::vector<T> &v);
-template <class T, class U>
-std::istream &operator>>(std::istream &is, std::pair<T, U> &p) {
-    return is >> p.first >> p.second;
-}
-template <class... Ts>
-std::istream &operator>>(std::istream &is, std::tuple<Ts...> &t) {
-    std::apply([&](auto &...e) { (is >> ... >> e); }, t);
-    return is;
-}
-template <class T, std::size_t N>
-std::istream &operator>>(std::istream &is, std::array<T, N> &a) {
-    for (T &e : a) is >> e;
-    return is;
-}
-template <class T>
-std::istream &operator>>(std::istream &is, std::vector<T> &v) {
-    for (T &e : v) is >> e;
-    return is;
-}
-template <class T, class U>
-std::ostream &operator<<(std::ostream &os, const std::pair<T, U> &p) {
-    return os << p.first << ' ' << p.second;
-}
-// 要素を空白区切りで出す。vector<vector<T>> のように要素も vector なら改行で区切る。
-template <class T>
-std::ostream &operator<<(std::ostream &os, const std::vector<T> &v) {
-    constexpr char sep = std::ranges::range<T> && !std::is_convertible_v<T, std::string_view> ? '\n' : ' ';
-    for (auto it = v.begin(); it != v.end(); ++it) {
-        if (it != v.begin()) os << sep;
-        os << *it;
+// 入出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
+// io.input(a, b) は a, b を読み、io.println(a, b) は空白区切りで出して改行する。io.debug は標準エラー出力に出す。
+// vector・set・array・map などの範囲、pair・tuple、それらの入れ子も読み書きできる。
+// 出すときは範囲・pair・tuple を空白区切りにし、vector<vector<T>> のように要素も範囲なら改行で区切る。
+struct IO {
+    IO() {
+        std::ios::sync_with_stdio(false);
+        std::cin.tie(nullptr);
+        std::cout << std::fixed << std::setprecision(20);
     }
-    return os;
-}
+
+    // インタラクティブ問題用: 入力を読む前に出力を flush する。
+    void interactive() const { std::cin.tie(&std::cout); }
+    // 小数を出す桁数を n にする。
+    void precision(int n) const { std::cout << std::setprecision(n); }
+
+    template <class... Ts>
+    void input(Ts &...a) const {
+        (read(std::cin, a), ...);
+    }
+    // 引数なしなら改行だけを出す。
+    template <class... Ts>
+    void println(const Ts &...a) const {
+        print_joined(std::cout, a...) << '\n';
+    }
+    template <class... Ts>
+    void debug(const Ts &...a) const {
+        print_joined(std::cerr, a...) << '\n';
+    }
+
+    // ok なら Yes、そうでなければ No を出す。no は逆。YES・NO は大文字で、takahashi・aoki は Takahashi か Aoki を出す。
+    void yes(bool ok = true) const { println(ok ? "Yes" : "No"); }
+    void no(bool ok = true) const { yes(!ok); }
+    void YES(bool ok = true) const { println(ok ? "YES" : "NO"); }
+    void NO(bool ok = true) const { YES(!ok); }
+    void takahashi(bool ok = true) const { println(ok ? "Takahashi" : "Aoki"); }
+    void aoki(bool ok = true) const { takahashi(!ok); }
+
+  private:
+    // >> で読めない範囲・pair・tuple は要素ごとに読む。
+    template <class T>
+    static void read(std::istream &is, T &x) {
+        if constexpr (requires { is >> x; }) {
+            is >> x;
+        } else if constexpr (std::ranges::range<T>) {
+            for (auto &e : x) read(is, e);
+        } else {
+            std::apply([&](auto &...e) { (read(is, e), ...); }, x);
+        }
+    }
+    // << で出せない範囲・pair・tuple は要素ごとに出す。
+    template <class T>
+    static void write(std::ostream &os, const T &x) {
+        if constexpr (requires { os << x; }) {
+            os << x;
+        } else if constexpr (std::ranges::range<const T>) {
+            using E = std::ranges::range_value_t<const T>;
+            constexpr bool nested = !requires(const E &e) { os << e; } && std::ranges::range<const E>;
+            bool first = true;
+            for (const auto &e : x) {
+                if (!first) os << (nested ? '\n' : ' ');
+                first = false;
+                write(os, e);
+            }
+        } else {
+            std::apply([&](const auto &...e) { print_joined(os, e...); }, x);
+        }
+    }
+    template <class... Ts>
+    static std::ostream &print_joined(std::ostream &os, const Ts &...a) {
+        [[maybe_unused]] bool first = true;
+        ((first ? os : os << ' ', write(os, a), first = false), ...);
+        return os;
+    }
+};
+inline IO io;
 // INT(n, m); のように宣言と入力をまとめて書く。VEC(int, a, n); は長さ n の vector<int> a を読む。
 // VEC の型に , を含むとき（pair<int, int> など）は using で別名を付けて渡す。
-template <class... Ts>
-void input(Ts &...a) {
-    (std::cin >> ... >> a);
-}
 #define INT(...)     \
     int __VA_ARGS__; \
-    input(__VA_ARGS__)
+    io.input(__VA_ARGS__)
 #define LL(...)     \
     ll __VA_ARGS__; \
-    input(__VA_ARGS__)
+    io.input(__VA_ARGS__)
 #define STR(...)             \
     std::string __VA_ARGS__; \
-    input(__VA_ARGS__)
+    io.input(__VA_ARGS__)
 #define VEC(type, name, size)     \
     std::vector<type> name(size); \
-    input(name)
-// co(a, b, c) は空白区切りで出して改行する。co() は改行だけを出す。
-inline void co() { std::cout << '\n'; }
-template <class Head, class... Tail>
-void co(Head &&head, Tail &&...tail) {
-    if constexpr (sizeof...(tail) == 0) std::cout << head << '\n';
-    else std::cout << head << ' ', co(std::forward<Tail>(tail)...);
-}
-template <class Head, class... Tail>
-void ce(Head &&head, Tail &&...tail) {
-    if constexpr (sizeof...(tail) == 0) std::cerr << head << '\n';
-    else std::cerr << head << ' ', ce(std::forward<Tail>(tail)...);
-}
-void Yes(bool is_correct = true) { std::cout << (is_correct ? "Yes\n" : "No\n"); }
-void No(bool is_not_correct = true) { Yes(!is_not_correct); }
-void YES(bool is_correct = true) { std::cout << (is_correct ? "YES\n" : "NO\n"); }
-void NO(bool is_not_correct = true) { YES(!is_not_correct); }
-void Takahashi(bool is_correct = true) { std::cout << (is_correct ? "Takahashi" : "Aoki") << '\n'; }
-void Aoki(bool is_not_correct = true) { Takahashi(!is_not_correct); }
+    io.input(name)
