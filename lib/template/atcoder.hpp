@@ -73,6 +73,22 @@ struct unique_impl {
     }
 };
 inline constexpr unique_impl Uniq;
+// sorted(v) は v を昇順に並べたコピーを返し、v は変えない。rsorted は降順、uniqued は昇順に並べて重複を除く。
+template <std::ranges::random_access_range R>
+constexpr R sorted(R v) {
+    Sort >> v;
+    return v;
+}
+template <std::ranges::random_access_range R>
+constexpr R rsorted(R v) {
+    RSort >> v;
+    return v;
+}
+template <std::ranges::random_access_range R>
+constexpr R uniqued(R v) {
+    Uniq >> v;
+    return v;
+}
 // 入出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
 // io.input(a, b) は a, b を読み、io.println(a, b) は空白区切りで出して改行する。io.debug は標準エラー出力に出す。
 // io.input_index は 1-indexed の添字を読んで 0-indexed にし（整数から 1 を引く）、
