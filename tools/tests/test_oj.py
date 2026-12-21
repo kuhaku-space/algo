@@ -1,20 +1,29 @@
 from __future__ import annotations
 
 import json
+import os
 import stat
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import oj
 from oj import (
+    build_key,
     clean_bundled,
+    is_built,
     load_token,
     optimize_option_to_flag,
+    pch_is_current,
+    pch_key,
+    pch_matches,
     pragma_flags,
     problem_url,
+    save_build_key,
     save_token,
     strip_preamble_pragmas,
     submit_page,
@@ -171,6 +180,79 @@ class TokenTest(unittest.TestCase):
         self.path.parent.mkdir()
         self.path.write_text("{")
         self.assertIsNone(load_token(self.path))
+
+
+class BuildKeyTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name) / "a.out"
+        patcher = mock.patch.object(oj, "compiler_id", return_value="g++ 13.3.0")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_depends_on_compiler_command_and_source(self) -> None:
+        key = build_key(["g++", "-O2", "-"], "int main() {}")
+        self.assertEqual(key, build_key(["g++", "-O2", "-"], "int main() {}"))
+        self.assertNotEqual(key, build_key(["g++", "-O1", "-"], "int main() {}"))
+        self.assertNotEqual(key, build_key(["g++", "-O2", "-"], "int main() { }"))
+        with mock.patch.object(oj, "compiler_id", return_value="g++ 15.1.0"):
+            self.assertNotEqual(key, build_key(["g++", "-O2", "-"], "int main() {}"))
+
+    def test_built_until_output_or_key_changes(self) -> None:
+        self.assertFalse(is_built(self.out, "k"))
+        self.out.write_bytes(b"binary")
+        self.assertFalse(is_built(self.out, "k"))
+        save_build_key(self.out, "k")
+        self.assertTrue(is_built(self.out, "k"))
+        self.assertFalse(is_built(self.out, "other"))
+        st = self.out.stat()
+        os.utime(self.out, ns=(st.st_atime_ns, st.st_mtime_ns + 1))
+        self.assertFalse(is_built(self.out, "k"))
+
+    def test_missing_output_or_broken_record(self) -> None:
+        self.out.write_bytes(b"binary")
+        save_build_key(self.out, "k")
+        Path(f"{self.out}.hash").write_text("{")
+        self.assertFalse(is_built(self.out, "k"))
+        save_build_key(self.out, "k")
+        self.out.unlink()
+        self.assertFalse(is_built(self.out, "k"))
+
+
+class PchKeyTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        gch = Path(tmp.name) / "stdc++.h.gch"
+        gch.write_bytes(b"")
+        self.key = Path(tmp.name) / "key.json"
+        for target, value in [("PCH_GCH", gch), ("compiler_id", mock.Mock(return_value="g++ 13"))]:
+            patcher = mock.patch.object(oj, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_matches_only_same_pragmas(self) -> None:
+        self.key.write_text(json.dumps(pch_key(["-Ofast"])))
+        self.assertTrue(pch_matches(["-Ofast"], self.key))
+        self.assertFalse(pch_matches(["-O3"], self.key))
+        self.assertTrue(pch_is_current(self.key))
+
+    def test_stale_after_compiler_or_flags_change(self) -> None:
+        self.key.write_text(json.dumps(pch_key(["-Ofast"])))
+        with mock.patch.object(oj, "compiler_id", return_value="g++ 15"):
+            self.assertFalse(pch_is_current(self.key))
+        with mock.patch.object(oj, "RELEASE_FLAGS", ["-O3"]):
+            self.assertFalse(pch_is_current(self.key))
+
+    def test_missing_or_old_format(self) -> None:
+        self.assertFalse(pch_is_current(self.key))
+        self.key.write_text("-Ofast -ffast-math\n")  # the old flags file
+        self.assertFalse(pch_is_current(self.key))
+        self.assertFalse(pch_matches(["-Ofast", "-ffast-math"], self.key))
+        self.key.write_text(json.dumps(pch_key([])))
+        oj.PCH_GCH.unlink()
+        self.assertFalse(pch_is_current(self.key))
 
 
 if __name__ == "__main__":

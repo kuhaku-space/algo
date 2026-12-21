@@ -197,7 +197,7 @@ alias = "ojc"
 dir = "{{config_root}}/workspace"
 run = """
 #!/bin/bash
-rm -rf main.cpp a.out test/ checker/test/main.cpp checker/test/a.out
+rm -rf main.cpp a.out a.out.hash test/ checker/test/main.cpp checker/test/a.out checker/test/a.out.hash
 echo "クリーンアップしました。"
 """
 
@@ -217,7 +217,7 @@ exec python3 "{{config_root}}/tools/oj.py" build "${args[@]}" "$usage_src"
 """
 
 [tasks.pch]
-description = "build を速くする bits/stdc++.h の PCH を workspace/.pch に作る（g++ やフラグを変えたら作り直す）"
+description = "bits/stdc++.h の PCH を workspace/.pch に作り直す（無いときや g++・フラグが変わったときは build が自動で作る）"
 dir = "{{config_root}}/workspace"
 run = 'python3 "{{config_root}}/tools/oj.py" pch'
 
