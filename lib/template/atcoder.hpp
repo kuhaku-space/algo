@@ -46,6 +46,7 @@ constexpr bool chmin(T &a, const Us &...bs) {
 // 2 つ足しても溢れない大きな値。inf<int> は 1073741823、inf<std::int64_t> は 4611686018427387903。
 template <class T>
 constexpr T inf = std::numeric_limits<T>::max() / 2;
+// main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
 struct Sonic {
     Sonic() {
         std::ios::sync_with_stdio(false);
@@ -53,7 +54,10 @@ struct Sonic {
         std::cout << std::fixed << std::setprecision(20);
     }
 
-    constexpr void operator()() const {}
+    // インタラクティブ問題用: 入力を読む前に出力を flush する。
+    void interactive() const { std::cin.tie(&std::cout); }
+    // 小数を出す桁数を n にする。
+    void precision(int n) const { std::cout << std::setprecision(n); }
 } sonic;
 namespace internal {
 // x の値すべてに f を適用する。範囲・pair・tuple の中へは再帰的に入る。
