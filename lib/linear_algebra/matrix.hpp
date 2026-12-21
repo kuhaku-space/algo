@@ -36,6 +36,10 @@ concept field_like = subtractable_and_divisible<T> && !std::is_integral_v<T>;
 /// で逆元を取るので、整数型や `SemiringValue` では使えない (`requires` 節で除く)。`SemiringValue`
 /// を要素にすると半環の行列になる。浮動小数点数では絶対値最大の要素をピボットに選ぶが、零かどうかは `== T(0)`
 /// で判定する
+/// @details 0 行 0 列の行列は大きさを持たないスカラー行列 $cI$ として扱い、加減算・行列積・スカラー倍・符号反転・
+/// ベクトルとの積ではどの大きさの行列とも演算できる。`Matrix()` は零行列 ($c = 0$)、`Matrix::identity()` は単位行列
+/// ($c = 1$) で、`monoid::Add`・`monoid::Mul` の単位元になる。行列式・階数・逆行列などそれ以外の演算では 0 行 0 列の
+/// 行列として扱う
 /// @tparam T 要素の型
 /// @see 大きさがコンパイル時に決まる小さい行列は、ヒープを確保しない `StaticMatrix` の方が速い
 /// @complexity $r\times c$ 行列の加減算・スカラー倍・スカラー除算・転置は $O(rc)$、行列積は
@@ -43,7 +47,7 @@ concept field_like = subtractable_and_divisible<T> && !std::is_integral_v<T>;
 /// $O(n^3)$、k乗は $O(n^3\log k)$
 template <class T>
 struct Matrix {
-    /// @brief 0 行 0 列の行列を作る
+    /// @brief 大きさを持たない零行列 (0 行 0 列) を作る
     /// @complexity $O(1)$
     Matrix() = default;
     /// @brief `n` 行 `n` 列の零行列を作る
@@ -74,9 +78,15 @@ struct Matrix {
         }
     }
 
+    /// @brief 大きさを持たない単位行列を返す
+    /// @details どの大きさの行列に掛けても値を変えない
+    /// @complexity $O(1)$
+    static Matrix identity() { return scalar(multiplicative_identity<T>()); }
     /// @brief `n` 次の単位行列を返す
+    /// @details `n` が 0 なら大きさを持たない単位行列を返す
     /// @complexity $O(n^2)$
     static Matrix identity(int n) {
+        if (n == 0) return identity();
         Matrix res(n, n);
         const T one = multiplicative_identity<T>();
         for (int i = 0; i < n; ++i) res[i][i] = one;
@@ -98,15 +108,29 @@ struct Matrix {
     std::span<T> operator[](int i) { return {a.data() + (std::size_t)i * w, (std::size_t)w}; }
 
     /// @brief 同じ大きさの行列 `rhs` を要素ごとに加算する
+    /// @details 片方が大きさを持たないスカラー行列 $cI$ なら、もう片方の対角成分に $c$ を足す
+    /// @pre 同じ大きさであること。スカラー行列 $cI$ ($c\neq 0$) と足すなら正方行列であること (`assert`)
     /// @complexity $O(rc)$
     Matrix &operator+=(const Matrix &rhs) {
+        if (rhs.is_scalar()) return add_diagonal(rhs.diag);
+        if (is_scalar()) {
+            const T x = diag;
+            return (*this = rhs).add_diagonal(x);
+        }
         assert(h == rhs.h && w == rhs.w);
         for (std::size_t i = 0; i < a.size(); ++i) a[i] += rhs.a[i];
         return *this;
     }
     /// @brief 同じ大きさの行列 `rhs` を要素ごとに減算する
+    /// @details 片方が大きさを持たないスカラー行列なら `+=` と同様に対角成分で計算する
+    /// @pre 同じ大きさであること。スカラー行列 $cI$ ($c\neq 0$) と引くなら正方行列であること (`assert`)
     /// @complexity $O(rc)$
     Matrix &operator-=(const Matrix &rhs) {
+        if (rhs.is_scalar()) return add_diagonal(-rhs.diag);
+        if (is_scalar()) {
+            const T x = diag;
+            return (*this = -rhs).add_diagonal(x);
+        }
         assert(h == rhs.h && w == rhs.w);
         for (std::size_t i = 0; i < a.size(); ++i) a[i] -= rhs.a[i];
         return *this;
@@ -117,6 +141,7 @@ struct Matrix {
     /// @brief 全要素を `x` 倍する
     /// @complexity $O(rc)$
     Matrix &operator*=(const T &x) {
+        if (is_scalar()) diag *= x;
         for (auto &e : a) e *= x;
         return *this;
     }
@@ -128,9 +153,11 @@ struct Matrix {
     Matrix &operator/=(const T &x) {
         assert(x != T(0));
         if constexpr (std::is_arithmetic_v<T>) {
+            if (is_scalar()) diag /= x;
             for (auto &e : a) e /= x;
         } else {
             const T inv = T(1) / x;
+            if (is_scalar()) diag *= inv;
             for (auto &e : a) e *= inv;
         }
         return *this;
@@ -140,6 +167,7 @@ struct Matrix {
     /// @complexity $O(rc)$
     Matrix operator-() const {
         Matrix res(*this);
+        if (is_scalar()) res.diag = -diag;
         for (auto &e : res.a) e = -e;
         return res;
     }
@@ -151,9 +179,17 @@ struct Matrix {
     /// @complexity $O(rc)$
     Matrix operator-(const Matrix &rhs) const { return Matrix(*this) -= rhs; }
     /// @brief 行列積を返す
+    /// @details 片方が大きさを持たないスカラー行列 $cI$ なら、もう片方の各要素に $c$ を掛ける
     /// @pre 左辺の列数と右辺の行数が等しいこと (`assert`)
     /// @complexity 左辺を $r\times k$、右辺を $k\times c$ として $O(rkc)$
     Matrix operator*(const Matrix &rhs) const {
+        if (is_scalar()) {
+            if (rhs.is_scalar()) return scalar(diag * rhs.diag);
+            Matrix res(rhs);
+            for (auto &e : res.a) e = diag * e;
+            return res;
+        }
+        if (rhs.is_scalar()) return *this * rhs.diag;
         assert(w == rhs.h);
         const int x = h, y = rhs.w, z = w;
         Matrix res(x, y);
@@ -204,9 +240,15 @@ struct Matrix {
     Matrix operator/(const T &x) const { return Matrix(*this) /= x; }
 
     /// @brief 列ベクトル `rhs` を右から掛けた結果を返す
+    /// @details 大きさを持たないスカラー行列 $cI$ なら各要素に $c$ を掛ける
     /// @pre `rhs` の長さが列数と等しいこと (`assert`)
     /// @complexity $O(rc)$
     std::vector<T> operator*(const std::vector<T> &rhs) const {
+        if (is_scalar()) {
+            std::vector<T> res(rhs);
+            for (auto &e : res) e = diag * e;
+            return res;
+        }
         assert(w == (int)rhs.size());
         std::vector<T> res(h);
         for (int i = 0; i < h; ++i) {
@@ -227,6 +269,7 @@ struct Matrix {
     }
 
     /// @brief 大きさと全要素が等しいかを返す
+    /// @details 大きさを持たないスカラー行列は $c$ が等しいときだけ等しい (大きさを持つ行列とは等しくない)
     /// @complexity $O(rc)$
     bool operator==(const Matrix &rhs) const = default;
 
@@ -416,6 +459,7 @@ struct Matrix {
     /// @brief 転置行列を返す
     /// @complexity $O(rc)$
     Matrix transposed() const {
+        if (is_scalar()) return *this;
         Matrix res(w, h);
         for (int i = 0; i < h; ++i) {
             for (int j = 0; j < w; ++j) res.a[(std::size_t)j * h + i] = a[(std::size_t)i * w + j];
@@ -454,6 +498,27 @@ struct Matrix {
   private:
     int h = 0, w = 0;
     std::vector<T> a;
+    // 0 行 0 列のとき、大きさを持たないスカラー行列 cI の c。それ以外では常に T()
+    T diag = T();
+
+    // 大きさを持たないスカラー行列か
+    bool is_scalar() const { return h == 0 && w == 0; }
+    // 大きさを持たないスカラー行列 xI を返す
+    static Matrix scalar(const T &x) {
+        Matrix res;
+        res.diag = x;
+        return res;
+    }
+    // 対角成分に x を足す。大きさを持たないなら c に足す。x が 0 なら正方行列でなくてよい
+    Matrix &add_diagonal(const T &x) {
+        if (is_scalar()) {
+            diag += x;
+        } else if (!(x == T())) {
+            assert(h == w);
+            for (int i = 0; i < h; ++i) a[(std::size_t)i * w + i] += x;
+        }
+        return *this;
+    }
 
     // 行優先の w 列の配列 b で、c 列目の [from, to) 行目から非零のピボットの行を返す。無ければ -1。
     // 浮動小数点数では絶対値が最大のものを選ぶ

@@ -43,7 +43,6 @@ concept has_multiplicative_identity = requires {
 
 /// @brief 乗法単位元を返す
 /// @details `T::identity()`・`T::one()` の順にあればそれを、どちらも無ければ `T(1)` を返す。
-/// @warning `Matrix` のように `T(1)` が単位元以外を作る型（1 行 1 列の零行列）では正しくない。
 /// @tparam T 値の型
 /// @complexity `T::identity()`・`T::one()`・`T(1)` のうち使うもの 1 回
 template <has_multiplicative_identity T>
