@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -221,6 +222,29 @@ struct Add {
     /// @brief lhs+rhsを返す
     /// @complexity `T` の加算 1 回
     static constexpr T op(const T &lhs, const T &rhs) { return lhs + rhs; }
+};
+
+/// @brief ベクトルの和モノイド
+/// @details 成分ごとの和を取る。行ベクトルか列ベクトルかは作用素で決まる。`Mul<M>` を作用させると行列 `M` を
+///          左から掛け（列ベクトル）、`Rev<Mul<M>>` を作用させると右から掛ける（行ベクトル）。
+/// @tparam T 成分の型
+/// @tparam N 次元
+/// @complexity 各演算 $O(N)$
+template <class T, std::size_t N>
+struct Add<std::array<T, N>> {
+    /// @brief 値型
+    /// @complexity 型エイリアスで実行時計算量はない
+    using value_type = std::array<T, N>;
+    /// @brief 全成分が `T()` の零ベクトルを返す
+    /// @complexity $O(N)$
+    static constexpr value_type id() { return value_type{}; }
+    /// @brief 成分ごとの和を返す
+    /// @complexity $O(N)$
+    static constexpr value_type op(const value_type &lhs, const value_type &rhs) {
+        value_type res;
+        for (std::size_t i = 0; i < N; ++i) res[i] = lhs[i] + rhs[i];
+        return res;
+    }
 };
 
 /// @brief 積モノイド
@@ -603,7 +627,8 @@ struct Affine {
 };
 
 /// @brief モノイドの演算順序を反転するアダプタ
-/// @details 作用は持たない（合成の順序が逆になるので、元の作用を転送すると作用の条件を満たさない）。
+/// @details 元の作用は転送しない（合成の順序が逆になるので作用の条件を満たさない）。`Rev<Mul<T>>` だけは右から
+///          掛ける作用を和に持つ（行ベクトルに行列を掛ける用途）。
 /// @tparam M 元となるモノイド
 /// @complexity 元のモノイドの各演算と同じ
 template <class M>
@@ -823,6 +848,19 @@ struct Action<Mul<T>, Add<U>> {
     /// @brief 各要素に左から `a` を掛ける
     /// @complexity `T` の乗算 1 回
     static constexpr U act(const T &a, const U &x) { return a * x; }
+};
+
+/// @brief 各要素への右からの乗算の、和への作用
+/// @details `Rev<Mul<T>>` の合成 `op(a, b)` は `b * a` なので、右から掛ける作用の条件を満たす。行ベクトルの和
+///          `Add<std::array<U, N>>` に行列を右から掛ける用途に使う。
+/// @tparam T 掛ける値の型
+/// @tparam U 和の型
+/// @complexity `T` の乗算 1 回
+template <class T, class U>
+struct Action<Rev<Mul<T>>, Add<U>> {
+    /// @brief 各要素に右から `a` を掛ける
+    /// @complexity `T` の乗算 1 回
+    static constexpr U act(const T &a, const U &x) { return x * a; }
 };
 
 /// @brief 各要素への乗算の、区間和への作用

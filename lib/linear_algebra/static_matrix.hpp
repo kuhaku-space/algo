@@ -197,6 +197,15 @@ struct StaticMatrix {
         std::copy(rhs.begin(), rhs.end(), v.a.begin());
         return (*this * v).a;
     }
+    /// @brief 長さ `H` の行ベクトル `lhs` に右から掛けた結果を返す
+    /// @complexity $O(HW)$
+    friend constexpr std::array<T, W> operator*(const std::array<T, H> &lhs, const StaticMatrix &m) {
+        std::array<T, W> res{};
+        for (int i = 0; i < H; ++i) {
+            for (int j = 0; j < W; ++j) res[j] += lhs[i] * m.a[i * W + j];
+        }
+        return res;
+    }
 
     /// @brief 対角成分の和を返す
     /// @complexity $O(n)$
