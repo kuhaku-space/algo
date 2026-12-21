@@ -8,5 +8,8 @@ template <class T, class U>
 constexpr bool chmin(T &a, const U &b) {
     return (T)b < a ? a = (T)b, true : false;
 }
-constexpr std::int64_t INF = 1000000000000000003;
-constexpr int Inf = 1000000003;
+// 2 つ足しても溢れない大きな値。inf<int> は 1073741823、inf<std::int64_t> は 4611686018427387903。
+template <class T>
+constexpr T inf = std::numeric_limits<T>::max() / 2;
+constexpr std::int64_t INF = inf<std::int64_t>;
+constexpr int Inf = inf<int>;
