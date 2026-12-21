@@ -75,7 +75,8 @@ struct unique_impl {
 inline constexpr unique_impl Uniq;
 // 入出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
 // io.input(a, b) は a, b を読み、io.println(a, b) は空白区切りで出して改行する。io.debug は標準エラー出力に出す。
-// io.input1 は読んだ整数から 1 を引き、io.println1 は整数に 1 を足して出す（1-indexed と 0-indexed の変換）。
+// io.input_index は 1-indexed の添字を読んで 0-indexed にし（整数から 1 を引く）、
+// io.println_index は 0-indexed の添字を 1-indexed にして出す（整数に 1 を足す）。
 // 1 を足し引きするのは bool・char 以外の整数だけで、文字列や小数はそのまま読み書きする。
 // pair・tuple は整数の要素がすべて変わるので、(u, v, w) の辺に使うと重みも変わる。
 // vector・set・array・map などの範囲、pair・tuple、それらの入れ子も読み書きできる。
@@ -97,7 +98,7 @@ struct IO {
         (read(std::cin, a, 0), ...);
     }
     template <class... Ts>
-    void input1(Ts &...a) const {
+    void input_index(Ts &...a) const {
         (read(std::cin, a, -1), ...);
     }
     // 引数なしなら改行だけを出す。
@@ -106,7 +107,7 @@ struct IO {
         print_joined(std::cout, 0, a...) << '\n';
     }
     template <class... Ts>
-    void println1(const Ts &...a) const {
+    void println_index(const Ts &...a) const {
         print_joined(std::cout, 1, a...) << '\n';
     }
     template <class... Ts>
