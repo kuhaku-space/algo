@@ -16,7 +16,7 @@
 ## 基本
 
 - C++23。全ヘッダの先頭に `#pragma once`。
-- 標準ヘッダは明示的に include する（`<bits/stdc++.h>` や `template/template.hpp` に頼らない）。外してテストが壊れたら、テスト側に include を補う。
+- 標準ヘッダは明示的に include する（`<bits/stdc++.h>` や `template/atcoder.hpp` に頼らない）。外してテストが壊れたら、テスト側に include を補う。
 - SFINAE より concept、サイズは `std::bit_ceil`、円周率は `std::numbers::pi` を使う。
 - コメントは日本語の行コメントだけ。Doxygen は `///`、実装コメントは `//`。
 - 浮動小数点から整数への丸めは `std::llround`（`T(x + 0.5)` は負値で誤る）。
