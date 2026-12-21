@@ -106,71 +106,10 @@ struct unique_impl {
     }
 };
 inline constexpr unique_impl Uniq;
-namespace internal {
-template <class T>
-concept istreamable = requires(std::istream &is, T &x) { is >> x; };
-template <class T>
-concept ostreamable = requires(std::ostream &os, const T &x) { os << x; };
-// x を読む。>> で読めない範囲・pair・tuple は要素ごとに読む。
-template <class T>
-void read(std::istream &is, T &x) {
-    if constexpr (istreamable<T>) {
-        is >> x;
-    } else if constexpr (std::ranges::range<T>) {
-        for (auto &e : x) read(is, e);
-    } else {
-        std::apply([&](auto &...e) { (read(is, e), ...); }, x);
-    }
-}
-template <class T>
-void write(std::ostream &os, const T &x);
-template <class... Ts>
-std::ostream &print_joined(std::ostream &os, const Ts &...a) {
-    [[maybe_unused]] bool first = true;
-    ((first ? os : os << ' ', write(os, a), first = false), ...);
-    return os;
-}
-// x を出す。<< で出せない範囲は空白区切り（要素も範囲なら改行区切り）、pair・tuple は空白区切りで出す。
-template <class T>
-void write(std::ostream &os, const T &x) {
-    if constexpr (ostreamable<T>) {
-        os << x;
-    } else if constexpr (std::ranges::range<const T>) {
-        using E = std::ranges::range_value_t<const T>;
-        constexpr char sep = !ostreamable<E> && std::ranges::range<const E> ? '\n' : ' ';
-        bool first = true;
-        for (const auto &e : x) {
-            if (!first) os << sep;
-            first = false;
-            write(os, e);
-        }
-    } else {
-        std::apply([&](const auto &...e) { print_joined(os, e...); }, x);
-    }
-}
-}  // namespace internal
-// input(a, b, ...) は a, b, ... を読む。vector・array などの範囲、pair・tuple、それらの入れ子も読める。
-// INT(n, m); のように宣言と入力をまとめて書く。VEC(int, a, n); は長さ n の vector<int> a を読む。
-// VEC の型に , を含むとき（pair<int, int> など）は using で別名を付けて渡す。
-template <class... Ts>
-void input(Ts &...a) {
-    (internal::read(std::cin, a), ...);
-}
-#define INT(...)     \
-    int __VA_ARGS__; \
-    input(__VA_ARGS__)
-#define LL(...)     \
-    ll __VA_ARGS__; \
-    input(__VA_ARGS__)
-#define STR(...)             \
-    std::string __VA_ARGS__; \
-    input(__VA_ARGS__)
-#define VEC(type, name, size)     \
-    std::vector<type> name(size); \
-    input(name)
-// 出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
-// io.println(a, b, c) は空白区切りで出して改行し、io.debug は同じ形で標準エラー出力に出す。
-// 範囲（vector・set・array・map など）・pair・tuple も空白区切りで出す。
+// 入出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
+// io.input(a, b) は a, b を読み、io.println(a, b) は空白区切りで出して改行する。io.debug は標準エラー出力に出す。
+// vector・set・array・map などの範囲、pair・tuple、それらの入れ子も読み書きできる。
+// 出すときは範囲・pair・tuple を空白区切りにし、vector<vector<T>> のように要素も範囲なら改行で区切る。
 struct IO {
     IO() {
         std::ios::sync_with_stdio(false);
@@ -183,14 +122,18 @@ struct IO {
     // 小数を出す桁数を n にする。
     void precision(int n) const { std::cout << std::setprecision(n); }
 
+    template <class... Ts>
+    void input(Ts &...a) const {
+        (read(std::cin, a), ...);
+    }
     // 引数なしなら改行だけを出す。
     template <class... Ts>
     void println(const Ts &...a) const {
-        internal::print_joined(std::cout, a...) << '\n';
+        print_joined(std::cout, a...) << '\n';
     }
     template <class... Ts>
     void debug(const Ts &...a) const {
-        internal::print_joined(std::cerr, a...) << '\n';
+        print_joined(std::cerr, a...) << '\n';
     }
 
     // ok なら Yes、そうでなければ No を出す。no は逆。YES・NO は大文字で、takahashi・aoki は Takahashi か Aoki を出す。
@@ -200,5 +143,56 @@ struct IO {
     void NO(bool ok = true) const { YES(!ok); }
     void takahashi(bool ok = true) const { println(ok ? "Takahashi" : "Aoki"); }
     void aoki(bool ok = true) const { takahashi(!ok); }
+
+  private:
+    // >> で読めない範囲・pair・tuple は要素ごとに読む。
+    template <class T>
+    static void read(std::istream &is, T &x) {
+        if constexpr (requires { is >> x; }) {
+            is >> x;
+        } else if constexpr (std::ranges::range<T>) {
+            for (auto &e : x) read(is, e);
+        } else {
+            std::apply([&](auto &...e) { (read(is, e), ...); }, x);
+        }
+    }
+    // << で出せない範囲・pair・tuple は要素ごとに出す。
+    template <class T>
+    static void write(std::ostream &os, const T &x) {
+        if constexpr (requires { os << x; }) {
+            os << x;
+        } else if constexpr (std::ranges::range<const T>) {
+            using E = std::ranges::range_value_t<const T>;
+            constexpr bool nested = !requires(const E &e) { os << e; } && std::ranges::range<const E>;
+            bool first = true;
+            for (const auto &e : x) {
+                if (!first) os << (nested ? '\n' : ' ');
+                first = false;
+                write(os, e);
+            }
+        } else {
+            std::apply([&](const auto &...e) { print_joined(os, e...); }, x);
+        }
+    }
+    template <class... Ts>
+    static std::ostream &print_joined(std::ostream &os, const Ts &...a) {
+        [[maybe_unused]] bool first = true;
+        ((first ? os : os << ' ', write(os, a), first = false), ...);
+        return os;
+    }
 };
 inline IO io;
+// INT(n, m); のように宣言と入力をまとめて書く。VEC(int, a, n); は長さ n の vector<int> a を読む。
+// VEC の型に , を含むとき（pair<int, int> など）は using で別名を付けて渡す。
+#define INT(...)     \
+    int __VA_ARGS__; \
+    io.input(__VA_ARGS__)
+#define LL(...)     \
+    ll __VA_ARGS__; \
+    io.input(__VA_ARGS__)
+#define STR(...)             \
+    std::string __VA_ARGS__; \
+    io.input(__VA_ARGS__)
+#define VEC(type, name, size)     \
+    std::vector<type> name(size); \
+    io.input(name)
