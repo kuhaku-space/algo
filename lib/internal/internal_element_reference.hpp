@@ -7,7 +7,8 @@ namespace internal {
 /// @brief コンテナの1要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
 /// @details コンテナの `get(keys...)` と `set(keys..., v)` を呼んで読み書きする。
 ///          `ref = other` は参照の張り替えではなく値の代入（`std::vector<bool>::reference` と同じ）。
-/// @details `ref += x` は `set(keys..., get(keys...) + x)` と同じで、モノイドの演算ではなく `T` の `+` を使う。
+/// @details `ref += x` はコンテナに `add(keys..., x)` があればそれを呼び、なければ `set(keys..., get(keys...) + x)`
+///          と同じ。どちらもモノイドの演算ではなく `T` の `+` で加える。
 /// @details `chmax` / `chmin` は hidden friend なので `chmax(seg[k], v)` と書ける。比較には `operator<` のみを使い、
 ///          値が変わらないときは `set` を呼ばない。
 /// @tparam C 要素を持つコンテナ
@@ -24,9 +25,14 @@ struct ElementReference {
         set(std::move(x));
         return *this;
     }
-    // モノイドの演算ではなくTの+で加える
+    // モノイドの演算ではなくTの+で加える。add(keys..., x)があればget/setの往復を省く
     ElementReference &operator+=(const T &x) {
-        set(get() + x);
+        std::apply(
+            [&](const Keys &...k) {
+                if constexpr (requires { self.add(k..., x); }) self.add(k..., x);
+                else self.set(k..., self.get(k...) + x);
+            },
+            keys);
         return *this;
     }
     operator T() const { return get(); }

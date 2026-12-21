@@ -14,7 +14,7 @@ int main(void) {
         int com, x, y;
         std::cin >> com >> x >> y;
         if (com == 0) {
-            ft.add(x - 1, y);
+            ft[x - 1] += y;
             dst[x - 1] += y;
         } else {
             int ans = ft.sum(x - 1, y);

@@ -3,6 +3,7 @@
 #include <type_traits>
 #include <variant>
 #include <vector>
+#include "internal/internal_element_reference.hpp"
 
 /// @file
 /// @brief フェニック木 (Fenwick Tree / BIT)
@@ -15,6 +16,8 @@
 ///       添字 `k` 以降の累積増分を探索する。
 /// @note `T` には加算だけでなく、区間和を差し引くための減算が必要。
 /// @note 空区間 `sum(l, l)` は `T()` を返す。
+/// @note 非 const の `operator[]` は `Reference` プロキシを返し、`ft[k] = v`・`ft[k] += v`・`chmax(ft[k], v)` と
+///       書ける。`ft[k] += v` は `add(k, v)` を呼ぶ。
 /// @code
 /// #include <iostream>
 /// #include <vector>
@@ -24,6 +27,7 @@
 ///     std::vector<long long> a = {3, 1, 4, 1, 5};
 ///     FenwickTree<long long> ft(a);
 ///     ft.add(2, 10);                        // a[2] += 10
+///     ft[3] += 2;                           // add(3, 2) と同じ
 ///     std::cout << ft.sum(1, 4) << '\n';    // a[1] + a[2] + a[3]
 ///
 ///     FenwickTree<long long, true> range_ft(5);
@@ -38,6 +42,10 @@
 ///                  false なら点更新・区間総和（BIT 1 本、`lower_bound`/`upper_bound` あり）。
 template <class T, bool RangeAdd = false>
 struct FenwickTree {
+    /// @brief k番目の要素として振る舞うproxy。値への変換・代入・`+=`・`chmax` / `chmin` ができる
+    /// @complexity 各操作は $O(\log n)$
+    using Reference = internal::ElementReference<FenwickTree, T, int>;
+
     /// @brief 空のFenwick Treeを構築する
     /// @complexity $O(1)$
     FenwickTree() : _size() {}
@@ -57,6 +65,10 @@ struct FenwickTree {
     /// @brief i番目の値を返す
     /// @complexity $O(\log n)$
     T operator[](int i) const { return sum(i, i + 1); }
+
+    /// @brief i番目を参照・代入できるproxyを返す
+    /// @complexity $O(1)$
+    Reference operator[](int i) { return Reference(*this, i); }
 
     /// @brief k番目の値を返す
     /// @complexity $O(\log n)$
