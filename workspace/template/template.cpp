@@ -6,7 +6,7 @@ void solve() {}
 
 int main(void) {
     int t = 1;
-    // std::cin >> t;
+    // io.input(t);
     while (t--) solve();
     return 0;
 }
