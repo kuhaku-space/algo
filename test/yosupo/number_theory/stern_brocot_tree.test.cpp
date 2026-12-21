@@ -3,7 +3,6 @@
 #include <iostream>
 #include <string>
 #include "number_theory/stern_brocot_tree.hpp"
-#include "template/sonic.hpp"
 
 using sbt = SternBrocotTree;
 
@@ -16,6 +15,8 @@ sbt::path read_path() {
 }
 
 int main(void) {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
     int t;
     std::cin >> t;
     while (t--) {

@@ -2,9 +2,10 @@
 #include <iostream>
 #include "algebra/monoid.hpp"
 #include "data_structure/dynamic_sequence.hpp"
-#include "template/sonic.hpp"
 
 int main(void) {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
     int n, q;
     std::cin >> n >> q;
     DynamicSequence<monoid::Add<long long>> seq;
