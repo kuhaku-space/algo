@@ -147,17 +147,43 @@ std::istream &operator>>(std::istream &is, std::vector<T> &v) {
     for (T &e : v) is >> e;
     return is;
 }
+namespace internal {
+// 要素を並べて出す範囲。文字列は標準の出力に任せる。
+template <class T>
+concept printable_range = std::ranges::input_range<T> && !std::is_convertible_v<const T &, std::string_view>;
+}  // namespace internal
+// pair・tuple・範囲は要素を空白区切りで出す。vector<vector<T>> のように要素も範囲なら改行で区切る。
+// 入れ子になった型どうしで呼び合うので、定義の前にすべて宣言する。
+template <class T, class U>
+std::ostream &operator<<(std::ostream &os, const std::pair<T, U> &p);
+template <class... Ts>
+std::ostream &operator<<(std::ostream &os, const std::tuple<Ts...> &t);
+template <internal::printable_range R>
+std::ostream &operator<<(std::ostream &os, const R &r);
+namespace internal {
+template <class... Ts>
+std::ostream &print_joined(std::ostream &os, const Ts &...a) {
+    [[maybe_unused]] bool first = true;
+    (((first ? os : os << ' ') << a, first = false), ...);
+    return os;
+}
+}  // namespace internal
 template <class T, class U>
 std::ostream &operator<<(std::ostream &os, const std::pair<T, U> &p) {
     return os << p.first << ' ' << p.second;
 }
-// 要素を空白区切りで出す。vector<vector<T>> のように要素も vector なら改行で区切る。
-template <class T>
-std::ostream &operator<<(std::ostream &os, const std::vector<T> &v) {
-    constexpr char sep = std::ranges::range<T> && !std::is_convertible_v<T, std::string_view> ? '\n' : ' ';
-    for (auto it = v.begin(); it != v.end(); ++it) {
-        if (it != v.begin()) os << sep;
-        os << *it;
+template <class... Ts>
+std::ostream &operator<<(std::ostream &os, const std::tuple<Ts...> &t) {
+    return std::apply([&](const auto &...e) -> std::ostream & { return internal::print_joined(os, e...); }, t);
+}
+template <internal::printable_range R>
+std::ostream &operator<<(std::ostream &os, const R &r) {
+    constexpr char sep = internal::printable_range<std::ranges::range_value_t<R>> ? '\n' : ' ';
+    bool first = true;
+    for (const auto &e : r) {
+        if (!first) os << sep;
+        first = false;
+        os << e;
     }
     return os;
 }
@@ -180,16 +206,15 @@ void input(Ts &...a) {
     std::vector<type> name(size); \
     input(name)
 // co(a, b, c) は空白区切りで出して改行する。co() は改行だけを出す。
-inline void co() { std::cout << '\n'; }
-template <class Head, class... Tail>
-void co(Head &&head, Tail &&...tail) {
-    if constexpr (sizeof...(tail) == 0) std::cout << head << '\n';
-    else std::cout << head << ' ', co(std::forward<Tail>(tail)...);
+// 範囲（vector・set・array・map など）・pair・tuple も空白区切りで出す。
+template <class... Ts>
+void co(const Ts &...a) {
+    internal::print_joined(std::cout, a...) << '\n';
 }
-template <class Head, class... Tail>
-void ce(Head &&head, Tail &&...tail) {
-    if constexpr (sizeof...(tail) == 0) std::cerr << head << '\n';
-    else std::cerr << head << ' ', ce(std::forward<Tail>(tail)...);
+// ce は co と同じ形で標準エラー出力に出す（デバッグ用）。
+template <class... Ts>
+void ce(const Ts &...a) {
+    internal::print_joined(std::cerr, a...) << '\n';
 }
 void Yes(bool is_correct = true) { std::cout << (is_correct ? "Yes\n" : "No\n"); }
 void No(bool is_not_correct = true) { Yes(!is_not_correct); }
