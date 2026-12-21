@@ -17,26 +17,14 @@ from oj import (
     clean_bundled,
     is_built,
     load_token,
-    optimize_option_to_flag,
     pch_is_current,
     pch_key,
-    pch_matches,
-    pragma_flags,
     problem_url,
     save_build_key,
     save_token,
-    strip_preamble_pragmas,
     submit_page,
     yukicoder_submit_api,
 )
-
-TEMPLATE_LIKE = """\
-#pragma GCC optimize("Ofast")
-#pragma GCC optimize("fast-math,unroll-all-loops")
-#include <bits/stdc++.h>
-#pragma GCC optimize("O0")
-int main() {}
-"""
 
 
 class CleanBundledTest(unittest.TestCase):
@@ -55,39 +43,6 @@ class CleanBundledTest(unittest.TestCase):
     def test_keeps_other_comments(self) -> None:
         text = "// note\n//// rule\nint x;  // note\n"
         self.assertEqual(clean_bundled(text), text)
-
-
-class OptimizeOptionToFlagTest(unittest.TestCase):
-    def test_mapping(self) -> None:
-        self.assertEqual(optimize_option_to_flag("O3"), "-O3")
-        self.assertEqual(optimize_option_to_flag("Ofast"), "-Ofast")
-        self.assertEqual(optimize_option_to_flag("unroll-loops"), "-funroll-loops")
-        self.assertEqual(optimize_option_to_flag("-ffast-math"), "-ffast-math")
-
-
-class PragmaFlagsTest(unittest.TestCase):
-    def test_only_pragmas_before_stdcxx_include(self) -> None:
-        self.assertEqual(
-            pragma_flags(TEMPLATE_LIKE), ["-Ofast", "-ffast-math", "-funroll-all-loops"]
-        )
-
-    def test_separately_quoted_options(self) -> None:
-        source = '#pragma GCC optimize("O3", "unroll-loops")\n#include <bits/stdc++.h>\n'
-        self.assertEqual(pragma_flags(source), ["-O3", "-funroll-loops"])
-
-    def test_without_include_reads_whole_source(self) -> None:
-        self.assertEqual(pragma_flags('int a;\n#pragma GCC optimize("O2")\n'), ["-O2"])
-
-    def test_no_pragmas(self) -> None:
-        self.assertEqual(pragma_flags("#include <bits/stdc++.h>\n"), [])
-
-
-class StripPreamblePragmasTest(unittest.TestCase):
-    def test_blanks_only_preamble_pragmas_keeping_line_count(self) -> None:
-        self.assertEqual(
-            strip_preamble_pragmas(TEMPLATE_LIKE),
-            '\n\n#include <bits/stdc++.h>\n#pragma GCC optimize("O0")\nint main() {}\n',
-        )
 
 
 class ProblemUrlTest(unittest.TestCase):
@@ -232,14 +187,9 @@ class PchKeyTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def test_matches_only_same_pragmas(self) -> None:
-        self.key.write_text(json.dumps(pch_key(["-Ofast"])))
-        self.assertTrue(pch_matches(["-Ofast"], self.key))
-        self.assertFalse(pch_matches(["-O3"], self.key))
+    def test_current_until_compiler_or_flags_change(self) -> None:
+        self.key.write_text(json.dumps(pch_key()))
         self.assertTrue(pch_is_current(self.key))
-
-    def test_stale_after_compiler_or_flags_change(self) -> None:
-        self.key.write_text(json.dumps(pch_key(["-Ofast"])))
         with mock.patch.object(oj, "compiler_id", return_value="g++ 15"):
             self.assertFalse(pch_is_current(self.key))
         with mock.patch.object(oj, "RELEASE_FLAGS", ["-O3"]):
@@ -249,8 +199,9 @@ class PchKeyTest(unittest.TestCase):
         self.assertFalse(pch_is_current(self.key))
         self.key.write_text("-Ofast -ffast-math\n")  # the old flags file
         self.assertFalse(pch_is_current(self.key))
-        self.assertFalse(pch_matches(["-Ofast", "-ffast-math"], self.key))
-        self.key.write_text(json.dumps(pch_key([])))
+        self.key.write_text(json.dumps({**pch_key(), "pragma": []}))  # made with pragmas
+        self.assertFalse(pch_is_current(self.key))
+        self.key.write_text(json.dumps(pch_key()))
         oj.PCH_GCH.unlink()
         self.assertFalse(pch_is_current(self.key))
 

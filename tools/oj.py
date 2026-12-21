@@ -17,11 +17,10 @@ Paths other than the library and the PCH are relative to the current
 directory, which mise sets to workspace/.
 
 Parsing bits/stdc++.h dominates build time, hence the PCH.  A release build
-creates it when it is missing or was made by another g++ or with other base
-flags; it takes the optimize pragmas of the template, and a source with other
-pragmas compiles without it.  The optimize pragmas move to the command line to
-make the PCH usable, so optimizations that are not per function (such as IPA)
-may differ slightly from what the judge does.
+creates it when it is missing or was made by another g++ or with other flags.
+GCC does not use it for a source with a pragma before
+``#include <bits/stdc++.h>`` and reads the plain header kept beside it instead,
+so such a source compiles a second or so slower.
 
 Compiling is skipped when the command and the source are those that made the
 current a.out, so ojs right after ojt does not compile again.  The warnings of
@@ -105,8 +104,6 @@ YUKICODER_TOKEN = (
     / "yukicoder-token.json"
 )
 
-STDCXX_INCLUDE = re.compile(r"^#include <bits/stdc\+\+\.h>")
-OPTIMIZE_PRAGMA = re.compile(r"^#pragma GCC optimize\((.*)\)")
 # Doxygen comments in lib/ only feed the reference docs.  ``////`` is not one.
 DOC_COMMENT_LINE = re.compile(r"^\s*///(?!/)")
 TRAILING_DOC_COMMENT = re.compile(r"\s+///<.*$")
@@ -148,54 +145,6 @@ def clean_bundled(text: str) -> str:
         for line in lines
         if line and not line.startswith("#line ") and not line.startswith("#pragma once")
     )
-
-
-def _preamble(source: str) -> list[str]:
-    """Lines before ``#include <bits/stdc++.h>`` (all lines if it is absent)."""
-    lines = source.splitlines()
-    for i, line in enumerate(lines):
-        if STDCXX_INCLUDE.match(line):
-            return lines[:i]
-    return lines
-
-
-def optimize_option_to_flag(option: str) -> str:
-    """Map a ``#pragma GCC optimize`` option to the flag GCC treats it as."""
-    if option.startswith("-"):
-        return option
-    if option.startswith("O"):
-        return f"-{option}"
-    return f"-f{option}"
-
-
-def pragma_flags(source: str) -> list[str]:
-    """Flags equivalent to the optimize pragmas before ``#include <bits/stdc++.h>``.
-
-    GCC rejects the PCH when such pragmas precede the include, so build passes
-    them as flags instead (e.g. ``"Ofast"`` -> ``-Ofast``, ``"unroll-loops"`` ->
-    ``-funroll-loops``).
-    """
-    flags = []
-    for line in _preamble(source):
-        if match := OPTIMIZE_PRAGMA.match(line):
-            for option in match.group(1).split(","):
-                option = option.strip().strip('"').strip()
-                if option:
-                    flags.append(optimize_option_to_flag(option))
-    return flags
-
-
-def strip_preamble_pragmas(source: str) -> str:
-    """Blank the optimize pragmas before ``#include <bits/stdc++.h>``.
-
-    The lines are emptied rather than removed so line numbers stay the same.
-    """
-    lines = source.splitlines()
-    preamble_len = len(_preamble(source))
-    for i in range(preamble_len):
-        if OPTIMIZE_PRAGMA.match(lines[i]):
-            lines[i] = ""
-    return "".join(f"{line}\n" for line in lines)
 
 
 # --- external tools --------------------------------------------------------
@@ -243,11 +192,10 @@ def compile_cxx(
     source: str,
     debug: bool = False,
     cwd: Path | None = None,
-    stdin: str | None = None,
 ) -> None:
     """Compile and link to a.out with the shared flags; args come last to override them.
 
-    source is the text compiled, read from a file in args or given as stdin.
+    source is the text of the file compiled.
     Compiling is skipped when a.out was built from the same command and source.
     """
     opt_flags = DEBUG_FLAGS if debug else RELEASE_FLAGS
@@ -258,7 +206,7 @@ def compile_cxx(
         print("変更が無いのでコンパイルを省略しました。", file=sys.stderr)
         return
     Path(f"{out}{BUILD_KEY_SUFFIX}").unlink(missing_ok=True)
-    run(cmd, cwd=cwd, input=stdin, text=True)
+    run(cmd, cwd=cwd)
     save_build_key(out, key)
 
 
@@ -271,13 +219,9 @@ def raise_stack_limit() -> None:
     resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))
 
 
-def pch_key(pragma: Sequence[str]) -> dict[str, object]:
+def pch_key() -> dict[str, object]:
     """What a PCH must have been made with to be used: GCC rejects it otherwise."""
-    return {
-        "compiler": compiler_id(),
-        "flags": [*CXX_FLAGS, *RELEASE_FLAGS],
-        "pragma": list(pragma),
-    }
+    return {"compiler": compiler_id(), "flags": [*CXX_FLAGS, *RELEASE_FLAGS]}
 
 
 def saved_pch_key(path: Path = PCH_KEY) -> dict[str, object] | None:
@@ -290,15 +234,9 @@ def saved_pch_key(path: Path = PCH_KEY) -> dict[str, object] | None:
     return saved if isinstance(saved, dict) else None
 
 
-def pch_matches(flags: Sequence[str], path: Path = PCH_KEY) -> bool:
-    return saved_pch_key(path) == pch_key(flags)
-
-
 def pch_is_current(path: Path = PCH_KEY) -> bool:
-    """Whether the PCH was made by this g++ with the base flags, whatever its pragmas."""
-    saved = saved_pch_key(path)
-    pragma = saved and saved.get("pragma")
-    return isinstance(pragma, list) and saved == pch_key(pragma)
+    """Whether the PCH was made by this g++ with the current flags."""
+    return saved_pch_key(path) == pch_key()
 
 
 def ensure_pch() -> None:
@@ -325,15 +263,10 @@ def build(src: Path, *, debug: bool = False) -> None:
     source = bundle(src)
     main = Path("main.cpp")
     main.write_text(source)
-    flags = pragma_flags(source)
     if not debug:
         ensure_pch()
-    if not debug and pch_matches(flags):
-        # main.cpp is submitted as is; the compiler reads a copy without the
-        # pragmas, with #line keeping diagnostics pointing at main.cpp.
-        stdin = '#line 1 "main.cpp"\n' + strip_preamble_pragmas(source)
-        args = ["-I", PCH, "-Winvalid-pch", *flags, "-x", "c++", "-"]
-        compile_cxx(args, source=stdin, stdin=stdin)
+    if not debug and pch_is_current():
+        compile_cxx(["-I", PCH, "-Winvalid-pch", main], source=source)
     else:
         compile_cxx([main], source=source, debug=debug)
 
@@ -354,16 +287,14 @@ def find_stdcxx_header() -> Path:
 
 
 def pch() -> None:
-    # Use the template's pragmas; build uses the PCH only when they match.
-    flags = pragma_flags(bundle(Path("template/template.cpp")))
     header = find_stdcxx_header()
     PCH_KEY.unlink(missing_ok=True)
     # Keep the plain header beside the PCH so it is read when the PCH is rejected.
     PCH_HEADER.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(header, PCH_HEADER)
-    run([CXX, *CXX_FLAGS, *RELEASE_FLAGS, *flags, "-x", "c++-header", PCH_HEADER, "-o", PCH_GCH])
-    PCH_KEY.write_text(json.dumps(pch_key(flags)) + "\n")
-    print(f"PCH を作成しました: {PCH}（optimize pragma 由来のフラグ: {' '.join(flags) or 'なし'}）")
+    run([CXX, *CXX_FLAGS, *RELEASE_FLAGS, "-x", "c++-header", PCH_HEADER, "-o", PCH_GCH])
+    PCH_KEY.write_text(json.dumps(pch_key()) + "\n")
+    print(f"PCH を作成しました: {PCH}")
 
 
 def random_check(src: Path) -> None:
