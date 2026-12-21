@@ -145,7 +145,7 @@ std::istream &operator>>(std::istream &is, std::vector<T> &v) {
 }
 template <class T, class U>
 std::ostream &operator<<(std::ostream &os, const std::pair<T, U> &p) {
-    return os << '(' << p.first << ',' << p.second << ')';
+    return os << p.first << ' ' << p.second;
 }
 // 要素を空白区切りで出す。vector<vector<T>> のように要素も vector なら改行で区切る。
 template <class T>
