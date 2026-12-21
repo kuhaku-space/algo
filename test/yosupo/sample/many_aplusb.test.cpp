@@ -7,7 +7,7 @@ int main(void) {
     while (t--) {
         ll a, b;
         cin >> a >> b;
-        io.writeln(a + b);
+        io.println(a + b);
     }
 
     return 0;

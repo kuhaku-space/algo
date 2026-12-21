@@ -193,7 +193,7 @@ void input(Ts &...a) {
     std::vector<type> name(size); \
     input(name)
 // 出力をまとめたオブジェクト。main の前に入出力を速くし、小数を固定小数点で 20 桁出すようにする。
-// io.writeln(a, b, c) は空白区切りで出して改行し、io.debug は同じ形で標準エラー出力に出す。
+// io.println(a, b, c) は空白区切りで出して改行し、io.debug は同じ形で標準エラー出力に出す。
 // 範囲（vector・set・array・map など）・pair・tuple も空白区切りで出す。
 struct IO {
     IO() {
@@ -209,7 +209,7 @@ struct IO {
 
     // 引数なしなら改行だけを出す。
     template <class... Ts>
-    void writeln(const Ts &...a) const {
+    void println(const Ts &...a) const {
         internal::print_joined(std::cout, a...) << '\n';
     }
     template <class... Ts>
@@ -218,11 +218,11 @@ struct IO {
     }
 
     // ok なら Yes、そうでなければ No を出す。no は逆。YES・NO は大文字で、takahashi・aoki は Takahashi か Aoki を出す。
-    void yes(bool ok = true) const { writeln(ok ? "Yes" : "No"); }
+    void yes(bool ok = true) const { println(ok ? "Yes" : "No"); }
     void no(bool ok = true) const { yes(!ok); }
-    void YES(bool ok = true) const { writeln(ok ? "YES" : "NO"); }
+    void YES(bool ok = true) const { println(ok ? "YES" : "NO"); }
     void NO(bool ok = true) const { YES(!ok); }
-    void takahashi(bool ok = true) const { writeln(ok ? "Takahashi" : "Aoki"); }
+    void takahashi(bool ok = true) const { println(ok ? "Takahashi" : "Aoki"); }
     void aoki(bool ok = true) const { takahashi(!ok); }
 };
 inline IO io;
