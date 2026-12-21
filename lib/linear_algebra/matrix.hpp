@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <concepts>
@@ -26,10 +27,45 @@ concept subtractable_and_divisible = requires(const T &x) {
 template <class T>
 concept field_like = subtractable_and_divisible<T> && !std::is_integral_v<T>;
 
+// 長さを構築時に決める配列。要素が少なければ内部の配列に持ち、ヒープを確保しない。
+// 小さい行列をセグメント木に載せるときなど、行列を大量に作り捨てる用途で確保と解放を減らす。
+// 内部に持つのは自明にコピーできる型だけ (既定構築が確保を伴う型で無駄な構築をしないため)
+template <class T>
+class MatrixStorage {
+  public:
+    static constexpr std::size_t inline_capacity =
+        std::is_trivially_copyable_v<T> ? std::max<std::size_t>(1, 128 / sizeof(T)) : 0;
+
+    MatrixStorage() = default;
+    explicit MatrixStorage(std::size_t _n) : n(_n) {
+        if (n > inline_capacity) heap.resize(n);
+    }
+
+    std::size_t size() const { return n; }
+    T *data() { return n <= inline_capacity ? buf.data() : heap.data(); }
+    const T *data() const { return n <= inline_capacity ? buf.data() : heap.data(); }
+    T *begin() { return data(); }
+    T *end() { return data() + n; }
+    const T *begin() const { return data(); }
+    const T *end() const { return data() + n; }
+    T &operator[](std::size_t i) { return data()[i]; }
+    const T &operator[](std::size_t i) const { return data()[i]; }
+
+    friend bool operator==(const MatrixStorage &lhs, const MatrixStorage &rhs) {
+        return std::equal(lhs.begin(), lhs.end(), rhs.begin(), rhs.end());
+    }
+
+  private:
+    std::size_t n = 0;
+    std::array<T, inline_capacity> buf{};
+    std::vector<T> heap;
+};
+
 }  // namespace internal
 
 /// @brief 行列の四則演算・行列式・累乗・転置・階数・逆行列・連立一次方程式・特性多項式
-/// @details 要素は行優先の一次元配列で持つ。`T` には `+`・`*` が要り、`T()` を加法単位元、
+/// @details 要素は行優先の一次元配列で持つ。自明にコピーできる要素型で合計 128
+/// バイト以下なら行列の中に持ち、ヒープを確保しない。`T` には `+`・`*` が要り、`T()` を加法単位元、
 /// `multiplicative_identity<T>()` (`T::identity()`・`T::one()`・`T(1)` の順) を乗法単位元とする。差・符号反転には
 /// `-`、スカラー除算には `/` が要る。 行列式は `-` と `/`
 /// が要り、整数型でも使える。階数・逆行列・連立一次方程式・特性多項式は `T` を体とみなして `T(1) / x`
@@ -59,22 +95,24 @@ struct Matrix {
     /// @brief 二次元配列 `v` をコピーして行列を作る
     /// @pre 各行の長さが等しいこと (`assert`)。`v` が空なら 0 行 0 列になる
     /// @complexity $O(rc)$
-    explicit Matrix(const std::vector<std::vector<T>> &v) : h(v.size()), w(v.empty() ? 0 : v[0].size()) {
-        a.reserve((std::size_t)h * w);
+    explicit Matrix(const std::vector<std::vector<T>> &v)
+        : h(v.size()), w(v.empty() ? 0 : v[0].size()), a((std::size_t)h * w) {
+        T *p = a.data();
         for (auto &row : v) {
             assert((int)row.size() == w);
-            a.insert(a.end(), row.begin(), row.end());
+            p = std::copy(row.begin(), row.end(), p);
         }
     }
 
     /// @brief 二重の初期化子リスト `v` から行列を作る
     /// @pre 各行の長さが等しいこと (`assert`)。`v` が空なら 0 行 0 列になる
     /// @complexity $O(rc)$
-    Matrix(std::initializer_list<std::initializer_list<T>> v) : h(v.size()), w(v.size() ? v.begin()->size() : 0) {
-        a.reserve((std::size_t)h * w);
+    Matrix(std::initializer_list<std::initializer_list<T>> v)
+        : h(v.size()), w(v.size() ? v.begin()->size() : 0), a((std::size_t)h * w) {
+        T *p = a.data();
         for (auto &row : v) {
             assert((int)row.size() == w);
-            a.insert(a.end(), row.begin(), row.end());
+            p = std::copy(row.begin(), row.end(), p);
         }
     }
 
@@ -201,9 +239,17 @@ struct Matrix {
             // 32 ビットの modint は積を 64 ビットで溜め、溢れる前にだけ剰余を取る
             const std::uint64_t m = T::mod(), sq = (m - 1) * (m - 1);
             const int chunk = sq == 0 ? z : (int)std::min<std::uint64_t>(z, (~std::uint64_t(0) - m) / sq);
-            std::vector<std::uint64_t> acc(y);
+            // 列数が小さければ作業領域をスタックに置き、確保を避ける
+            constexpr int stack_cols = 64;
+            std::array<std::uint64_t, stack_cols> stack_acc;
+            std::vector<std::uint64_t> heap_acc;
+            std::uint64_t *acc = stack_acc.data();
+            if (y > stack_cols) {
+                heap_acc.resize(y);
+                acc = heap_acc.data();
+            }
             for (int i = 0; i < x; ++i) {
-                std::fill(acc.begin(), acc.end(), 0);
+                std::fill(acc, acc + y, 0);
                 for (int k0 = 0; k0 < z; k0 += chunk) {
                     const int k1 = std::min(z, k0 + chunk);
                     for (int k = k0; k < k1; ++k) {
@@ -285,7 +331,7 @@ struct Matrix {
     {
         assert(h == w);
         const int n = h;
-        std::vector<T> b(a);
+        std::vector<T> b(a.begin(), a.end());
         auto u = [&](int i, int j) -> T & { return b[(std::size_t)i * n + j]; };
         bool negative = false;
         // i 列目の i 行目以降から非零のピボットを選んで i 行目へ移す。無ければ false
@@ -331,7 +377,7 @@ struct Matrix {
     int rank() const
     requires internal::field_like<T>
     {
-        std::vector<T> b(a);
+        std::vector<T> b(a.begin(), a.end());
         return row_reduce(b, h, w, w, false).size();
     }
 
@@ -404,7 +450,7 @@ struct Matrix {
     {
         assert(h == w);
         const int n = h;
-        std::vector<T> b(a);
+        std::vector<T> b(a.begin(), a.end());
         auto u = [&](int i, int j) -> T & { return b[(std::size_t)i * n + j]; };
         // 相似変換で上 Hessenberg 行列 (i > j + 1 で u(i, j) = 0) にする
         for (int j = 0; j + 2 < n; ++j) {
@@ -497,7 +543,7 @@ struct Matrix {
 
   private:
     int h = 0, w = 0;
-    std::vector<T> a;
+    internal::MatrixStorage<T> a;
     // 0 行 0 列のとき、大きさを持たないスカラー行列 cI の c。それ以外では常に T()
     T diag = T();
 
