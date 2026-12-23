@@ -51,25 +51,25 @@ struct Point {
     /// @brief ベクトル `rhs` を加算する
     /// @complexity $O(1)$
     constexpr Point &operator+=(const Point &rhs) {
-        this->x += rhs.x, this->y += rhs.y;
+        x += rhs.x, y += rhs.y;
         return *this;
     }
     /// @brief ベクトル `rhs` を減算する
     /// @complexity $O(1)$
     constexpr Point &operator-=(const Point &rhs) {
-        this->x -= rhs.x, this->y -= rhs.y;
+        x -= rhs.x, y -= rhs.y;
         return *this;
     }
     /// @brief 各座標をスカラー `rhs` 倍する
     /// @complexity $O(1)$
     constexpr Point &operator*=(T rhs) {
-        this->x *= rhs, this->y *= rhs;
+        x *= rhs, y *= rhs;
         return *this;
     }
     /// @brief 各座標をスカラー `rhs` で割る
     /// @complexity $O(1)$
     constexpr Point &operator/=(T rhs) {
-        this->x /= rhs, this->y /= rhs;
+        x /= rhs, y /= rhs;
         return *this;
     }
     /// @brief 自身をそのまま返す
@@ -77,7 +77,7 @@ struct Point {
     constexpr Point operator+() const { return *this; }
     /// @brief 各座標の符号を反転したベクトルを返す
     /// @complexity $O(1)$
-    constexpr Point operator-() const { return Point(-this->x, -this->y); }
+    constexpr Point operator-() const { return Point(-x, -y); }
     /// @brief ベクトル和を返す
     /// @complexity $O(1)$
     constexpr Point operator+(const Point &rhs) const { return Point(*this) += rhs; }
@@ -92,26 +92,26 @@ struct Point {
     constexpr Point operator/(T rhs) const { return Point(*this) /= rhs; }
     /// @brief 座標が完全一致するなら true を返す
     /// @complexity $O(1)$
-    constexpr bool operator==(const Point &rhs) const { return this->x == rhs.x && this->y == rhs.y; }
+    constexpr bool operator==(const Point &rhs) const { return x == rhs.x && y == rhs.y; }
     /// @brief 座標が一致しないなら true を返す
     /// @complexity $O(1)$
     constexpr bool operator!=(const Point &rhs) const { return !(*this == rhs); }
     /// @brief x 座標優先の辞書順比較を行う
     /// @complexity $O(1)$
-    constexpr bool operator<(const Point &rhs) const { return this->x != rhs.x ? this->x < rhs.x : this->y < rhs.y; }
+    constexpr bool operator<(const Point &rhs) const { return x != rhs.x ? x < rhs.x : y < rhs.y; }
 
     /// @brief 原点からの距離の二乗を返す
     /// @complexity $O(1)$
-    constexpr T norm() const { return this->x * this->x + this->y * this->y; }
+    constexpr T norm() const { return x * x + y * y; }
     /// @brief 原点からの距離を返す
     /// @complexity $O(1)$
-    GeometryReal<T> abs() const { return std::sqrt(static_cast<GeometryReal<T>>(this->norm())); }
+    GeometryReal<T> abs() const { return std::sqrt(static_cast<GeometryReal<T>>(norm())); }
     /// @brief `p` との内積を返す
     /// @complexity $O(1)$
-    constexpr T dot(const Point<T> &p) const { return this->x * p.x + this->y * p.y; }
+    constexpr T dot(const Point<T> &p) const { return x * p.x + y * p.y; }
     /// @brief `p` との外積を返す
     /// @complexity $O(1)$
-    constexpr T cross(const Point<T> &p) const { return this->x * p.y - this->y * p.x; }
+    constexpr T cross(const Point<T> &p) const { return x * p.y - y * p.x; }
 
     /// @brief 入力ストリームから x 座標と y 座標を読み込む
     /// @complexity $O(1)$
@@ -229,7 +229,7 @@ struct Line {
     constexpr Point<T> reflection(const Point<T> &p) const
     requires std::floating_point<T>
     {
-        return this->projection(p) * 2 - p;
+        return projection(p) * 2 - p;
     }
 };
 
