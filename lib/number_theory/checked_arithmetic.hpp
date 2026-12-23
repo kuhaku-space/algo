@@ -1,48 +1,11 @@
 #pragma once
 #include <cassert>
 #include <cstdint>
-#include <numeric>
 #include <optional>
-#include <vector>
 
 /// @file
-/// @brief 整数ユーティリティ
-/// @details 複数整数の GCD・LCM、床・天井除算、オーバーフロー検出付きの乗算・累乗など、独立した整数演算を
-///          まとめて提供する。
-
-/// @brief 整数列の最大公約数を返す
-/// @complexity 要素数を $n$、絶対値の最大を $M$ として $O(n\log M)$
-std::int64_t gcd(const std::vector<std::int64_t> &v) {
-    if (v.empty()) return -1;
-    std::int64_t res = v[0];
-    for (auto e : v) res = std::gcd(res, e);
-    return res;
-}
-
-/// @brief 整数列の最小公倍数を返す
-/// @complexity 要素数を $n$、絶対値の最大を $M$ として $O(n\log M)$
-std::int64_t lcm(const std::vector<std::int64_t> &v) {
-    if (v.empty()) return -1;
-    std::int64_t res = 1;
-    for (auto e : v) res = std::lcm(res, e);
-    return res;
-}
-
-/// @brief $\lfloor p/q\rfloor$ を返す
-/// @complexity $O(1)$
-std::int64_t floor_div(std::int64_t p, std::int64_t q) {
-    std::int64_t res = p / q;
-    if (q * res > p) --res;
-    return res;
-}
-
-/// @brief $\lceil p/q\rceil$ を返す
-/// @complexity $O(1)$
-std::int64_t ceil_div(std::int64_t p, std::int64_t q) {
-    std::int64_t res = p / q;
-    if (q * res < p) ++res;
-    return res;
-}
+/// @brief オーバーフローを検出する整数演算
+/// @details 結果が `std::int64_t` に収まらないとき `std::nullopt` を返す乗算と累乗を提供する。
 
 /// @brief オーバーフローを検出する乗算
 /// @details 引数には整数のほか、`checked_mul` や `checked_pow` の戻り値もそのまま渡せる。
