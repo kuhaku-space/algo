@@ -41,14 +41,14 @@ struct PrefixSum2D {
         if constexpr (RangeAdd) add(x, y, x + 1, y + 1, val);
         else data[x][y] += val;
     }
-    /// @brief 半開矩形 $[x_1,x_2)\times[y_1,y_2)$ へ val を加算する（build 前のみ有効）
+    /// @brief 半開矩形 $[x_l,x_r)\times[y_l,y_r)$ へ val を加算する（build 前のみ有効）
     /// @complexity $O(1)$
-    void add(int x1, int y1, int x2, int y2, T val)
+    void add(int xl, int yl, int xr, int yr, T val)
     requires RangeAdd
     {
-        assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m);
-        data[x1][y1] += val, data[x1][y2] -= val;
-        data[x2][y1] -= val, data[x2][y2] += val;
+        assert(0 <= xl && xl <= xr && xr <= n && 0 <= yl && yl <= yr && yr <= m);
+        data[xl][yl] += val, data[xl][yr] -= val;
+        data[xr][yl] -= val, data[xr][yr] += val;
     }
 
     /// @brief build前の値から二次元累積和を構築する
@@ -76,11 +76,11 @@ struct PrefixSum2D {
     /// @complexity $O(1)$
     T sum(int x, int y) const { return sum(0, 0, x, y); }
 
-    /// @brief 半開矩形 $[x_1,x_2)\times[y_1,y_2)$ の総和を返す
+    /// @brief 半開矩形 $[x_l,x_r)\times[y_l,y_r)$ の総和を返す
     /// @complexity $O(1)$
-    T sum(int x1, int y1, int x2, int y2) const {
-        assert(0 <= x1 && x1 <= x2 && x2 <= n && 0 <= y1 && y1 <= y2 && y2 <= m);
-        return data[x1][y1] - data[x1][y2] - data[x2][y1] + data[x2][y2];
+    T sum(int xl, int yl, int xr, int yr) const {
+        assert(0 <= xl && xl <= xr && xr <= n && 0 <= yl && yl <= yr && yr <= m);
+        return data[xl][yl] - data[xl][yr] - data[xr][yl] + data[xr][yr];
     }
 
   private:
