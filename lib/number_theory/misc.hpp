@@ -45,13 +45,16 @@ std::int64_t ceil_div(std::int64_t p, std::int64_t q) {
 }
 
 /// @brief オーバーフローを検出する乗算
+/// @details 引数には整数のほか、`checked_mul` や `checked_pow` の戻り値もそのまま渡せる。
+/// 3 つ以上の積は `checked_mul(checked_mul(a, b), c)` と書ける。
 /// @param a 掛けられる数
 /// @param b 掛ける数
-/// @return $ab$ が `std::int64_t` に収まるなら $ab$、収まらないなら `std::nullopt`
+/// @return $ab$ が `std::int64_t` に収まるなら $ab$、収まらないなら `std::nullopt`。
+/// 引数のどちらかが `std::nullopt` なら、もう一方が $0$ でも `std::nullopt`
 /// @complexity $O(1)$
-constexpr std::optional<std::int64_t> checked_mul(std::int64_t a, std::int64_t b) {
+constexpr std::optional<std::int64_t> checked_mul(std::optional<std::int64_t> a, std::optional<std::int64_t> b) {
     std::int64_t res = 0;
-    if (__builtin_mul_overflow(a, b, &res)) return std::nullopt;
+    if (!a || !b || __builtin_mul_overflow(*a, *b, &res)) return std::nullopt;
     return res;
 }
 
