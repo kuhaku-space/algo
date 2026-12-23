@@ -18,7 +18,7 @@ int main(void) {
         // convex_hull は辺上の点も返すので、内角 180° の点を除いて頂点だけにする
         Points<std::int64_t> res;
         int m = hull.size();
-        if (m >= 3 && signed_area2(hull) == 0) {
+        if (m >= 3 && twice_signed_area(hull) == 0) {
             // 全点が一直線上なら辞書順に並ぶので、両端だけが頂点になる
             res = {hull.front(), hull.back()};
         } else if (m >= 3) {

@@ -16,7 +16,7 @@ int main(void) {
     while (q--) {
         Point<double> p;
         std::cin >> p;
-        auto ans = l.refl(p);
+        auto ans = l.reflection(p);
         std::cout << ans << '\n';
     }
 

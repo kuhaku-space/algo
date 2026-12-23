@@ -13,8 +13,8 @@
 /// @pre 各線分は $x$ 軸または $y$ 軸に平行であること。
 /// @complexity 線分数を $n$ として $O(n\log n)$
 template <class T>
-std::int64_t manhattan_intersections(const std::vector<Segment<T>> &segs) {
-    enum Type { ADD = 0, QUERY = 1, DEL = 2 };
+std::int64_t count_manhattan_intersections(const std::vector<Segment<T>> &segs) {
+    enum { add, query, del };  // 同じ y では追加・問い合わせ・削除の順に処理する
     struct Event {
         T y;
         int type;
@@ -31,10 +31,10 @@ std::int64_t manhattan_intersections(const std::vector<Segment<T>> &segs) {
         xs.push_back(x1);
         xs.push_back(x2);
         if (y1 == y2) {
-            events.push_back({y1, QUERY, x1, x2});
+            events.push_back({y1, query, x1, x2});
         } else {
-            events.push_back({y1, ADD, x1, x1});
-            events.push_back({y2, DEL, x1, x1});
+            events.push_back({y1, add, x1, x1});
+            events.push_back({y2, del, x1, x1});
         }
     }
     CoordinateCompression<T> cc(xs);
@@ -42,9 +42,9 @@ std::int64_t manhattan_intersections(const std::vector<Segment<T>> &segs) {
     FenwickTree<int> bit(cc.size());
     std::int64_t ans = 0;
     for (const auto &e : events) {
-        if (e.type == ADD) {
+        if (e.type == add) {
             bit.add(cc.get(e.xl), 1);
-        } else if (e.type == DEL) {
+        } else if (e.type == del) {
             bit.add(cc.get(e.xl), -1);
         } else {
             ans += bit.sum(cc.get(e.xl), cc.get(e.xr) + 1);

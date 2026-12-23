@@ -19,7 +19,7 @@ int main(void) {
     while (q--) {
         int sx, tx, sy, ty;
         std::cin >> sx >> tx >> sy >> ty;
-        auto v = kd.find(sx, tx + 1, sy, ty + 1);
+        auto v = kd.points_in_rectangle(sx, sy, tx + 1, ty + 1);
         std::sort(v.begin(), v.end());
         for (auto e : v) std::cout << e << '\n';
         std::cout << '\n';
