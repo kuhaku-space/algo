@@ -7,7 +7,7 @@
 
 /// @file
 /// @brief 整数ユーティリティ
-/// @details 複数整数の GCD・LCM、床・天井除算、オーバーフロー検出付き累乗など、独立した整数演算を
+/// @details 複数整数の GCD・LCM、床・天井除算、オーバーフロー検出付きの乗算・累乗など、独立した整数演算を
 ///          まとめて提供する。
 
 /// @brief 整数列の最大公約数を返す
@@ -41,6 +41,17 @@ std::int64_t floor_div(std::int64_t p, std::int64_t q) {
 std::int64_t ceil_div(std::int64_t p, std::int64_t q) {
     std::int64_t res = p / q;
     if (q * res < p) ++res;
+    return res;
+}
+
+/// @brief オーバーフローを検出する乗算
+/// @param a 掛けられる数
+/// @param b 掛ける数
+/// @return $ab$ が `std::int64_t` に収まるなら $ab$、収まらないなら `std::nullopt`
+/// @complexity $O(1)$
+constexpr std::optional<std::int64_t> checked_mul(std::int64_t a, std::int64_t b) {
+    std::int64_t res = 0;
+    if (__builtin_mul_overflow(a, b, &res)) return std::nullopt;
     return res;
 }
 
