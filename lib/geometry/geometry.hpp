@@ -51,25 +51,25 @@ struct Point {
     /// @brief ベクトル `rhs` を加算する
     /// @complexity $O(1)$
     constexpr Point &operator+=(const Point &rhs) {
-        this->x += rhs.x, this->y += rhs.y;
+        x += rhs.x, y += rhs.y;
         return *this;
     }
     /// @brief ベクトル `rhs` を減算する
     /// @complexity $O(1)$
     constexpr Point &operator-=(const Point &rhs) {
-        this->x -= rhs.x, this->y -= rhs.y;
+        x -= rhs.x, y -= rhs.y;
         return *this;
     }
     /// @brief 各座標をスカラー `rhs` 倍する
     /// @complexity $O(1)$
     constexpr Point &operator*=(T rhs) {
-        this->x *= rhs, this->y *= rhs;
+        x *= rhs, y *= rhs;
         return *this;
     }
     /// @brief 各座標をスカラー `rhs` で割る
     /// @complexity $O(1)$
     constexpr Point &operator/=(T rhs) {
-        this->x /= rhs, this->y /= rhs;
+        x /= rhs, y /= rhs;
         return *this;
     }
     /// @brief 自身をそのまま返す
@@ -77,7 +77,7 @@ struct Point {
     constexpr Point operator+() const { return *this; }
     /// @brief 各座標の符号を反転したベクトルを返す
     /// @complexity $O(1)$
-    constexpr Point operator-() const { return Point(-this->x, -this->y); }
+    constexpr Point operator-() const { return Point(-x, -y); }
     /// @brief ベクトル和を返す
     /// @complexity $O(1)$
     constexpr Point operator+(const Point &rhs) const { return Point(*this) += rhs; }
@@ -92,26 +92,26 @@ struct Point {
     constexpr Point operator/(T rhs) const { return Point(*this) /= rhs; }
     /// @brief 座標が完全一致するなら true を返す
     /// @complexity $O(1)$
-    constexpr bool operator==(const Point &rhs) const { return this->x == rhs.x && this->y == rhs.y; }
+    constexpr bool operator==(const Point &rhs) const { return x == rhs.x && y == rhs.y; }
     /// @brief 座標が一致しないなら true を返す
     /// @complexity $O(1)$
     constexpr bool operator!=(const Point &rhs) const { return !(*this == rhs); }
     /// @brief x 座標優先の辞書順比較を行う
     /// @complexity $O(1)$
-    constexpr bool operator<(const Point &rhs) const { return this->x != rhs.x ? this->x < rhs.x : this->y < rhs.y; }
+    constexpr bool operator<(const Point &rhs) const { return x != rhs.x ? x < rhs.x : y < rhs.y; }
 
     /// @brief 原点からの距離の二乗を返す
     /// @complexity $O(1)$
-    constexpr T norm() const { return this->x * this->x + this->y * this->y; }
+    constexpr T norm() const { return x * x + y * y; }
     /// @brief 原点からの距離を返す
     /// @complexity $O(1)$
-    GeometryReal<T> abs() const { return std::sqrt(static_cast<GeometryReal<T>>(this->norm())); }
+    GeometryReal<T> abs() const { return std::sqrt(static_cast<GeometryReal<T>>(norm())); }
     /// @brief `p` との内積を返す
     /// @complexity $O(1)$
-    constexpr T dot(const Point<T> &p) const { return this->x * p.x + this->y * p.y; }
+    constexpr T dot(const Point<T> &p) const { return x * p.x + y * p.y; }
     /// @brief `p` との外積を返す
     /// @complexity $O(1)$
-    constexpr T cross(const Point<T> &p) const { return this->x * p.y - this->y * p.x; }
+    constexpr T cross(const Point<T> &p) const { return x * p.y - y * p.x; }
 
     /// @brief 入力ストリームから x 座標と y 座標を読み込む
     /// @complexity $O(1)$
@@ -165,7 +165,7 @@ constexpr Point<T> perp(Point<T> p) {
 /// @brief 偏角 $(-\pi, \pi]$ による比較器（原点は偏角 $0$ として扱う）
 /// @details 整数型では `__int128` を用いて誤差なく比較する。
 /// @complexity $O(1)$
-struct ArgCmp {
+struct ArgComp {
     /// @brief 点 `a` の偏角が点 `b` の偏角より小さければ true を返す
     /// @complexity $O(1)$
     template <class T>
@@ -215,14 +215,10 @@ struct Line {
     /// @complexity $O(1)$
     constexpr Line(const Point<T> &_a, const Point<T> &_b) : a(_a), b(_b) {}
 
-    /// @brief 点 `p` が直線上にあれば true を返す
-    /// @complexity $O(1)$
-    constexpr bool in_line(Point<T> p) const { return eq(cross(p - a, p - b), 0); }
-
     /// @brief 点 `p` の直線への射影を返す
     /// @pre `T` は浮動小数点数型で、`a != b` であること。
     /// @complexity $O(1)$
-    constexpr Point<T> proj(const Point<T> &p) const
+    constexpr Point<T> projection(const Point<T> &p) const
     requires std::floating_point<T>
     {
         return a + (b - a) * dot(b - a, p - a) / norm(b - a);
@@ -230,19 +226,10 @@ struct Line {
     /// @brief 点 `p` を直線に関して反転した点を返す
     /// @pre `T` は浮動小数点数型で、`a != b` であること。
     /// @complexity $O(1)$
-    constexpr Point<T> refl(const Point<T> &p) const
+    constexpr Point<T> reflection(const Point<T> &p) const
     requires std::floating_point<T>
     {
-        return this->proj(p) * 2 - p;
-    }
-
-    /// @brief 点 `p` と直線の距離を返す
-    /// @pre `T` は浮動小数点数型で、`a != b` であること。
-    /// @complexity $O(1)$
-    T dist(Point<T> p) const
-    requires std::floating_point<T>
-    {
-        return abs(p - this->proj(p));
+        return projection(p) * 2 - p;
     }
 };
 
@@ -277,6 +264,12 @@ bool parallel(const Line<T> &a, const Line<T> &b) {
 template <class T>
 bool orthogonal(const Line<T> &a, const Line<T> &b) {
     return eq(dot(a.a - a.b, b.a - b.b), 0.0);
+}
+/// @brief 点 `p` が直線 `l` 上にあれば true を返す
+/// @complexity $O(1)$
+template <class T>
+bool intersect(const Line<T> &l, const Point<T> &p) {
+    return eq(cross(p - l.a, p - l.b), 0);
 }
 /// @brief 点 `p` が線分 `s` 上にあれば true を返す
 /// @complexity $O(1)$
@@ -329,7 +322,7 @@ GeometryReal<T> distance(const Point<T> &a, const Point<T> &b) {
 /// @complexity $O(1)$
 template <std::floating_point T>
 T distance(const Line<T> &l, const Point<T> &p) {
-    return l.dist(p);
+    return abs(p - l.projection(p));
 }
 /// @brief 線分 `s` と点 `p` の距離を返す
 /// @pre `T` は浮動小数点数型であること。
@@ -339,7 +332,7 @@ T distance(const Segment<T> &s, const Point<T> &p) {
     if (dot(s.b - s.a, p - s.a) < 0) return abs(p - s.a);
     if (dot(s.a - s.b, p - s.b) < 0) return abs(p - s.b);
     if (eq(s.a, s.b)) return abs(p - s.a);
-    return s.line().dist(p);
+    return distance(s.line(), p);
 }
 /// @brief 2 線分 `a`, `b` 間の距離を返す
 /// @pre `T` は浮動小数点数型であること。
@@ -350,13 +343,13 @@ T distance(const Segment<T> &a, const Segment<T> &b) {
     return std::min({distance(a, b.a), distance(a, b.b), distance(b, a.a), distance(b, a.b)});
 }
 
-/// @brief 2 点 `p1`, `p2` の垂直二等分線を返す
-/// @pre `T` は浮動小数点数型で、`p1 != p2` であること。
+/// @brief 2 点 `a`, `b` の垂直二等分線を返す
+/// @pre `T` は浮動小数点数型で、`a != b` であること。
 /// @complexity $O(1)$
 template <std::floating_point T>
-Line<T> perpendicular_bisector(Point<T> p1, Point<T> p2) {
-    Point<T> m = (p1 + p2) / T(2);
-    return Line<T>(m, m + perp(p2 - p1));
+Line<T> perpendicular_bisector(Point<T> a, Point<T> b) {
+    Point<T> m = (a + b) / T(2);
+    return Line<T>(m, m + perp(b - a));
 }
 
 /// @brief 点 `p` を通り直線 `l` に垂直な直線を返す
@@ -378,11 +371,11 @@ Point<T> rotate(const Point<T> &p, const Point<T> &center, const double theta) {
     return center + Point<T>(d.x * c - d.y * s, d.x * s + d.y * c);
 }
 
-/// @brief 3 点 `p1`, `p2`, `p3` が作る三角形の面積を返す
+/// @brief 3 点 `a`, `b`, `c` が作る三角形の面積を返す
 /// @complexity $O(1)$
 template <class T>
-GeometryReal<T> triangle_area(Point<T> p1, Point<T> p2, Point<T> p3) {
-    return std::abs(static_cast<GeometryReal<T>>(cross(p1 - p3, p2 - p3))) / 2;
+GeometryReal<T> triangle_area(Point<T> a, Point<T> b, Point<T> c) {
+    return std::abs(static_cast<GeometryReal<T>>(cross(a - c, b - c))) / 2;
 }
 
 /// @brief 二次元の円
@@ -439,7 +432,7 @@ bool intersect(const Circle<T> &c, const Line<T> &l) {
 /// @complexity $O(1)$
 template <std::floating_point T>
 Points<T> cross_point(const Circle<T> &c, const Line<T> &l) {
-    Point<T> pr = l.proj(c.p);
+    Point<T> pr = l.projection(c.p);
     T d = abs(pr - c.p);
     if (eq(d, c.r)) return {pr};
     if (d > c.r) return {};
@@ -490,14 +483,14 @@ Circle<T> incircle(Point<T> a, Point<T> b, Point<T> c) {
 /// @complexity $O(1)$
 template <std::floating_point T>
 Circle<T> circumcircle(Point<T> a, Point<T> b, Point<T> c) {
-    using LD = std::conditional_t<(sizeof(T) > sizeof(long double)), T, long double>;
-    LD ux = static_cast<LD>(b.x) - a.x, uy = static_cast<LD>(b.y) - a.y;
-    LD vx = static_cast<LD>(c.x) - a.x, vy = static_cast<LD>(c.y) - a.y;
-    LD u2 = ux * ux + uy * uy;
-    LD v2 = vx * vx + vy * vy;
-    LD d = 2 * (ux * vy - uy * vx);
-    LD dx = (vy * u2 - uy * v2) / d;
-    LD dy = (ux * v2 - vx * u2) / d;
+    using Wide = std::conditional_t<(sizeof(T) > sizeof(long double)), T, long double>;
+    Wide ux = static_cast<Wide>(b.x) - a.x, uy = static_cast<Wide>(b.y) - a.y;
+    Wide vx = static_cast<Wide>(c.x) - a.x, vy = static_cast<Wide>(c.y) - a.y;
+    Wide u2 = ux * ux + uy * uy;
+    Wide v2 = vx * vx + vy * vy;
+    Wide d = 2 * (ux * vy - uy * vx);
+    Wide dx = (vy * u2 - uy * v2) / d;
+    Wide dy = (ux * v2 - vx * u2) / d;
     Point<T> p(static_cast<T>(a.x + dx), static_cast<T>(a.y + dy));
     return Circle<T>(p, static_cast<T>(std::hypot(dx, dy)));
 }
@@ -506,7 +499,7 @@ Circle<T> circumcircle(Point<T> a, Point<T> b, Point<T> c) {
 /// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
 template <std::floating_point T>
-Points<T> tangent(const Circle<T> &c, const Point<T> &p) {
+Points<T> tangent_points(const Circle<T> &c, const Point<T> &p) {
     Point<T> v = p - c.p;
     T d2 = norm(v), r2 = c.r * c.r;
     if (eq(std::sqrt(d2), c.r)) return {p};
@@ -521,7 +514,7 @@ Points<T> tangent(const Circle<T> &c, const Point<T> &p) {
 /// @pre `T` は浮動小数点数型であること。
 /// @complexity $O(1)$
 template <std::floating_point T>
-std::vector<Line<T>> common_tangent(Circle<T> c1, Circle<T> c2) {
+std::vector<Line<T>> common_tangents(Circle<T> c1, Circle<T> c2) {
     std::vector<Line<T>> res;
     T d = abs(c1.p - c2.p);
     if (eq(d, 0)) return res;
@@ -564,12 +557,12 @@ Circle<T> min_ball(Points<T> ps) {
         return Circle<T>(p, abs(a - p));
     };
     auto make3 = [&](const Point<T> &a, const Point<T> &b, const Point<T> &c) {
-        T A = norm(b - c), B = norm(c - a), C = norm(a - b);
-        T sa = A * (B + C - A), sb = B * (C + A - B), sc = C * (A + B - C);
+        T la2 = norm(b - c), lb2 = norm(c - a), lc2 = norm(a - b);
+        T sa = la2 * (lb2 + lc2 - la2), sb = lb2 * (lc2 + la2 - lb2), sc = lc2 * (la2 + lb2 - lc2);
         T den = sa + sb + sc;
         if (std::abs(den) <= T(1e-18)) {
-            if (A >= B && A >= C) return make2(b, c);
-            if (B >= C) return make2(c, a);
+            if (la2 >= lb2 && la2 >= lc2) return make2(b, c);
+            if (lb2 >= lc2) return make2(c, a);
             return make2(a, b);
         }
         Point<T> p = (a * sa + b * sb + c * sc) / den;

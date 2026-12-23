@@ -12,12 +12,12 @@
 #include "geometry/geometry.hpp"
 
 /// @file
-/// @brief マンハッタン距離最小全域木 (Manhattan MST)
+/// @brief マンハッタン距離最小全域木 (Manhattan Minimum Spanning Tree)
 
 /// @brief 点集合 `ps` 上のマンハッタン距離最小全域木の辺集合 `(u, v, cost)` を返す
 /// @complexity 点数を $n$ として $O(n\log n)$
 template <class T>
-auto manhattan_mst(const Points<T> &ps) {
+auto manhattan_minimum_spanning_tree(const Points<T> &ps) {
     using Cost = std::conditional_t<std::is_integral_v<T>, std::int64_t, T>;
     int n = ps.size();
     if (n <= 1) return std::vector<std::tuple<int, int, Cost>>{};

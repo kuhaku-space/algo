@@ -20,7 +20,7 @@ using Polygon = std::vector<Point<T>>;
 /// @details 反時計回りで正、時計回りで負になる。
 /// @complexity 頂点数を $n$ として $O(n)$
 template <class T>
-T signed_area2(const Polygon<T> &poly) {
+T twice_signed_area(const Polygon<T> &poly) {
     int n = poly.size();
     T res = 0;
     for (int i = 0; i < n; ++i) res += cross(poly[i], poly[(i + 1) % n]);
@@ -30,8 +30,8 @@ T signed_area2(const Polygon<T> &poly) {
 /// @brief 多角形 `poly` の面積の 2 倍を返す
 /// @complexity 頂点数を $n$ として $O(n)$
 template <class T>
-T area2(const Polygon<T> &poly) {
-    return std::abs(signed_area2(poly));
+T twice_area(const Polygon<T> &poly) {
+    return std::abs(twice_signed_area(poly));
 }
 
 /// @brief 多角形 `poly` の面積を返す
@@ -39,7 +39,7 @@ T area2(const Polygon<T> &poly) {
 template <class T>
 auto area(const Polygon<T> &poly) {
     using R = GeometryReal<T>;
-    return static_cast<R>(area2(poly)) / 2;
+    return static_cast<R>(twice_area(poly)) / 2;
 }
 
 /// @brief 多角形 `poly` が凸多角形なら true を返す
@@ -185,8 +185,8 @@ Polygon<T> half_plane_intersection(std::vector<Line<T>> lines) {
     constexpr T eps = std::is_same_v<T, long double> ? T(1e-12L) : T(1e-10);
     std::sort(lines.begin(), lines.end(), [](const Line<T> &lhs, const Line<T> &rhs) {
         Point<T> d1 = lhs.b - lhs.a, d2 = rhs.b - rhs.a;
-        if (ArgCmp{}(d1, d2)) return true;
-        if (ArgCmp{}(d2, d1)) return false;
+        if (ArgComp{}(d1, d2)) return true;
+        if (ArgComp{}(d2, d1)) return false;
         return cross(d1, rhs.a - lhs.a) > 0;
     });
     std::vector<Line<T>> uniq;

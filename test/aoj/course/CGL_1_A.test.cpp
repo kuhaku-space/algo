@@ -16,7 +16,7 @@ int main(void) {
     while (q--) {
         Point<double> p;
         std::cin >> p;
-        auto ans = l.proj(p);
+        auto ans = l.projection(p);
         std::cout << ans << '\n';
     }
 

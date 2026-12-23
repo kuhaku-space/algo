@@ -14,7 +14,7 @@ int main(void) {
     while (std::cin >> n && n > 0) {
         Polygon<long double> poly(n);
         for (auto &p : poly) std::cin >> p;
-        if (signed_area2(poly) < 0) std::reverse(poly.begin(), poly.end());
+        if (twice_signed_area(poly) < 0) std::reverse(poly.begin(), poly.end());
         long double lo = 0.0L, hi = 10000.0L;
         for (int iter = 0; iter < 80; ++iter) {
             long double mid = (lo + hi) * 0.5L;

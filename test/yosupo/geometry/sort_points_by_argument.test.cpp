@@ -10,7 +10,7 @@ int main(void) {
     std::cin >> n;
     Points<std::int64_t> ps(n);
     for (auto &p : ps) std::cin >> p;
-    std::sort(ps.begin(), ps.end(), ArgCmp{});
+    std::sort(ps.begin(), ps.end(), ArgComp{});
     for (const auto &p : ps) std::cout << p << '\n';
 
     return 0;

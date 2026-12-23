@@ -29,32 +29,32 @@ struct KdTree {
     /// @brief 点 `(x, y)` を追加し、追加順の ID を割り当てる
     /// @complexity 償却 $O(1)$
     void add(int x, int y) {
-        int id = this->points.size();
-        this->points.push_back({id, x, y});
+        int id = points.size();
+        points.push_back({id, x, y});
     }
 
     /// @brief 追加済みのすべての点から kd-tree を構築し直す
     /// @complexity $O(n\log n)$
     void build() {
-        this->nodes.clear();
-        this->nodes.reserve(this->points.size());
-        this->root = this->build(0, this->points.size(), 0);
+        nodes.clear();
+        nodes.reserve(points.size());
+        root = build(0, points.size(), 0);
     }
 
     /// @brief 点 `(x, y)` から最近点までの距離の二乗を返す
     /// @details 木に点が 1 つもなければ `-1` を返す。
     /// @complexity 平均 $O(\sqrt n)$、最悪 $O(n)$
-    std::int64_t find(int x, int y) const {
+    std::int64_t nearest_squared_distance(int x, int y) const {
         std::int64_t r = -1;
-        this->find(this->root, x, y, 0, r);
+        nearest_squared_distance(root, x, y, 0, r);
         return r;
     }
 
-    /// @brief 半開矩形 $[sx,tx)\times[sy,ty)$ 内にある点の ID を順不同で返す
+    /// @brief 半開矩形 $[x_l,x_r)\times[y_l,y_r)$ 内にある点の ID を順不同で返す
     /// @complexity 平均 $O(\sqrt n+k)$、最悪 $O(n)$（`k` は返す点数）
-    std::vector<int> find(int sx, int tx, int sy, int ty) const {
+    std::vector<int> points_in_rectangle(int xl, int yl, int xr, int yr) const {
         std::vector<int> res;
-        this->find(this->root, sx, tx, sy, ty, 0, res);
+        points_in_rectangle(root, xl, yl, xr, yr, 0, res);
         return res;
     }
 
@@ -69,24 +69,24 @@ struct KdTree {
         if (l == r) return -1;
         int mid = (l + r) >> 1;
         if (depth & 1) {
-            std::nth_element(this->points.begin() + l, this->points.begin() + mid, this->points.begin() + r,
+            std::nth_element(points.begin() + l, points.begin() + mid, points.begin() + r,
                              [](const Item &a, const Item &b) { return a.x < b.x; });
         } else {
-            std::nth_element(this->points.begin() + l, this->points.begin() + mid, this->points.begin() + r,
+            std::nth_element(points.begin() + l, points.begin() + mid, points.begin() + r,
                              [](const Item &a, const Item &b) { return a.y < b.y; });
         }
-        int res = this->nodes.size();
-        this->nodes.push_back({-1, -1, this->points[mid]});
-        int left = this->build(l, mid, depth + 1);
-        int right = this->build(mid + 1, r, depth + 1);
-        this->nodes[res].left = left;
-        this->nodes[res].right = right;
+        int res = nodes.size();
+        nodes.push_back({-1, -1, points[mid]});
+        int left = build(l, mid, depth + 1);
+        int right = build(mid + 1, r, depth + 1);
+        nodes[res].left = left;
+        nodes[res].right = right;
         return res;
     }
 
-    void find(int idx, int x, int y, int depth, std::int64_t &r) const {
+    void nearest_squared_distance(int idx, int x, int y, int depth, std::int64_t &r) const {
         if (idx == -1) return;
-        const Node &node = this->nodes[idx];
+        const Node &node = nodes[idx];
         std::int64_t dx = std::int64_t(x) - node.p.x, dy = std::int64_t(y) - node.p.y;
         std::int64_t d = dx * dx + dy * dy;
         if (r == -1 || d < r) r = d;
@@ -94,19 +94,19 @@ struct KdTree {
         std::int64_t diff = (depth & 1) ? dx : dy;
         int near = diff < 0 ? node.left : node.right;
         int far = diff < 0 ? node.right : node.left;
-        this->find(near, x, y, depth + 1, r);
-        if (diff * diff < r) this->find(far, x, y, depth + 1, r);
+        nearest_squared_distance(near, x, y, depth + 1, r);
+        if (diff * diff < r) nearest_squared_distance(far, x, y, depth + 1, r);
     }
 
-    void find(int idx, int sx, int tx, int sy, int ty, int depth, std::vector<int> &res) const {
+    void points_in_rectangle(int idx, int xl, int yl, int xr, int yr, int depth, std::vector<int> &res) const {
         if (idx == -1) return;
-        const Node &node = this->nodes[idx];
+        const Node &node = nodes[idx];
         const Item &p = node.p;
-        if (sx <= p.x && p.x < tx && sy <= p.y && p.y < ty) res.push_back(p.id);
+        if (xl <= p.x && p.x < xr && yl <= p.y && p.y < yr) res.push_back(p.id);
         int c = (depth & 1) ? p.x : p.y;
-        int lo = (depth & 1) ? sx : sy;
-        int hi = (depth & 1) ? tx : ty;
-        if (lo <= c) this->find(node.left, sx, tx, sy, ty, depth + 1, res);
-        if (c < hi) this->find(node.right, sx, tx, sy, ty, depth + 1, res);
+        int lo = (depth & 1) ? xl : yl;
+        int hi = (depth & 1) ? xr : yr;
+        if (lo <= c) points_in_rectangle(node.left, xl, yl, xr, yr, depth + 1, res);
+        if (c < hi) points_in_rectangle(node.right, xl, yl, xr, yr, depth + 1, res);
     }
 };
