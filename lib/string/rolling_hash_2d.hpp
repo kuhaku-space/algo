@@ -58,15 +58,15 @@ struct RollingHash2D {
 
     /// @brief 盤面全体のhashを返す
     /// @complexity $O(1)$
-    HashInt get() const { return get(0, _h, 0, _w); }
+    HashInt get() const { return get(0, 0, _h, _w); }
 
-    /// @brief 矩形grid[x1,x2)[y1,y2)のhashを返す
+    /// @brief 半開矩形 $[x_l,x_r)\times[y_l,y_r)$ のhashを返す
     /// @complexity $O(1)$
-    HashInt get(int x1, int x2, int y1, int y2) const {
-        assert(0 <= x1 && x1 <= x2 && x2 <= _h);
-        assert(0 <= y1 && y1 <= y2 && y2 <= _w);
-        return data[x2][y2] - data[x1][y2] * px[x2 - x1] - data[x2][y1] * py[y2 - y1] +
-               data[x1][y1] * px[x2 - x1] * py[y2 - y1];
+    HashInt get(int xl, int yl, int xr, int yr) const {
+        assert(0 <= xl && xl <= xr && xr <= _h);
+        assert(0 <= yl && yl <= yr && yr <= _w);
+        return data[xr][yr] - data[xl][yr] * px[xr - xl] - data[xr][yl] * py[yr - yl] +
+               data[xl][yl] * px[xr - xl] * py[yr - yl];
     }
 
   private:

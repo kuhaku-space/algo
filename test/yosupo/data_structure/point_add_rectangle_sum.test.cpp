@@ -36,7 +36,7 @@ int main(void) {
             st(y, z) += w;
         } else {
             auto ans_rt = rt.prod(y, z, w, v);
-            auto ans_st = st.prod(y, w, z, v);
+            auto ans_st = st.prod(y, z, w, v);
             assert(ans_rt == ans_st);
             std::cout << ans_rt << '\n';
         }

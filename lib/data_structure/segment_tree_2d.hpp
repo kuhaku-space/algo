@@ -23,7 +23,7 @@
 ///     st(1, 2) += 5;
 ///     st(999'999'999, 4) = 7;
 ///     st(1, 2) += 1;
-///     std::cout << st.prod(0, 2, 0, 5) << '\n';  // 6
+///     std::cout << st.prod(0, 0, 2, 5) << '\n';  // 6
 ///     std::cout << st.all_prod() << '\n';        // 13
 /// }
 /// @endcode
@@ -124,7 +124,7 @@ struct SegmentTree2D {
 
     /// @brief 行[xl,xr)・列[yl,yr)の矩形積を返す
     /// @complexity $O(\log h\log w)$
-    T prod(std::int64_t xl, std::int64_t xr, std::int64_t yl, std::int64_t yr) const {
+    T prod(std::int64_t xl, std::int64_t yl, std::int64_t xr, std::int64_t yr) const {
         assert(0 <= xl && xl <= xr && xr <= h);
         assert(0 <= yl && yl <= yr && yr <= w);
         if (xl == xr || yl == yr) return M::id();
