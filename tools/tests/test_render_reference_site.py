@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -18,6 +19,7 @@ from render_reference_site import (
     embedded_code,
     library_icon,
     parse_front_matter,
+    result_row,
     rewrite_links,
     test_icon,
     testcase_groups,
@@ -94,6 +96,46 @@ class TestcaseGroupsTest(unittest.TestCase):
             ),
             [],
         )
+
+
+class ResultRowTest(unittest.TestCase):
+    @staticmethod
+    def row(result_file: object, icon: str = TEST_ACCEPTED) -> dict[str, Any]:
+        path = "test/yosupo/graph/scc.test.cpp"
+        return result_row(path, f"{path}.html", icon, "https://example.com/scc", result_file)
+
+    def test_sums_up_every_verification_of_the_file(self) -> None:
+        row = self.row(
+            {
+                "verifications": [
+                    TestcaseGroupsTest.verification(),
+                    TestcaseGroupsTest.verification(
+                        last_execution_time="2026-12-21T22:01:46Z",
+                        testcases=[{"name": "a", "status": "AC", "elapsed": 2.0, "memory": 20.0}],
+                    ),
+                ]
+            },
+            TEST_WRONG_ANSWER,
+        )
+        self.assertEqual(row["name"], "yosupo/graph/scc")
+        self.assertEqual((row["cases"], row["failed"]), (3, 1))
+        self.assertEqual(row["slowest"], {"value": 2.0, "text": "2,000 ms"})
+        self.assertEqual(row["heaviest"], {"value": 20.0, "text": "20.0 MB"})
+        self.assertEqual(row["executed"], "2026-12-22T07:01:46+09:00")
+
+    def test_leaves_unmeasured_columns_empty(self) -> None:
+        skipped = {"verifications": [TestcaseGroupsTest.verification(testcases=None)]}
+        for result_file in (None, skipped):
+            with self.subTest(result_file=result_file):
+                row = self.row(result_file, TEST_WAITING_JUDGE)
+                for column in ("cases", "slowest", "total", "heaviest", "executed"):
+                    self.assertIsNone(row[column])
+                self.assertEqual(row["failed"], 0)
+
+    def test_failures_sort_before_the_rest(self) -> None:
+        icons = [TEST_ACCEPTED, TEST_WAITING_JUDGE, TEST_WRONG_ANSWER]
+        rows = sorted((self.row(None, icon) for icon in icons), key=lambda row: row["order"])
+        self.assertEqual([row["icon"] for row in rows], icons[::-1])
 
 
 class MarkdownTest(unittest.TestCase):
@@ -313,6 +355,12 @@ class BuildSiteTest(unittest.TestCase):
             )
             self.assertIn('"url":"reference/ds/sample.html"', test_page)
             self.assertIn('"elapsed":"12 ms"', test_page)
+
+            results_page = (root / "_jekyll" / "results.md").read_text(encoding="utf-8")
+            self.assertIn('layout: "results"', results_page)
+            self.assertIn('"count":1,"icon":"TEST_ACCEPTED"', results_page)
+            self.assertIn('"url":"test/sample.test.cpp.html"', results_page)
+            self.assertIn('"problem":"https://example.com/problem"', results_page)
 
     def test_offline_mode_needs_no_verification_data(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

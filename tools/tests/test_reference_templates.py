@@ -59,7 +59,7 @@ class LiquidTemplateTest(unittest.TestCase):
                     self.assertTrue((STATIC_DIR / "_includes" / name).is_file())
 
     def test_layouts_referenced_by_the_renderer_exist(self) -> None:
-        for layout in ("reference", "verification", "toppage", "page", "default"):
+        for layout in ("reference", "verification", "results", "toppage", "page", "default"):
             with self.subTest(layout=layout):
                 self.assertTrue((STATIC_DIR / "_layouts" / f"{layout}.html").is_file())
 

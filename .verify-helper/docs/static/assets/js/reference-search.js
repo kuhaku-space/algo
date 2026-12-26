@@ -98,7 +98,8 @@
     if (!list.contains(event.target) && event.target !== input) list.hidden = true;
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "/" && document.activeElement !== input) {
+    // 検証結果の絞り込みなど、ほかの入力欄に打った `/` は奪わない。
+    if (event.key === "/" && !(document.activeElement instanceof HTMLInputElement)) {
       event.preventDefault();
       input.focus();
     }

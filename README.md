@@ -80,6 +80,8 @@ verify で使用するコンパイラオプションは
 | --- | --- |
 | `reference/<category>/<header>` | 概要、インクルード、提供する型・関数の一覧、例、検証、依存関係、実装 |
 | `reference/<category>/<header>/<name>` | 型 1 つ・関数 1 つの詳細（シグネチャ、パラメータ、戻り値、計算量、メンバ） |
+| [`results`](https://kuhaku-space.github.io/algo/results.html) | 検証プログラムの判定・実行時間・メモリの一覧（並べ替えと絞り込みができる） |
+| `test/<path>` | 検証プログラム 1 つのテストケースごとの結果と実装 |
 
 ```sh
 mise run docs        # docs/generated/ にページを生成する
