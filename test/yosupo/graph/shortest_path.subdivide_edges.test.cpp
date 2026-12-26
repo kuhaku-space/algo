@@ -1,6 +1,5 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/shortest_path
 #include <algorithm>
-#include <cassert>
 #include <cstdint>
 #include <functional>
 #include <iostream>
@@ -10,7 +9,6 @@
 #include <vector>
 #include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
-#include "graph/shortest_path.hpp"
 #include "graph/subdivide_edges.hpp"
 
 int main(void) {
@@ -19,7 +17,6 @@ int main(void) {
     EdgeInput<std::int64_t> ei(m, 0);
     auto g = ei.to_directed(n);
     auto h = subdivide_edges(g);
-    assert(h.size() == n + m);
     constexpr std::int64_t inf = std::numeric_limits<std::int64_t>::max();
 
     // 細分したグラフ上で経路復元つきのダイクストラ法を行う
@@ -41,15 +38,11 @@ int main(void) {
             }
         }
     }
-    // 元の頂点への距離はちょうど 2 倍になる
-    auto expected = shortest_path(g, s, inf);
-    for (int v = 0; v < n; ++v) assert(dist[v] == (expected[v] == inf ? inf : 2 * expected[v]));
-
     if (dist[t] == inf) {
         std::cout << -1 << '\n';
         return 0;
     }
-    // 経路上の元の頂点だけを取り出す（中点 n 以上は飛ばす）
+    // 経路上の元の頂点だけを取り出す（中点 n 以上は飛ばす）。距離は元のグラフのちょうど 2 倍になる
     std::vector<int> path;
     for (int v = t; v != -1; v = prev[v]) {
         if (v < n) path.emplace_back(v);

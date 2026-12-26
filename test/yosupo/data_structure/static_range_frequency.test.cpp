@@ -1,8 +1,6 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/static_range_frequency
-#include <cassert>
 #include <iostream>
 #include <vector>
-#include "data_structure/merge_sort_tree.hpp"
 #include "data_structure/wavelet_matrix.hpp"
 
 int main(void) {
@@ -11,14 +9,10 @@ int main(void) {
     std::vector<int> a(n);
     for (auto &e : a) std::cin >> e;
     CompressedWaveletMatrix wm(a);
-    MergeSortTree<int> mst(a);
     while (q--) {
         int l, r, x;
         std::cin >> l >> r >> x;
-        int ans_wm = wm.rank(l, r, x);
-        int ans_mst = mst.rank(l, r, x);
-        assert(ans_wm == ans_mst);
-        std::cout << ans_wm << '\n';
+        std::cout << wm.rank(l, r, x) << '\n';
     }
 
     return 0;

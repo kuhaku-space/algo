@@ -18,6 +18,14 @@
 | AOJ のそれ以外 | `test/aoj/challenge/` |
 | yukicoder | `test/yukicoder/` |
 
+## Library Checker の test
+
+そのまま提出して他の提出と速度を比べられるように書く。
+
+- 1 ファイルで動かす実装は 1 つにする。同じ問題を解く別の実装は、assert で突き合わせずに別ファイルへ分け、それぞれの出力をジャッジに判定させる。
+- 答えに要らない検算をしない。
+- 提出は `mise run submit -f ../test/yosupo/<分類>/<ファイル>`（bundle してクリップボードに入れ、問題ページを開く）。
+
 ## CI が落ちたとき
 
 - まず `mise run syntax-check` で再現する。失敗の大半はコンパイルエラー。
