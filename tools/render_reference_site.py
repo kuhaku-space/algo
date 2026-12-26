@@ -31,6 +31,7 @@ DEFAULT_DOCS_DIR = ROOT / ".verify-helper" / "docs"
 DEFAULT_GENERATED_DIR = ROOT / "docs" / "generated"
 FRONT_MATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 MARKDOWN_LINK_RE = re.compile(r"\]\(([^)\s]+?)\.md(#[^)]*)?\)")
+TEST_LINK_RE = re.compile(r"\]\(\.\./((?:\.\./)*test/[^)\s]+\.cpp)\)")
 INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"', re.MULTILINE)
 PROBLEM_RE = re.compile(r"competitive-verifier:\s*PROBLEM\s+(\S+)")
 
@@ -128,8 +129,15 @@ def load_reference_pages(generated: Path) -> list[ReferencePage]:
 
 
 def rewrite_links(content: str) -> str:
-    """生成物の `.md` リンクを公開時の `.html` へ差し替える。"""
-    return MARKDOWN_LINK_RE.sub(lambda m: f"]({m.group(1)}.html{m.group(2) or ''})", content)
+    """生成物の `.md` と `test/` のソースへのリンクを、公開時の `.html` へ差し替える。
+
+    `docs/generated/` はサイトでは 1 段浅い `reference/` になるので、
+    `test/` へは `../` を 1 つ減らす。
+    """
+    content = MARKDOWN_LINK_RE.sub(
+        lambda m: f"]({m.group(1)}.html{m.group(2) or ''})", content
+    )
+    return TEST_LINK_RE.sub(r"](\1.html)", content)
 
 
 def is_verification_file(path: str, file_input: dict[str, Any]) -> bool:

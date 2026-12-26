@@ -82,6 +82,9 @@ MEMBER_GROUPS = (
 # 実装詳細と提出用テンプレート。リンク先としてページは作るが、一覧では最後に置く。
 SUPPORTING_CATEGORIES = ("internal", "template")
 
+# リポジトリ直下から見た出力先 docs/generated/ の深さ。
+GENERATED_DEPTH = 2
+
 # 地の文・コードスパン・数式の切り分け。奇数番目がコードスパンか数式になる。
 SEGMENT_RE = re.compile(r"(`[^`]*`|\$[^$\n]*\$)")
 
@@ -469,9 +472,12 @@ class ReferenceRenderer:
         render_references(section, header.doc)
         if header.problems:
             section.heading(2, "検証")
+            # ソースへの相対リンク。サイトでは rewrite_links が検証プログラムのページへ向け直す。
+            to_root = "../" * (GENERATED_DEPTH + header.slug.count("/"))
             section.add(
                 "\n".join(
-                    f"- [{path}]({url})" for path, url in sorted(set(header.problems))
+                    f"- [{path}]({to_root}{path}) — [問題]({url})"
+                    for path, url in sorted(set(header.problems))
                 )
             )
         return (

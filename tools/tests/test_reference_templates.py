@@ -108,7 +108,7 @@ class OfflineSiteTest(unittest.TestCase):
         missing: list[str] = []
         for path in sorted((self.destination / "reference").glob("**/*.md")):
             for target, _ in link_re.findall(path.read_text(encoding="utf-8")):
-                source = (path.parent / target.removesuffix(".html")).with_suffix(".md")
+                source = path.parent / (target.removesuffix(".html") + ".md")
                 if not source.is_file():
                     missing.append(f"{path.name} -> {target}")
         self.assertEqual(missing, [])
