@@ -60,6 +60,26 @@ struct RollingHash {
         return get(pos, pos + std::min(len, _size - pos));
     }
 
+    /// @brief 接尾辞 s[i,n) と s[j,n) の最長共通接頭辞の長さを返す
+    /// @details 長さを 16 倍ずつ伸ばしてから二分探索するので、共通部分が短いほど速い。
+    /// @complexity 答えを $l$ として $O(\log l)$
+    int lcp(int i, int j) const {
+        assert(0 <= i && i <= _size && 0 <= j && j <= _size);
+        const int n = _size - std::max(i, j);
+        // data[i + m] - data[i] * p[m] == data[j + m] - data[j] * p[m] を移項し、乗算を 1 回にする
+        const HashInt d = data[i] - data[j];
+        auto same = [&](int m) { return data[i + m] - data[j + m] == d * p[m]; };
+        // 長さ ok までは一致し、長さ ng では一致しない（または n を超える）
+        int ok = 0, ng = 1;
+        while (ng <= n && same(ng)) ok = ng, ng = ng > n / 16 ? n + 1 : ng * 16;
+        while (ng - ok > 1) {
+            const int m = ok + (ng - ok) / 2;
+            if (same(m)) ok = m;
+            else ng = m;
+        }
+        return ok;
+    }
+
     /// @brief pattern sとhashが一致する開始位置を列挙する
     /// @complexity 元文字列長を $n$、pattern長を $m$ として $O(n+m)$
     std::vector<int> search(const std::string &s) const {

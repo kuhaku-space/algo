@@ -14,14 +14,10 @@ int main(void) {
     RollingHash rh(s);
     std::vector<int> sa(n);
     std::iota(sa.begin(), sa.end(), 0);
-    // 最長共通接頭辞の長さを二分探索で求め、その次の文字で比べる。
-    std::sort(sa.begin(), sa.end(), [&](int x, int y) {
-        int l = 0, r = n - std::max(x, y) + 1;
-        while (r - l > 1) {
-            int m = (l + r) / 2;
-            if (rh.substr(x, m) == rh.substr(y, m)) l = m;
-            else r = m;
-        }
+    // 最長共通接頭辞の次の文字で比べる。末尾の '$' は 1 つしかないので、共通接頭辞には含まれない。
+    // 比較が重いので、比較回数の少ない stable_sort を使う。
+    std::stable_sort(sa.begin(), sa.end(), [&](int x, int y) {
+        int l = rh.lcp(x, y);
         return s[x + l] < s[y + l];
     });
     for (int i = 0; i < n; ++i) std::cout << sa[i] << (i == n - 1 ? '\n' : ' ');
