@@ -32,7 +32,7 @@ struct DynamicTopTree {
     /// @complexity $O(n)$
     explicit DynamicTopTree(int n, const TreeDP &_dp = TreeDP()) : dp(_dp), nodes(n) {
         for (int i = 0; i < n; ++i) nodes[i].id = i;
-        for (int i = 0; i < n; ++i) pull(&nodes[i]);
+        for (int i = 0; i < n; ++i) update_key(&nodes[i]), pull(&nodes[i]);
     }
 
     /// @brief c を子、p を親として連結する（内部で c を自身の根に evert してから繋ぐ）
@@ -79,6 +79,7 @@ struct DynamicTopTree {
     void update(int u) {
         Node *t = &nodes[u];
         expose(t);
+        update_key(t);
         pull(t);
     }
 
@@ -105,7 +106,7 @@ struct DynamicTopTree {
     }
 
   private:
-    // LightNode は再利用しないので、まとめて確保した領域から切り出す
+    // まとめて確保した領域から切り出し、外したノードは spare につないで使い回す
     struct LightNode : internal::BumpAllocated<LightNode> {
         LightNode *l, *r, *p;
         Light key, sum;
@@ -117,20 +118,24 @@ struct DynamicTopTree {
         Node *l = nullptr, *r = nullptr, *p = nullptr;
         bool rev = false;
         int id = 0;
-        Path key, sum, mus;
+        Path key, sum, mus;           // key は頂点と軽辺の集約。回転では変わらないので pull では計算し直さない
         LightNode *light = nullptr;   // 自分にぶら下がる軽辺部分木の集約 splay 木の根
         LightNode *belong = nullptr;  // 自分が属する compress splay 木の根であるときの、親の軽辺 splay 木上の対応ノード
     };
 
     TreeDP dp;
     std::vector<Node> nodes;
+    LightNode *spare = nullptr;  // 使い回す LightNode のリスト（p でつなぐ）
 
     static bool is_root(Node *t) { return !t->p || (t->p->l != t && t->p->r != t); }
 
+    void update_key(Node *t) {
+        t->key = dp.vertex(t->id);
+        if (t->light) t->key = dp.add_vertex(t->key, t->light->sum);
+    }
+
     void pull(Node *t) {
-        Path base = dp.vertex(t->id);
-        Path key = t->light ? dp.add_vertex(base, t->light->sum) : base;
-        Path sum = key, mus = key;
+        Path sum = t->key, mus = t->key;
         if (t->l) {
             sum = dp.compress(t->l->sum, sum);
             mus = dp.compress(mus, t->l->mus);
@@ -139,7 +144,6 @@ struct DynamicTopTree {
             sum = dp.compress(sum, t->r->sum);
             mus = dp.compress(t->r->mus, mus);
         }
-        t->key = key;
         t->sum = sum;
         t->mus = mus;
     }
@@ -158,17 +162,15 @@ struct DynamicTopTree {
         }
     }
 
-    void propagate_all(Node *t) {
-        if (!is_root(t)) propagate_all(t->p);
-        push(t);
-    }
-
+    // t を親 pa の上に上げる。t はさらに上がるか splay の後で pull するので、ここでは pa だけ pull する
     void rotate(Node *t) {
         Node *pa = t->p, *gp = pa->p;
         bool is_right_child = (pa->r == t);
         Node *ch = is_right_child ? t->l : t->r;
 
-        if (!is_root(pa)) {
+        if (is_root(pa)) {
+            t->belong = std::exchange(pa->belong, nullptr);
+        } else {
             if (gp->r == pa) gp->r = t;
             else gp->l = t;
         }
@@ -185,24 +187,23 @@ struct DynamicTopTree {
         pa->p = t;
 
         pull(pa);
-        pull(t);
     }
 
+    // t の sum・mus は古いままなので、呼び出し側で pull する
     void splay(Node *t) {
-        Node *rt = t;
-        while (!is_root(rt)) rt = rt->p;
-        t->belong = rt->belong;
-        if (t != rt) rt->belong = nullptr;
-
-        propagate_all(t);
+        push(t);
         while (!is_root(t)) {
             Node *pa = t->p;
-            if (!is_root(pa)) {
+            if (is_root(pa)) {
+                push(pa), push(t);
+                rotate(t);
+            } else {
                 Node *gp = pa->p;
+                push(gp), push(pa), push(t);
                 if ((gp->r == pa) == (pa->r == t)) rotate(pa);
                 else rotate(t);
+                rotate(t);
             }
-            rotate(t);
         }
     }
 
@@ -210,20 +211,27 @@ struct DynamicTopTree {
         Node *rp = nullptr;
         for (Node *cur = t; cur; cur = cur->p) {
             splay(cur);
-            if (cur->r) {
-                cur->light = light_insert(cur->light, dp.add_edge(cur->r->sum));
-                cur->r->belong = cur->light;
+            if (cur->r && rp) {
+                // 軽辺になる cur->r を、重辺になる rp が使っていたノードに入れ替える
+                LightNode *z = std::exchange(rp->belong, nullptr);
+                light_splay(z);
+                z->key = dp.add_edge(cur->r->sum);
+                light_pull(z);
+                cur->r->belong = cur->light = z;
+                update_key(cur);
+            } else if (cur->r) {
+                cur->r->belong = cur->light = light_insert(cur->light, dp.add_edge(cur->r->sum));
+                update_key(cur);
+            } else if (rp) {
+                cur->light = light_erase(std::exchange(rp->belong, nullptr));
+                update_key(cur);
             }
             cur->r = rp;
-            if (cur->r) {
-                light_splay(cur->r->belong);
-                push(cur->r);
-                cur->light = light_erase(cur->r->belong);
-            }
             pull(cur);
             rp = cur;
         }
         splay(t);
+        pull(t);
         return rp;
     }
 
@@ -234,6 +242,7 @@ struct DynamicTopTree {
         t->sum = s;
     }
 
+    // rotate と同じく、t は呼び出し側で pull する
     void light_rotate(LightNode *t) {
         LightNode *x = t->p, *y = x->p;
         bool is_right_child = (x->r == t);
@@ -250,13 +259,13 @@ struct DynamicTopTree {
         x->p = t;
 
         light_pull(x);
-        light_pull(t);
         if ((t->p = y)) {
             if (y->l == x) y->l = t;
             else if (y->r == x) y->r = t;
         }
     }
 
+    // t の sum は古いままなので、呼び出し側で pull する
     void light_splay(LightNode *t) {
         while (t->p) {
             LightNode *q = t->p;
@@ -275,7 +284,13 @@ struct DynamicTopTree {
     }
 
     LightNode *light_insert(LightNode *root, const Light &v) {
-        LightNode *z = new LightNode(v);
+        LightNode *z = spare;
+        if (z) {
+            spare = z->p;
+            *z = LightNode(v);
+        } else {
+            z = new LightNode(v);
+        }
         if (!root) return z;
         LightNode *cur = light_rightmost(root);
         light_splay(cur);
@@ -283,12 +298,14 @@ struct DynamicTopTree {
         cur->r = z;
         light_pull(cur);
         light_splay(z);
+        light_pull(z);
         return z;
     }
 
     LightNode *light_erase(LightNode *t) {
         light_splay(t);
         LightNode *x = t->l, *y = t->r;
+        t->p = std::exchange(spare, t);
         if (!x) {
             if (y) y->p = nullptr;
             return y;
