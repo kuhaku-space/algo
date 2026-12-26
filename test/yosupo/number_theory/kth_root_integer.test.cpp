@@ -4,6 +4,8 @@
 #include "algorithm/binary_search_boundary.hpp"
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int q;
     std::cin >> q;
     while (q--) {

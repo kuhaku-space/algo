@@ -4,6 +4,8 @@
 #include "data_structure/tree64.hpp"
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int n, q;
     std::cin >> n >> q;
     std::string t;

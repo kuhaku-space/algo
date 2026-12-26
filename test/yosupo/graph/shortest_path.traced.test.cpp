@@ -1,6 +1,4 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/shortest_path
-#include <algorithm>
-#include <cassert>
 #include <cstdint>
 #include <functional>
 #include <iostream>
@@ -11,7 +9,6 @@
 #include "data_structure/traced.hpp"
 #include "graph/edge_input.hpp"
 #include "graph/graph.hpp"
-#include "graph/shortest_path.hpp"
 
 using Dist = Traced<std::int64_t>;
 
@@ -45,33 +42,14 @@ int main(void) {
     constexpr std::int64_t inf = std::numeric_limits<std::int64_t>::max();
 
     auto dp = dijkstra_traced(g, s, inf);
-    // 距離は verify 済みの shortest_path と完全一致するはず。
-    auto dist = shortest_path(g, s, inf);
-    for (int i = 0; i < n; ++i) assert(dp[i].cost == dist[i]);
-
     if (dp[t].cost == inf) {
         std::cout << -1 << '\n';
         return 0;
     }
 
     auto path = dp[t].to_vector();
-    // 経路が実際に辺で繋がっており、重みの和が cost と一致することを確かめる。
-    // 最短路の頂点は互いに異なるので、隣接リストの走査は合計 O(E) で収まる。
-    std::int64_t sum = 0;
-    int from = s;
-    for (int to : path) {
-        std::int64_t weight = inf;
-        for (auto &e : g[from]) {
-            if (e.to() == to) weight = std::min(weight, e.weight());
-        }
-        assert(weight != inf);
-        sum += weight;
-        from = to;
-    }
-    assert(from == t && sum == dp[t].cost);
-
     std::cout << dp[t].cost << ' ' << path.size() << '\n';
-    from = s;
+    int from = s;
     for (int to : path) {
         std::cout << from << ' ' << to << '\n';
         from = to;

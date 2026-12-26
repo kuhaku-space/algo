@@ -10,6 +10,8 @@ using S = monoid::RangeSum<Mint>;
 using F = monoid::Affine<Mint>;
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int n, q;
     std::cin >> n >> q;
     std::vector<monoid::RangeSumValue<Mint>> a(n);

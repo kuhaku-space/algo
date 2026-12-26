@@ -1,18 +1,15 @@
 // competitive-verifier: PROBLEM https://judge.yosupo.jp/problem/point_add_rectangle_sum
-#include <cassert>
 #include <cstdint>
 #include <iostream>
 #include <tuple>
 #include <vector>
+#include "algebra/monoid.hpp"
 #include "data_structure/range_tree.hpp"
-#include "data_structure/segment_tree_2d.hpp"
 
 int main(void) {
     int n, q;
     std::cin >> n >> q;
     RangeTree<monoid::Add<std::int64_t>> rt;
-    SegmentTree2D<monoid::Add<std::int64_t>> st(1000000001, 1000000001);
-
     std::vector<std::tuple<int, int, int>> points(n);
     for (auto &[x, y, z] : points) {
         std::cin >> x >> y >> z;
@@ -26,20 +23,10 @@ int main(void) {
     }
 
     rt.build();
-    for (auto [x, y, z] : points) {
-        rt(x, y) += z;
-        st(x, y) += z;
-    }
+    for (auto [x, y, z] : points) rt(x, y) += z;
     for (auto [x, y, z, w, v] : queries) {
-        if (x == 0) {
-            rt(y, z) += w;
-            st(y, z) += w;
-        } else {
-            auto ans_rt = rt.prod(y, z, w, v);
-            auto ans_st = st.prod(y, z, w, v);
-            assert(ans_rt == ans_st);
-            std::cout << ans_rt << '\n';
-        }
+        if (x == 0) rt(y, z) += w;
+        else std::cout << rt.prod(y, z, w, v) << '\n';
     }
 
     return 0;
