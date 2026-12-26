@@ -58,7 +58,8 @@ std::vector<int> solve_dynamic(DsuOnTree<G> &dsu, int n, const std::vector<std::
     auto clear = [&]() {
         sum = 0;
         duf.clear();
-        flag.clear();
+        // clear() はバケット数に比例する時間がかかるので作り直す
+        std::unordered_map<int, bool>().swap(flag);
     };
     auto f = [&](int x, int y) {
         if (x == y) {
