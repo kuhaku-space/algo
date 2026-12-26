@@ -108,6 +108,12 @@ class MarkdownTest(unittest.TestCase):
             "[a](union_find/union_find.html) [b](../x.html#member-y)",
         )
 
+    def test_test_links_point_to_verification_pages(self) -> None:
+        self.assertEqual(
+            rewrite_links("[t](../../../test/aoj/1.x.test.cpp) — [問題](https://a.jp/test/b.cpp)"),
+            "[t](../../test/aoj/1.x.test.cpp.html) — [問題](https://a.jp/test/b.cpp)",
+        )
+
     def test_code_spans_are_left_alone(self) -> None:
         self.assertEqual(rewrite_links("`operator[](int)`"), "`operator[](int)`")
 
