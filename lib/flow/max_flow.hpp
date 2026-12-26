@@ -8,8 +8,9 @@
 
 /// @file
 /// @brief 最大流 (MaxFlow)
-/// @details Dinic 法・EIBFS・push-relabel 法を順に試して有向グラフの最大流を求める。辺追加時に返る ID から
-///          容量・現在流量を取得または変更でき、最大流計算後の残余グラフから最小カットも復元できる。
+/// @details Dinic 法で始め、終わらなければ EIBFS と push-relabel 法を交互に使って有向グラフの最大流を求める。
+///          辺追加時に返る ID から容量・現在流量を取得または変更でき、最大流計算後の残余グラフから最小カットも
+///          復元できる。
 /// @see EIBFS: https://doi.org/10.1007/978-3-662-48350-3_52
 /// @note 容量は非負、`change_edge` では `0 <= flow <= cap` が必要。
 /// @note `flow` は残余グラフを更新する。複数回呼ぶと、その時点から追加で流せた量を返す。
@@ -180,7 +181,7 @@ struct MaxFlow {
     }
 
     // グラフ全体を passes 回走査する分の仕事量。
-    long long work_of_passes(int passes) const { return passes * ((long long)n + (long long)g.size()); }
+    long long work_of_passes(long long passes) const { return passes * ((long long)n + (long long)g.size()); }
 
     // Dinic 法で流し、流量を flow に足す。流し切ったら true を返す。
     // 仕事量が上限を超えたら途中で諦めて false を返す（それまでの流れは残す）。
@@ -260,28 +261,105 @@ struct MaxFlow {
     }
 
     // 現在の残余グラフに EIBFS と push-relabel 法で追加で流し、その流量を返す。
+    // どちらにも他方の数十倍遅い入力があり、事前には見分けられない。上限を増やしながら交互に進めれば、
+    // どんな入力でも速い方の定数倍で終わる。余剰は引き継ぐので、途中までの流れは無駄にならない。
     Cap preflow(int s, int t, Cap flow_limit) {
-        std::vector<Cap> excess(n);
+        std::vector<Cap> excess(n), before(g.size());
+        for (std::size_t i = 0; i < g.size(); ++i) before[i] = g[i].cap;
         excess[s] = flow_limit;
-        if (!eibfs(s, t, excess)) {
-            // 残った余剰から push-relabel 法で続ける。s の余剰は出られる量まで減らす。
+        for (long long passes = 16;; passes *= 4) {
+            if (eibfs(s, t, excess, work_of_passes(passes))) break;
+            // push-relabel 法は s の余剰をすべて押し出そうとするので、出られる量まで減らす。
             Cap rest = std::exchange(excess[s], Cap(0));
             for (int i = start[s]; i < start[s + 1]; ++i) excess[s] += std::min<Cap>(g[i].cap, rest - excess[s]);
-            discharge_all(t, excess);
+            if (push_relabel(t, excess, work_of_passes(4 * passes))) break;
         }
         Cap flow = excess[t];
         excess[s] = excess[t] = 0;
-        // t に届かなかった余剰を s に戻し、プリフローをフローにする。
-        if (std::any_of(excess.begin(), excess.end(), [](const Cap &x) { return x != 0; })) discharge_all(s, excess);
+        return_excess(s, t, before, excess);
         return flow;
     }
 
+    // t に届かなかった余剰を s に戻し、プリフローをフローにする。before は流し始める前の残余容量。
+    // 流れを逆にたどって閉路を消し、残った流れのトポロジカル順に余剰を戻す。
+    void return_excess(int s, int t, const std::vector<Cap> &before, std::vector<Cap> &excess) {
+        enum State : char { unvisited, on_path, done };
+        std::vector<State> state(n, unvisited);
+        std::vector<int> iter(start.begin(), start.end() - 1), path, order;
+        // 辺 i の逆辺を通って i
+        // の始点に入る流量。誤差で両向きとも正になると閉路を消せないので、必ず同じ側の辺から求める。
+        auto inflow = [&](int i) -> Cap {
+            const int j = g[i].rev;
+            return i < j ? g[i].cap - before[i] : before[j] - g[j].cap;
+        };
+        // 辺 i の逆辺の流れを d だけ減らす。d が全量なら、誤差が残らないよう元の値に戻す。
+        auto cancel = [&](int i, Cap d) {
+            auto &e = g[i];
+            auto &re = g[e.rev];
+            if (d == inflow(i)) e.cap = before[i], re.cap = before[e.rev];
+            else e.cap -= d, re.cap += d;
+        };
+        state[s] = state[t] = done;
+        for (int root = 0; root < n; ++root) {
+            if (excess[root] == 0 || state[root] != unvisited) continue;
+            int v = root;
+            state[v] = on_path;
+            while (true) {
+                int &i = iter[v];
+                while (i < start[v + 1] && (inflow(i) <= 0 || state[g[i].to] == done)) ++i;
+                if (i == start[v + 1]) {
+                    state[v] = done;
+                    order.emplace_back(v);
+                    if (path.empty()) break;
+                    v = g[g[path.back()].rev].to;
+                    path.pop_back();
+                    continue;
+                }
+                const int u = g[i].to;
+                path.emplace_back(i);
+                if (state[u] == unvisited) {
+                    state[u] = on_path;
+                    v = u;
+                    continue;
+                }
+                // 閉路の流れを消し、流れのなくなった辺のうち根に最も近いものまで戻る。
+                std::size_t first = path.size(), keep = 0;
+                Cap d = std::numeric_limits<Cap>::max();
+                do {
+                    --first;
+                    d = std::min(d, inflow(path[first]));
+                } while (g[g[path[first]].rev].to != u);
+                for (std::size_t k = path.size(); k-- > first;) {
+                    cancel(path[k], d);
+                    if (inflow(path[k]) <= 0) keep = k;
+                }
+                for (std::size_t k = first; k < path.size(); ++k) {
+                    if (k >= keep) state[g[path[k]].to] = unvisited;
+                }
+                v = g[g[path[keep]].rev].to;
+                state[u] = state[v] = on_path;
+                path.resize(keep);
+            }
+        }
+        for (std::size_t k = order.size(); k-- > 0;) {
+            const int v = order[k];
+            for (int i = start[v]; i < start[v + 1] && excess[v] != 0; ++i) {
+                if (inflow(i) <= 0) continue;
+                Cap d = std::min(excess[v], inflow(i));
+                cancel(i, d);
+                excess[v] -= d;
+                excess[g[i].to] += d;
+            }
+        }
+    }
+
     // EIBFS (Excesses Incremental Breadth-First Search) で excess の余剰を t へ流す。
+    // 余剰は t 以外のどこにあってもよい。
     // 余剰を根とする森 S と t を根とする木 T を 1 段ずつ伸ばし、間の辺が見つかるたびに流して、切れた頂点をつなぎ直す。
     // S 側から出す量は根からの経路の残余容量で抑えるので、余剰が負の頂点はできず、常にプリフローになっている。
     // 余剰をこれ以上 t へ流せなくなったら true を返す。仕事量が上限を超えたら途中で諦めて false を返す。
     // 画像分割のような浅いグラフには強いが、s から t までが長いグラフでは push-relabel 法に大きく負けるため。
-    bool eibfs(int s, int t, std::vector<Cap> &excess) {
+    bool eibfs(int s, int t, std::vector<Cap> &excess, long long work_limit) {
         enum Side { free_side, source_side, sink_side };
         constexpr int none = -1, orphan = -2;
         struct Node {
@@ -297,7 +375,6 @@ struct MaxFlow {
         long long adoptions[3] = {};
         std::vector<int> orphans, pending, active;
         long long work = 0;
-        const long long work_limit = work_of_passes(16);
         // 親をたどる 1 歩は飛び飛びのメモリを読むので、辺の走査より重く数える。
         constexpr int step_cost = 8;
 
@@ -425,9 +502,11 @@ struct MaxFlow {
             }
         };
 
-        for (int v = 0; v < n; ++v) node[v].iter = start[v];
-        if (excess[s] == 0) return true;
-        place(s, source_side, 0);
+        for (int v = 0; v < n; ++v) {
+            node[v].iter = start[v];
+            if (v != t && excess[v] != 0) place(v, source_side, 0);
+        }
+        if (current[source_side].empty()) return true;
         place(t, sink_side, 0);
         while (true) {
             // つなぎ直しの少ない側を伸ばす。
@@ -464,16 +543,18 @@ struct MaxFlow {
         }
     }
 
-    // sink に到達できる余剰をすべて sink へ流す。最高ラベル優先で、gap と global relabeling を使う。
-    void discharge_all(int sink, std::vector<Cap> &excess) {
+    // push-relabel 法で excess の余剰を sink へ流す。最高ラベル優先で、gap と global relabeling を使う。
+    // 余剰をこれ以上 sink へ流せなくなったら true を返す。仕事量が上限を超えたら途中で諦めて false を返す。
+    bool push_relabel(int sink, std::vector<Cap> &excess, long long work_limit) {
         std::vector<int> height(n), iter(n), que(n);
         // 高さごとの頂点の双方向リスト。高さ d の番兵は n + d で、n 以上の値が終端を表す。
         std::vector<int> next(2 * std::size_t(n)), prev(2 * std::size_t(n));
         // 高さごとの、余剰を持つ頂点のスタック。
         std::vector<int> active_head(n), active_next(n);
         int highest_active = 0, highest = 0;
-        long long work = 0;
-        const long long work_limit = 4LL * n + 2 * (long long)g.size();
+        // work は前回の global relabeling からの仕事量。
+        long long work = 0, total_work = 0;
+        const long long relabel_interval = 4LL * n + 2 * (long long)g.size();
 
         auto insert = [&](int v) {
             int head = n + height[v];
@@ -498,6 +579,7 @@ struct MaxFlow {
             std::fill(active_head.begin(), active_head.end(), -1);
             std::fill(next.begin() + n, next.end(), n);
             highest_active = highest = 0;
+            total_work += work + work_of_passes(1);
             work = 0;
             height[sink] = 0;
             int head = 0, tail = 0;
@@ -559,7 +641,7 @@ struct MaxFlow {
         global_relabel();
         while (true) {
             while (highest_active > 0 && active_head[highest_active] == -1) --highest_active;
-            if (highest_active == 0) break;
+            if (highest_active == 0) return true;
             int v = active_head[highest_active];
             active_head[highest_active] = active_next[v];
             while (true) {
@@ -568,7 +650,10 @@ struct MaxFlow {
                 relabel(v);
                 if (height[v] == n) break;
             }
-            if (work > work_limit) global_relabel();
+            if (work > relabel_interval) {
+                if (total_work + work > work_limit) return false;
+                global_relabel();
+            }
         }
     }
 };
