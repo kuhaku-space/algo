@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include "internal/internal_bump_allocator.hpp"
 
 /// @brief Li Chao Tree
 template <class Comp = std::less<>, std::int64_t Inf = std::numeric_limits<std::int64_t>::max()>
@@ -17,7 +18,8 @@ struct LiChaoTree {
 
     const line_t inf_line = {0, Inf};
 
-    struct node_t {
+    // ノードは解放しないので、まとめて確保した領域から切り出す
+    struct node_t : internal::BumpAllocated<node_t> {
         using pointer = node_t *;
         pointer left, right;
         line_t line;

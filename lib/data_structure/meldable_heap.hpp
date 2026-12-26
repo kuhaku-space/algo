@@ -98,17 +98,31 @@ struct MeldableHeap {
         return x == nullptr ? 0 : x->rank;
     }
 
-    _node *meld(_node *a, _node *b) {
+    _node *meld(_node *a, _node *b)
+    requires(!Leftist)
+    {
+        // 右の道に沿って下りながら左右を入れ替える。道は長くなりうるので再帰しない
+        _node *res = nullptr, **p = &res;
+        while (a != nullptr && b != nullptr) {
+            if (comp(a->val, b->val)) std::swap(a, b);
+            _node *right = a->right;
+            a->right = a->left;
+            *p = a, p = &a->left;
+            a = right;
+        }
+        *p = a != nullptr ? a : b;
+        return res;
+    }
+
+    _node *meld(_node *a, _node *b)
+    requires Leftist
+    {
         if (a == nullptr) return b;
         if (b == nullptr) return a;
         if (comp(a->val, b->val)) std::swap(a, b);
         a->right = meld(a->right, b);
-        if constexpr (Leftist) {
-            if (rank(a->left) < rank(a->right)) std::swap(a->left, a->right);
-            a->rank = rank(a->right) + 1;
-        } else {
-            std::swap(a->left, a->right);
-        }
+        if (rank(a->left) < rank(a->right)) std::swap(a->left, a->right);
+        a->rank = rank(a->right) + 1;
         return a;
     }
 };
