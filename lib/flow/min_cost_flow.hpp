@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <queue>
 #include <type_traits>
@@ -345,7 +346,7 @@ struct MinCostFlow {
         std::vector<std::pair<Cap, Cost>> result = {{Cap(0), Cost(0)}};
         // 最短路法の仕事量が単体法の典型的な仕事量を超えたら、その定数倍に限ってネットワーク単体法を試す。
         // 単体法は多くの入力で桁違いに速いが、最悪計算量の保証がない。失敗しても全体は最短路法の定数倍に収まる。
-        long long next_trial = 256 * ((long long)n + (long long)g.elist.size());
+        long long next_trial = 64 * ((long long)n + (long long)g.elist.size());
         // まとめて流せない間は、経路を探す間隔を広げて空振りを減らす。
         int interval = 1, wait = 0;
         while (flow < flow_limit) {
@@ -400,6 +401,17 @@ struct MinCostFlow {
                 if (e.cost > safe / (n + 1) || e.cost < -safe / (n + 1)) return std::nullopt;
                 max_cost = std::max(max_cost, e.cost < 0 ? -(long long)e.cost : (long long)e.cost);
             }
+            std::vector<int> pairs;
+            pairs.reserve(g.elist.size() / 2);
+            for (int v = 0; v < n; ++v) {
+                for (int i = g.start[v]; i < g.start[v + 1]; ++i) {
+                    if (g.elist[i].rev > i && g.elist[i].to != v) pairs.emplace_back(i);
+                }
+            }
+            // 同じ頂点の辺が並んでいると一度に見る辺が偏り、ピボットが増える。黄金比の刻みで散らして並べる。
+            const int pair_count = int(pairs.size());
+            long long step = std::max(1LL, (long long)(pair_count * 0.6180339887498949));
+            while (std::gcd(step, (long long)pair_count) > 1) ++step;
             // 辺 2i と 2i + 1 が互いに逆向き。始点は逆辺の終点で分かる。
             struct Arc {
                 int to;
@@ -408,16 +420,15 @@ struct MinCostFlow {
             };
             std::vector<Arc> arcs;
             std::vector<int> origin;  // arcs[2i] に対応する g の辺
-            arcs.reserve(g.elist.size() + 2 + 2 * std::size_t(n));
-            origin.reserve(g.elist.size() / 2);
-            for (int v = 0; v < n; ++v) {
-                for (int i = g.start[v]; i < g.start[v + 1]; ++i) {
-                    const auto &e = g.elist[i];
-                    if (e.rev < i || e.to == v) continue;
-                    origin.emplace_back(i);
-                    arcs.push_back({e.to, e.cap, (long long)e.cost});
-                    arcs.push_back({v, g.elist[e.rev].cap, -(long long)e.cost});
-                }
+            arcs.reserve(2 * (std::size_t(pair_count) + 1 + std::size_t(n)));
+            origin.reserve(pair_count);
+            long long index = 0;
+            for (int k = 0; k < pair_count; ++k, index = (index + step) % pair_count) {
+                const auto &e = g.elist[pairs[index]];
+                const auto &re = g.elist[e.rev];
+                origin.emplace_back(pairs[index]);
+                arcs.push_back({e.to, e.cap, (long long)e.cost});
+                arcs.push_back({re.to, re.cap, -(long long)e.cost});
             }
             Cap out = 0;
             for (int i = g.start[s]; i < g.start[s + 1]; ++i) out += std::min<Cap>(g.elist[i].cap, flow_limit - out);
@@ -502,21 +513,20 @@ struct MinCostFlow {
                 }
             };
 
-            // 辺を block 本ずつ巡回し、各区間で被約費用が最小の辺を木に入れる。1 周して負の辺がなければ最適。
-            const int block = std::max(16, int(std::sqrt(double(arc_count))));
+            // 辺の組を block 組ずつ巡回し、各区間で被約費用が最小の向きを木に入れる。1 周して負の辺がなければ最適。
+            const int total = arc_count / 2, block = std::max(8, int(std::sqrt(double(total))));
             int position = 0, scanned = 0;
-            while (scanned < arc_count) {
+            while (scanned < total) {
                 if (work > work_limit) return std::nullopt;
                 int enter = -1;
                 long long best = 0;
-                int count = std::min(block, arc_count - scanned);
-                for (int i = 0; i < count; ++i) {
-                    const auto &e = arcs[position];
-                    if (e.cap != 0) {
-                        long long reduced = e.cost + potential[arcs[position ^ 1].to] - potential[e.to];
-                        if (reduced < best) best = reduced, enter = position;
-                    }
-                    if (++position == arc_count) position = 0;
+                const int count = std::min(block, total - scanned);
+                for (int k = 0; k < count; ++k) {
+                    const auto &e = arcs[2 * position], &re = arcs[2 * position + 1];
+                    const long long reduced = e.cost + potential[re.to] - potential[e.to];
+                    if (reduced < best && e.cap != 0) best = reduced, enter = 2 * position;
+                    else if (-reduced < best && re.cap != 0) best = -reduced, enter = 2 * position + 1;
+                    if (++position == total) position = 0;
                 }
                 work += count;
                 scanned += count;
