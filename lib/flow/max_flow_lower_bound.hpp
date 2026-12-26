@@ -77,7 +77,7 @@ struct MaxFlowLowerBound {
     /// @param s 始点
     /// @param t 終点。sとは異なる頂点
     /// @return 最大流量。条件を満たすフローがなければ `std::nullopt`
-    /// @complexity 頂点数を $n$、辺数を $m$ として $O(n^2m)$
+    /// @complexity 頂点数を $n$、辺数を $m$ として、多重辺がなければ $O(n^2\sqrt m)$
     std::optional<Cap> max_flow(int s, int t) {
         auto base = feasible_flow(s, t);
         if (!base) return std::nullopt;
@@ -88,7 +88,7 @@ struct MaxFlowLowerBound {
     /// @param s 始点
     /// @param t 終点。sとは異なる頂点
     /// @return 最小流量。条件を満たすフローがなければ `std::nullopt`
-    /// @complexity 頂点数を $n$、辺数を $m$ として $O(n^2m)$
+    /// @complexity 頂点数を $n$、辺数を $m$ として、多重辺がなければ $O(n^2\sqrt m)$
     std::optional<Cap> min_flow(int s, int t) {
         auto base = feasible_flow(s, t);
         if (!base) return std::nullopt;
