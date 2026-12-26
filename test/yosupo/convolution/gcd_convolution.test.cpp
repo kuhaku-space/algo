@@ -8,6 +8,8 @@ Sieve sieve;
 using Mint = Modint998;
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int n;
     std::cin >> n;
     std::vector<Mint> a(n + 1), b(n + 1);

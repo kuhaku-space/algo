@@ -7,6 +7,8 @@
 using Mint = Modint998;
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int n, q;
     std::cin >> n >> q;
     DynamicSegmentTree<monoid::Rev<monoid::Affine<Mint>>> dst(n);

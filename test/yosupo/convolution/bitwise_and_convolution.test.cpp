@@ -26,6 +26,8 @@ void ifwt(std::vector<T> &f) {
 }
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int n;
     std::cin >> n;
     n = 1 << n;

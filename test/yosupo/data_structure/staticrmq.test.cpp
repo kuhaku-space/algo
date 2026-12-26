@@ -5,6 +5,8 @@
 #include "data_structure/sparse_table.hpp"
 
 int main(void) {
+    std::cin.tie(nullptr);
+    std::ios::sync_with_stdio(false);
     int n, q;
     std::cin >> n >> q;
     std::vector<int> a(n);
