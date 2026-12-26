@@ -12,24 +12,31 @@ int main(void) {
     std::vector<std::pair<int, int>> p(m);
     for (auto &[a, b] : p) std::cin >> a >> b;
 
-    MaxFlow<int> mf(l + r + 2);
-    int s = l + r, g = s + 1;
-    for (auto &&x : p) mf.add_edge(x.first, l + x.second, 1);
-    for (int i = 0; i < l; ++i) mf.add_edge(s, i, 1);
-    for (int i = 0; i < r; ++i) mf.add_edge(l + i, g, 1);
-    mf.flow(s, g);
-    std::vector<int> ans;
-    for (int i = 0; i < m; ++i) {
-        if (mf.get_edge(i).flow == 1) ans.emplace_back(i);
-    }
-
     BipartiteMatching bm(l, r);
-    for (auto &&x : p) bm.add_edge(x.first, x.second);
-    // special judge のため、マッチングの組ではなくサイズのみ突き合わせる。
-    assert((int)ans.size() == bm.matching());
+    for (auto [a, b] : p) bm.add_edge(a, b);
+    int ans = bm.matching();
 
-    std::cout << ans.size() << '\n';
-    for (auto &&x : ans) std::cout << p[x].first << ' ' << p[x].second << '\n';
+    MaxFlow<int> mf(l + r + 2);
+    int s = l + r, t = s + 1;
+    for (auto [a, b] : p) mf.add_edge(a, l + b, 1);
+    for (int i = 0; i < l; ++i) mf.add_edge(s, i, 1);
+    for (int i = 0; i < r; ++i) mf.add_edge(l + i, t, 1);
+    assert(mf.flow(s, t) == ans);
+
+    // 最大マッチングは一意ではないため組は比べず、流量のある辺が同じサイズのマッチングになることを確かめる。
+    int size = 0;
+    std::vector<bool> used(l + r);
+    for (int i = 0; i < m; ++i) {
+        if (mf.get_edge(i).flow == 0) continue;
+        auto [a, b] = p[i];
+        assert(!used[a] && !used[l + b]);
+        used[a] = used[l + b] = true;
+        ++size;
+    }
+    assert(size == ans);
+
+    std::cout << ans << '\n';
+    for (auto [a, b] : bm.get_pairs()) std::cout << a << ' ' << b << '\n';
 
     return 0;
 }
