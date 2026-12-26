@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <limits>
 #include <numeric>
 #include <optional>
@@ -346,15 +347,28 @@ struct MinCostFlow {
         std::vector<std::pair<Cap, Cost>> result = {{Cap(0), Cost(0)}};
         // 最短路法の仕事量が単体法の典型的な仕事量を超えたら、その定数倍に限ってネットワーク単体法を試す。
         // 単体法は多くの入力で桁違いに速いが、最悪計算量の保証がない。失敗しても全体は最短路法の定数倍に収まる。
+        // 流量は仕事量にほぼ比例して伸びるので、最短路法の残りの仕事量を見積もり、少なければ試さず、上限もその半分に抑える。
         long long next_trial = 64 * ((long long)n + (long long)g.elist.size());
         // まとめて流せない間は、経路を探す間隔を広げて空振りを減らす。
         int interval = 1, wait = 0;
         while (flow < flow_limit) {
             if (total_only && work >= next_trial) {
-                next_trial = 4 * work;
-                if (auto rest = network_simplex(g, s, t, flow_limit - flow, 8 * work)) {
-                    result.emplace_back(flow + rest->first, cost + rest->second);
-                    break;
+                Cap out = 0, in = 0;
+                for (int i = g.start[s]; i < g.start[s + 1]; ++i)
+                    out += std::min<Cap>(g.elist[i].cap, flow_limit - flow - out);
+                for (int i = g.start[t]; i < g.start[t + 1]; ++i)
+                    in += std::min<Cap>(g.elist[g.elist[i].rev].cap, flow_limit - flow - in);
+                const Cap rest_limit = std::min(out, in);
+                const double rest_work = double(rest_limit) / double(flow) * double(work);
+                if (rest_work < double(work)) {
+                    next_trial = 2 * work;
+                } else {
+                    next_trial = 4 * work;
+                    const auto work_limit = (long long)std::min(8 * double(work), rest_work / 2);
+                    if (auto rest = network_simplex(g, dual_dist, s, t, rest_limit, work_limit)) {
+                        result.emplace_back(flow + rest->first, cost + rest->second);
+                        break;
+                    }
                 }
             }
             if (!dual_ref()) break;
@@ -385,10 +399,13 @@ struct MinCostFlow {
     }
 
     // 残余グラフ g に、s から t へ flow_limit まで最小費用で追加で流し、流量と費用を返す。
+    // flow_limit は s から出る容量の和と t に入る容量の和を超えないこと（辺の容量としてあふれないようにするため）。
     // 仕事量が work_limit を超えるか、コストの型や大きさが対象外なら、g を変えずに nullopt を返す。
     // t から s へ十分に安い辺を張った最小費用循環流とみなし、強可能な全域木を保つネットワーク単体法で解く。
-    std::optional<std::pair<Cap, Cost>> network_simplex(internal::Csr<InternalEdge> &g, int s, int t, Cap flow_limit,
-                                                        long long work_limit) {
+    // 初期木は、最短路法の双対変数 dual_dist[v].first を使って求めた t への最短路木とする。
+    std::optional<std::pair<Cap, Cost>> network_simplex(internal::Csr<InternalEdge> &g,
+                                                        const std::vector<std::pair<Cost, Cost>> &dual_dist, int s,
+                                                        int t, Cap flow_limit, long long work_limit) {
         if constexpr (std::is_floating_point_v<Cap> || !std::is_integral_v<Cost> || sizeof(Cost) > sizeof(long long)) {
             // 誤差があると被約費用の符号が定まらず、巡回しうる。
             return std::nullopt;
@@ -401,11 +418,48 @@ struct MinCostFlow {
                 if (e.cost > safe / (n + 1) || e.cost < -safe / (n + 1)) return std::nullopt;
                 max_cost = std::max(max_cost, e.cost < 0 ? -(long long)e.cost : (long long)e.cost);
             }
+            // s から到達できない頂点と t に到達できない頂点は、今後の増加路にも現れないので除く。
+            std::vector<bool> reachable(n);
+            std::vector<int> stack = {s};
+            reachable[s] = true;
+            while (!stack.empty()) {
+                int v = stack.back();
+                stack.pop_back();
+                for (int i = g.start[v]; i < g.start[v + 1]; ++i) {
+                    const auto &e = g.elist[i];
+                    if (e.cap && !reachable[e.to]) reachable[e.to] = true, stack.emplace_back(e.to);
+                }
+            }
+            if (!reachable[t]) return std::pair<Cap, Cost>(Cap(0), Cost(0));
+            // 被約費用は非負なので、t から辺を逆にたどるダイクストラ法で最短路木を作れる。
+            constexpr long long inf = std::numeric_limits<long long>::max();
+            std::vector<long long> dist(n, inf);
+            std::vector<int> tree_edge(n, -1), order;
+            std::vector<bool> in_tree(n);
+            std::priority_queue<std::pair<long long, int>, std::vector<std::pair<long long, int>>, std::greater<>> que;
+            dist[t] = 0;
+            que.emplace(0, t);
+            while (!que.empty()) {
+                int v = que.top().second;
+                que.pop();
+                if (in_tree[v]) continue;
+                in_tree[v] = true;
+                order.emplace_back(v);
+                for (int i = g.start[v]; i < g.start[v + 1]; ++i) {
+                    const auto &e = g.elist[g.elist[i].rev];
+                    int u = g.elist[i].to;
+                    if (!e.cap || !reachable[u] || in_tree[u]) continue;
+                    long long d = dist[v] + e.cost + dual_dist[u].first - dual_dist[v].first;
+                    if (d < dist[u]) dist[u] = d, tree_edge[u] = g.elist[i].rev, que.emplace(d, u);
+                }
+            }
             std::vector<int> pairs;
             pairs.reserve(g.elist.size() / 2);
             for (int v = 0; v < n; ++v) {
+                if (!in_tree[v]) continue;
                 for (int i = g.start[v]; i < g.start[v + 1]; ++i) {
-                    if (g.elist[i].rev > i && g.elist[i].to != v) pairs.emplace_back(i);
+                    const auto &e = g.elist[i];
+                    if (e.rev > i && e.to != v && in_tree[e.to]) pairs.emplace_back(i);
                 }
             }
             // 同じ頂点の辺が並んでいると一度に見る辺が偏り、ピボットが増える。黄金比の刻みで散らして並べる。
@@ -419,30 +473,30 @@ struct MinCostFlow {
                 long long cost;
             };
             std::vector<Arc> arcs;
-            std::vector<int> origin;  // arcs[2i] に対応する g の辺
-            arcs.reserve(2 * (std::size_t(pair_count) + 1 + std::size_t(n)));
+            std::vector<int> origin;                  // arcs[2i] に対応する g の辺
+            std::vector<int> arc_of(g.elist.size());  // origin の逆引き
+            arcs.reserve(2 * (std::size_t(pair_count) + 1));
             origin.reserve(pair_count);
             long long index = 0;
             for (int k = 0; k < pair_count; ++k, index = (index + step) % pair_count) {
                 const auto &e = g.elist[pairs[index]];
                 const auto &re = g.elist[e.rev];
+                arc_of[pairs[index]] = 2 * k;
+                arc_of[e.rev] = 2 * k + 1;
                 origin.emplace_back(pairs[index]);
                 arcs.push_back({e.to, e.cap, (long long)e.cost});
                 arcs.push_back({re.to, re.cap, -(long long)e.cost});
             }
-            Cap out = 0;
-            for (int i = g.start[s]; i < g.start[s + 1]; ++i) out += std::min<Cap>(g.elist[i].cap, flow_limit - out);
             const int back = int(arcs.size());
             const long long back_cost = -(max_cost * n + 1);
-            arcs.push_back({s, out, back_cost});
+            arcs.push_back({s, flow_limit, back_cost});
             arcs.push_back({t, Cap(0), -back_cost});
             const int arc_count = int(arcs.size());
 
-            // 根 n への容量無限・費用 0 の人工辺で初期木を作る。根から出る辺はないので、人工辺の流量は常に 0。
-            const int root = n;
-            std::vector<int> parent(n + 1, root), up(n + 1), depth(n + 1, 1);
-            std::vector<int> child(n + 1, -1), next(n + 1, -1), prev(n + 1, -1);
-            std::vector<long long> potential(n + 1);
+            // t を根とし、各頂点から根へ向かって容量が残る木（強可能な木）を保つ。
+            std::vector<int> parent(n, -1), up(n, -1), depth(n);
+            std::vector<int> child(n, -1), next(n, -1), prev(n, -1);
+            std::vector<long long> potential(n);
             auto link = [&](int v, int p, int arc) {
                 parent[v] = p;
                 up[v] = arc;
@@ -456,16 +510,15 @@ struct MinCostFlow {
                 else child[parent[v]] = next[v];
                 if (next[v] != -1) prev[next[v]] = prev[v];
             };
-            depth[root] = 0;
-            parent[root] = -1;
-            for (int v = 0; v < n; ++v) {
-                arcs.push_back({root, std::numeric_limits<Cap>::max(), 0});
-                arcs.push_back({v, Cap(0), 0});
-                link(v, root, arc_count + 2 * v);
+            for (int v : order) {
+                if (v == t) continue;
+                int p = g.elist[tree_edge[v]].to;
+                link(v, p, arc_of[tree_edge[v]]);
+                depth[v] = depth[p] + 1;
+                potential[v] = potential[p] - g.elist[tree_edge[v]].cost;
             }
 
             long long work = 0;
-            std::vector<int> stack;
             auto pivot = [&](int enter, long long reduced) {
                 int from = arcs[enter ^ 1].to, to = arcs[enter].to;
                 // 閉路は lca → from → to → lca。詰まる辺のうち、この順で最後のものを木から外す（強可能性を保つ）。
