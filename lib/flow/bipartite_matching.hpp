@@ -9,8 +9,8 @@
 /// @brief 二部グラフの最大マッチング（push-relabel 方式、$O(E\sqrt V)$）
 /// @details 未マッチの右頂点が「レベル最小の左隣接頂点」を奪い、押し出された右頂点が
 ///          再びキューに戻る。左頂点のレベル（自由左頂点までの交互道長の下界）は
-///          奪われるたびに $+2$ され（relabel）、$V$ 回のポップごとに BFS で全体を
-///          張り直す（global relabel）。レベルが $V$ 以上に達した頂点は増強不能。
+///          奪われるたびに $+2$ され（relabel）、走査量がグラフ全体の定数倍になるごとに BFS で
+///          全体を張り直す（global relabel）。レベルが $V$ 以上に達した頂点は増強不能。
 ///          Goldberg–Kennedy の解析により $O(E\sqrt V)$。実測でも増強路ベースの
 ///          Hopcroft-Karp より速い。
 /// @see https://judge.yosupo.jp/submission/339108
@@ -102,18 +102,21 @@ struct BipartiteMatching {
             }
             return augmentable;
         };
-        int till = 0;
+        // 次の global relabel までに許す走査量。ポップの回数で数えると、次数の大きい右頂点が
+        // 繰り返しポップされる入力で張り直しが間に合わず、走査量が膨れ上がる。
+        const long long relabel_interval = 4LL * total + 2LL * (long long)g.elist.size();
+        long long till = 0;
         while (true) {
-            if (till == 0) {
+            if (till <= 0) {
                 if (!global_relabel()) break;
-                till = total;
+                till = relabel_interval;
             }
             if (qsz == 0) break;
             int v = q[qh];
             if (++qh == m) qh = 0;
-            --qsz, --till;
-            int s = -1, t = total;
-            for (int idx = rg.start[v]; idx < rg.start[v + 1]; idx++) {
+            --qsz;
+            int s = -1, t = total, idx = rg.start[v];
+            for (; idx < rg.start[v + 1]; idx++) {
                 int u = rg.elist[idx];
                 if (lvl_l[u] < t) {
                     t = lvl_l[u], s = u;
@@ -121,6 +124,7 @@ struct BipartiteMatching {
                     if (t == 0) break;
                 }
             }
+            till -= idx - rg.start[v] + 4;
             // レベル total 以上しか残っていなければ v は増強不能（破棄）
             if (t == total) continue;
             int old = match_left[s];
