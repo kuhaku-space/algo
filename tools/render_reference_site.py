@@ -34,6 +34,8 @@ MARKDOWN_LINK_RE = re.compile(r"\]\(([^)\s]+?)\.md(#[^)]*)?\)")
 INCLUDE_RE = re.compile(r'^\s*#include\s+"([^"]+)"', re.MULTILINE)
 PROBLEM_RE = re.compile(r"competitive-verifier:\s*PROBLEM\s+(\S+)")
 
+JST = dt.timezone(dt.timedelta(hours=9))
+
 LIBRARY_ALL_AC = "LIBRARY_ALL_AC"
 LIBRARY_PARTIAL_AC = "LIBRARY_PARTIAL_AC"
 LIBRARY_SOME_WA = "LIBRARY_SOME_WA"
@@ -164,6 +166,62 @@ def library_icon(flags: frozenset[str]) -> str:
     if "success" in flags:
         return LIBRARY_PARTIAL_AC if "skipped" in flags else LIBRARY_ALL_AC
     return LIBRARY_NO_TESTS
+
+
+def testcase_groups(result_file: Any) -> list[dict[str, Any]]:
+    """検証プログラムのページに載せる、テストケースごとの実行時間とメモリ。
+
+    1 ファイルに複数の検証があれば検証ごとに分け、そのときだけ名前を付ける。
+    コンパイルエラーや skip でケースを実行していない検証は落とす。
+    """
+    if not isinstance(result_file, dict):
+        return []
+    verifications = result_file.get("verifications") or []
+    groups: list[dict[str, Any]] = []
+    for verification in verifications:
+        cases = verification.get("testcases")
+        if not cases:
+            continue
+        slowest = max(cases, key=lambda case: case["elapsed"])
+        memories = [case["memory"] for case in cases if case.get("memory") is not None]
+        groups.append(
+            {
+                "name": verification.get("verification_name")
+                if len(verifications) > 1
+                else None,
+                "executed": to_jst(verification.get("last_execution_time")),
+                "total": format_milliseconds(sum(case["elapsed"] for case in cases)),
+                "slowest": format_milliseconds(slowest["elapsed"]),
+                "heaviest": format_megabytes(max(memories, default=None)),
+                "cases": [
+                    {
+                        "name": case["name"],
+                        "status": case["status"],
+                        "elapsed": format_milliseconds(case["elapsed"]),
+                        "memory": format_megabytes(case.get("memory")),
+                        "slowest": case is slowest,
+                    }
+                    for case in cases
+                ],
+            }
+        )
+    return groups
+
+
+def to_jst(timestamp: str | None) -> str | None:
+    # 結果は UTC、最終更新（コミット日時）は JST。そろえないと計測が更新より前の日付に見える。
+    if timestamp is None:
+        return None
+    return dt.datetime.fromisoformat(timestamp).astimezone(JST).isoformat()
+
+
+def format_milliseconds(seconds: float) -> str:
+    # ケース同士を見比べる表なので、単位は大きさによらず ms にそろえる。
+    return f"{seconds * 1000:,.0f} ms"
+
+
+def format_megabytes(megabytes: float | None) -> str:
+    return "—" if megabytes is None else f"{megabytes:,.1f} MB"
 
 
 def get_git_timestamps(root: Path) -> tuple[dict[str, dt.datetime], dt.datetime]:
@@ -505,6 +563,7 @@ def build_site(
             "timestamp": latest_timestamp(
                 path, dependencies[path], timestamps, fallback_timestamp
             ),
+            "testcaseGroups": testcase_groups(raw_results.get(path)),
             "relations": [
                 {"type": "依存するヘッダ", "files": links(dependencies[path])},
             ],

@@ -13,6 +13,7 @@
   --link-hover: #0b3d75;
   --accent: #2f6f4f;
   --mark: #fff3bf;
+  --failed: #b3261e;
   --sidebar-width: 17rem;
   --content-width: 56rem;
 }
@@ -30,6 +31,7 @@
     --link-hover: #a7d1ff;
     --accent: #7fc7a0;
     --mark: #4a4320;
+  --failed: #ff8a80;
   }
 }
 
@@ -357,6 +359,26 @@ blockquote {
 .appendix pre { margin: 0; border: 0; border-radius: 0; }
 .appendix h3 { margin: 0.6rem 0.9rem 0; }
 .verification-list h3 { margin: 0.8rem 0.9rem 0; font-size: 0.9rem; }
+
+.testcases .page-meta { margin: 0.6rem 0.9rem; }
+
+.testcases table {
+  width: auto;
+  margin: 0.6rem 0.9rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.testcases th, .testcases td { padding: 0.2rem 0.7rem; }
+
+.testcases th:nth-child(n + 3),
+.testcases td:nth-child(n + 3) {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.testcases .is-slowest { font-weight: 700; background: var(--mark); }
+.testcases .is-failed { font-weight: 700; color: var(--failed); }
 
 .verification-icon { font-size: 0.8em; }
 
