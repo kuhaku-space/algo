@@ -4,7 +4,7 @@
 ページの中身は `tools/reference_docs.py build` が作る `docs/generated/` に
 あり、ここでやるのは「サイトとしての体裁」だけである。
 足すのは、ナビゲーション、ヘッダページ下部の依存関係・検証結果・実装全文、
-検証プログラムのページ、トップページと検索インデックス。
+検証プログラムのページとその結果一覧（`results.html`）、トップページと検索インデックス。
 
 `--offline` は `verify_files.json` / `result.json` の代わりに `#include` を辿った簡易版を
 合成する（見た目の確認用）。competitive-verifier の bundler は `lib/` 起点の include を
@@ -45,6 +45,8 @@ LIBRARY_NO_TESTS = "LIBRARY_NO_TESTS"
 TEST_ACCEPTED = "TEST_ACCEPTED"
 TEST_WRONG_ANSWER = "TEST_WRONG_ANSWER"
 TEST_WAITING_JUDGE = "TEST_WAITING_JUDGE"
+# 結果一覧の並び順。対応が要るものを先頭に出す。
+TEST_ICON_ORDER = (TEST_WRONG_ANSWER, TEST_WAITING_JUDGE, TEST_ACCEPTED)
 
 
 @dataclass(frozen=True)
@@ -214,6 +216,45 @@ def testcase_groups(result_file: Any) -> list[dict[str, Any]]:
             }
         )
     return groups
+
+
+def result_row(
+    path: str, url: str, icon: str, problem: str | None, result_file: Any
+) -> dict[str, Any]:
+    """結果一覧の 1 行。1 ファイルに複数の検証があれば合算する。
+
+    数値の列は表示用の文字列と並べ替え用の値を組で持つ。ケースを実行していない検証は
+    個別のページ（`testcase_groups`）と同じく計測なしとして扱い、列を None にする。
+    """
+    verifications = (
+        result_file.get("verifications") or [] if isinstance(result_file, dict) else []
+    )
+    measured = [item for item in verifications if item.get("testcases")]
+    cases = [case for item in measured for case in item["testcases"]]
+    row: dict[str, Any] = {
+        "name": path.removeprefix("test/").removesuffix(".test.cpp"),
+        "url": url,
+        "icon": icon,
+        "order": TEST_ICON_ORDER.index(icon),
+        "problem": problem,
+        "cases": len(cases) or None,
+        "failed": sum(case["status"] != "AC" for case in cases),
+        "slowest": None,
+        "total": None,
+        "heaviest": None,
+        "executed": to_jst(
+            max((item.get("last_execution_time") or "" for item in measured), default="") or None
+        ),
+    }
+    if cases:
+        slowest = max(case["elapsed"] for case in cases)
+        total = sum(case["elapsed"] for case in cases)
+        row["slowest"] = {"value": slowest, "text": format_milliseconds(slowest)}
+        row["total"] = {"value": total, "text": format_milliseconds(total)}
+    memories = [case["memory"] for case in cases if case.get("memory") is not None]
+    if memories:
+        row["heaviest"] = {"value": max(memories), "text": format_megabytes(max(memories))}
+    return row
 
 
 def to_jst(timestamp: str | None) -> str | None:
@@ -582,6 +623,34 @@ def build_site(
             dump_front_matter({"layout": "verification", "title": path, "data": data}),
             encoding="utf-8",
         )
+
+    rows = [
+        result_row(
+            path,
+            f"{path}.html",
+            icons[path],
+            page_attributes(files[path]).get("PROBLEM"),
+            raw_results.get(path),
+        )
+        for path in sorted(test_files, key=str.casefold)
+    ]
+    rows.sort(key=lambda row: row["order"])
+    (destination / "results.md").write_text(
+        dump_front_matter(
+            {
+                "layout": "results",
+                "title": "検証結果",
+                "data": {
+                    "counts": [
+                        {"icon": icon, "count": sum(row["icon"] == icon for row in rows)}
+                        for icon in reversed(TEST_ICON_ORDER)
+                    ],
+                    "rows": rows,
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
 
     verification_categories: dict[str, list[dict[str, str]]] = defaultdict(list)
     for path in sorted(test_files):

@@ -1,0 +1,55 @@
+---
+layout: default
+---
+<nav class="breadcrumb" aria-label="現在位置">
+  <a href="{{ "/" | relative_url }}">リファレンス</a>
+  <span aria-hidden="true">›</span>
+  <span>{{ page.title | escape }}</span>
+</nav>
+
+<h1>{{ page.title | escape }}</h1>
+<p class="page-meta">
+  検証プログラム {{ page.data.rows.size }} 個
+  {% for item in page.data.counts %}
+  · <span class="verification-icon" aria-hidden="true">{{ site.icons[item.icon] }}</span>
+  {{ site.icon_labels[item.icon] }} {{ item.count }}
+  {% endfor %}
+  <br>
+  時間とメモリは CI で計測した、同じコードでも 2 倍程度ばらつく参考値。変更の無いプログラムは前回の結果を引き継ぐ。
+</p>
+
+<p class="results-filter">
+  <input id="results-filter-input" type="search" autocomplete="off"
+         placeholder="プログラム名で絞り込む（空白区切りで AND）" aria-label="プログラム名で絞り込む">
+  <span id="results-filter-count" role="status"></span>
+</p>
+
+<table id="results-table" class="results">
+  <thead>
+    <tr>
+      <th aria-sort="ascending"><button type="button">判定</button></th>
+      <th><button type="button">プログラム</button></th>
+      <th>問題</th>
+      <th><button type="button" data-first="descending">ケース</button></th>
+      <th><button type="button" data-first="descending">最遅</button></th>
+      <th><button type="button" data-first="descending">合計</button></th>
+      <th><button type="button" data-first="descending">メモリ</button></th>
+      <th><button type="button" data-first="descending">計測日</button></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in page.data.rows %}
+    <tr>
+      <td data-value="{{ row.order }}"{% if row.icon == "TEST_WRONG_ANSWER" %} class="is-failed"{% endif %}><span class="verification-icon" aria-hidden="true">{{ site.icons[row.icon] }}</span> {{ site.icon_labels[row.icon] }}</td>
+      <td data-value="{{ row.name | escape }}"><a href="{{ row.url | relative_url }}">{{ row.name | escape | replace: "/", "/<wbr>" | replace: "_", "_<wbr>" | replace: ".", ".<wbr>" }}</a></td>
+      <td>{% if row.problem %}<a href="{{ row.problem | escape }}">問題</a>{% endif %}</td>
+      <td data-value="{{ row.cases }}">{% if row.failed != 0 %}<span class="is-failed">{{ row.failed }} 失敗</span> / {% endif %}{{ row.cases | default: "—" }}</td>
+      <td data-value="{{ row.slowest.value }}">{{ row.slowest.text | default: "—" }}</td>
+      <td data-value="{{ row.total.value }}">{{ row.total.text | default: "—" }}</td>
+      <td data-value="{{ row.heaviest.value }}">{{ row.heaviest.text | default: "—" }}</td>
+      <td data-value="{{ row.executed }}">{% if row.executed %}{{ row.executed | date: "%Y-%m-%d" }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<script defer src="{{ "/assets/js/results-table.js" | relative_url }}"></script>
