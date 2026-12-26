@@ -1,5 +1,4 @@
 #pragma once
-#include <array>
 #include <bit>
 #include <cassert>
 #include <cmath>
@@ -21,46 +20,53 @@ namespace fft {
 static constexpr int FFT_MAX_LOG = 30;
 
 /// @brief 複素 FFT (in-place, 反復 Cooley-Tukey)
+/// @details 順変換の出力（逆変換の入力）はビット反転順に並ぶ。
 /// @param a 長さが 2 冪の複素数列
 /// @param inv true なら逆変換 (1/N でスケーリングする)
 /// @complexity 列長を $N$ として $O(N\log N)$
 void _fft(std::vector<std::complex<double>> &a, bool inv) {
     int N = int(a.size());
     if (N <= 1) return;
-    int log_n = std::countr_zero<unsigned>(N);
-    assert((1 << log_n) == N && "FFT length must be a power of two.");
-    assert(log_n <= FFT_MAX_LOG && "FFT length exceeds 2^FFT_MAX_LOG.");
+    assert(std::has_single_bit<unsigned>(N) && "FFT length must be a power of two.");
+    assert(N <= (1 << FFT_MAX_LOG) && "FFT length exceeds 2^FFT_MAX_LOG.");
 
-    // 各段の回転因子 e^{±2πi / 2^(i+1)} を初回のみ事前計算する。
-    static std::array<std::complex<double>, FFT_MAX_LOG> vbw, vibw;
-    static bool is_first = true;
-    if (is_first) {
-        is_first = false;
-        for (int i = 0; i < FFT_MAX_LOG; ++i) {
-            vbw[i] = std::polar(1.0, 2.0 * std::numbers::pi / (1 << (i + 1)));
-            vibw[i] = std::polar(1.0, -2.0 * std::numbers::pi / (1 << (i + 1)));
-        }
+    // 回転因子 roots[s] = e^{iθ(s)}、θ(0) = 0、θ(2^k + s) = θ(s) + π / 2^(k+1)（s < 2^k）。
+    // 順変換の各段で先頭から s 番目のブロックに掛ける値で、長さによらないので必要な分だけ伸ばして使い回す。
+    static std::vector<std::complex<double>> roots = {1.0};
+    while (int(roots.size()) < N / 2) {
+        const int k = roots.size();
+        const std::complex<double> u = std::polar(1.0, std::numbers::pi / (2.0 * k));
+        roots.resize(2 * k);
+        for (int s = 0; s < k; ++s) roots[k + s] = roots[s] * u;
     }
 
-    // ビット反転並べ替え。
-    for (int i = 0, j = 1; j < N - 1; ++j) {
-        for (int k = N >> 1; k > (i ^= k); k >>= 1);
-        if (i > j) std::swap(a[i], a[j]);
-    }
-    for (int k = 0, t = 1; t < N; ++k, t <<= 1) {
-        std::complex<double> bw = inv ? vibw[k] : vbw[k];
-        for (int i = 0; i < N; i += t * 2) {
-            std::complex<double> w(1.0);
-            for (int j = 0; j < t; ++j) {
-                int l = i + j, r = i + j + t;
-                std::complex<double> c = a[l], d = a[r] * w;
-                a[l] = c + d, a[r] = c - d;
-                w *= bw;
+    // std::complex の乗算は NaN の検査が入って遅いので、実部と虚部を直接計算する。
+    if (!inv) {
+        for (int t = N / 2; t >= 1; t >>= 1) {
+            for (int i = 0, s = 0; i < N; i += t * 2, ++s) {
+                const double wr = roots[s].real(), wi = roots[s].imag();
+                for (int l = i; l < i + t; ++l) {
+                    const double cr = a[l].real(), ci = a[l].imag();
+                    const double xr = a[l + t].real(), xi = a[l + t].imag();
+                    const double dr = xr * wr - xi * wi, di = xr * wi + xi * wr;
+                    a[l] = {cr + dr, ci + di}, a[l + t] = {cr - dr, ci - di};
+                }
             }
         }
-    }
-    if (inv) {
-        for (int i = 0; i < N; ++i) a[i] /= N;
+    } else {
+        for (int t = 1; t < N; t <<= 1) {
+            for (int i = 0, s = 0; i < N; i += t * 2, ++s) {
+                const double wr = roots[s].real(), wi = -roots[s].imag();
+                for (int l = i; l < i + t; ++l) {
+                    const double cr = a[l].real(), ci = a[l].imag();
+                    const double dr = a[l + t].real(), di = a[l + t].imag();
+                    const double xr = cr - dr, xi = ci - di;
+                    a[l] = {cr + dr, ci + di}, a[l + t] = {xr * wr - xi * wi, xr * wi + xi * wr};
+                }
+            }
+        }
+        const double c = 1.0 / N;
+        for (auto &e : a) e = {e.real() * c, e.imag() * c};
     }
 }
 
@@ -77,11 +83,18 @@ std::vector<T> convolution(const std::vector<T> &a, const std::vector<T> &b) {
     int n = int(a.size() + b.size()) - 1;
     int N = std::bit_ceil<unsigned>(n);
 
-    std::vector<std::complex<double>> va(N), vb(N);
+    std::vector<std::complex<double>> va(N);
     for (int i = 0; i < int(a.size()); ++i) va[i] = std::complex<double>(a[i]);
-    for (int i = 0; i < int(b.size()); ++i) vb[i] = std::complex<double>(b[i]);
-    _fft(va, false), _fft(vb, false);
-    for (int i = 0; i < N; ++i) va[i] *= vb[i];
+    _fft(va, false);
+    if (&a == &b) {
+        // 自己畳み込みでは順変換が 1 回で済む。
+        for (auto &e : va) e *= e;
+    } else {
+        std::vector<std::complex<double>> vb(N);
+        for (int i = 0; i < int(b.size()); ++i) vb[i] = std::complex<double>(b[i]);
+        _fft(vb, false);
+        for (int i = 0; i < N; ++i) va[i] *= vb[i];
+    }
     _fft(va, true);
 
     std::vector<T> res(n);
