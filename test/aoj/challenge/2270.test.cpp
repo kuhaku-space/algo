@@ -36,11 +36,8 @@ int main(void) {
         int u, v, k;
         std::cin >> u >> v >> k;
         --u, --v;
-        auto f = [&](int y) {
-            return wm.rect_sum(0, in[u] + 1, y) + wm.rect_sum(0, in[v] + 1, y) - wm.rect_sum(0, in[lca(u, v)] + 1, y) -
-                       wm.rect_sum(0, in[lca(u, v)], y) <
-                   k;
-        };
+        const int p = lca(u, v);
+        auto f = [&](int y) { return wm.rect_sum(in[p] + 1, in[u] + 1, y) + wm.rect_sum(in[p], in[v] + 1, y) < k; };
         auto ans = binary_search_boundary(0, cps.size() + 1, f);
         std::cout << cps[ans] << '\n';
     }
