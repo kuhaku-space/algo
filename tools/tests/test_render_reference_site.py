@@ -20,6 +20,7 @@ from render_reference_site import (
     parse_front_matter,
     rewrite_links,
     test_icon,
+    testcase_groups,
 )
 
 
@@ -31,6 +32,68 @@ class StatusIconTest(unittest.TestCase):
 
     def test_library_status(self) -> None:
         self.assertEqual(library_icon(frozenset({"success"})), LIBRARY_ALL_AC)
+
+
+class TestcaseGroupsTest(unittest.TestCase):
+    @staticmethod
+    def verification(**overrides: object) -> dict[str, object]:
+        return {
+            "verification_name": "g++",
+            "status": "failure",
+            "last_execution_time": "2026-12-20T22:01:46.167507Z",
+            "testcases": [
+                {"name": "small_00", "status": "AC", "elapsed": 0.0067, "memory": 11.256},
+                {"name": "max_00", "status": "TLE", "elapsed": 1.2345, "memory": None},
+            ],
+            **overrides,
+        }
+
+    def test_formats_each_case_and_marks_the_slowest(self) -> None:
+        (group,) = testcase_groups({"verifications": [self.verification()]})
+        self.assertIsNone(group["name"])
+        self.assertEqual(group["executed"], "2026-12-21T07:01:46.167507+09:00")
+        self.assertEqual(group["slowest"], "1,234 ms")
+        self.assertEqual(group["total"], "1,241 ms")
+        self.assertEqual(group["heaviest"], "11.3 MB")
+        self.assertEqual(
+            group["cases"],
+            [
+                {
+                    "name": "small_00",
+                    "status": "AC",
+                    "elapsed": "7 ms",
+                    "memory": "11.3 MB",
+                    "slowest": False,
+                },
+                {
+                    "name": "max_00",
+                    "status": "TLE",
+                    "elapsed": "1,234 ms",
+                    "memory": "—",
+                    "slowest": True,
+                },
+            ],
+        )
+
+    def test_names_groups_only_when_there_are_several(self) -> None:
+        groups = testcase_groups(
+            {"verifications": [self.verification(), self.verification(verification_name="clang")]}
+        )
+        self.assertEqual([group["name"] for group in groups], ["g++", "clang"])
+
+    def test_omits_verifications_without_cases(self) -> None:
+        self.assertEqual(testcase_groups(None), [])
+        self.assertEqual(
+            testcase_groups(
+                {
+                    "verifications": [
+                        self.verification(testcases=None),
+                        self.verification(testcases=[]),
+                    ]
+                }
+            ),
+            [],
+        )
 
 
 class MarkdownTest(unittest.TestCase):
@@ -185,7 +248,18 @@ class BuildSiteTest(unittest.TestCase):
                     "files": {
                         "test/sample.test.cpp": {
                             "verifications": [
-                                {"verification_name": "g++", "status": "success"}
+                                {
+                                    "verification_name": "g++",
+                                    "status": "success",
+                                    "testcases": [
+                                        {
+                                            "name": "random_00",
+                                            "status": "AC",
+                                            "elapsed": 0.012,
+                                            "memory": 4.0,
+                                        }
+                                    ],
+                                }
                             ]
                         }
                     }
@@ -232,6 +306,7 @@ class BuildSiteTest(unittest.TestCase):
                 encoding="utf-8"
             )
             self.assertIn('"url":"reference/ds/sample.html"', test_page)
+            self.assertIn('"elapsed":"12 ms"', test_page)
 
     def test_offline_mode_needs_no_verification_data(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

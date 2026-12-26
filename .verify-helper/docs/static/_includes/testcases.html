@@ -1,0 +1,25 @@
+{% for group in include.groups %}
+<details class="testcases" open>
+  <summary>テストケース{% if group.name %} {{ group.name | escape }}{% endif %}（{{ group.cases.size }}）</summary>
+  <p class="page-meta">
+    最遅 {{ group.slowest }} · 合計 {{ group.total }} · 最大メモリ {{ group.heaviest }}
+    {% if group.executed %}· {{ group.executed | date: "%Y-%m-%d" }} に CI で計測{% endif %}
+    （同じコードでも 2 倍程度ばらつく参考値）
+  </p>
+  <table>
+    <thead>
+      <tr><th>ケース</th><th>判定</th><th>実行時間</th><th>メモリ</th></tr>
+    </thead>
+    <tbody>
+      {% for item in group.cases %}
+      <tr{% if item.slowest %} class="is-slowest"{% endif %}>
+        <td>{{ item.name | escape }}</td>
+        <td{% if item.status != "AC" %} class="is-failed"{% endif %}>{{ item.status }}</td>
+        <td>{{ item.elapsed }}</td>
+        <td>{{ item.memory }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endfor %}

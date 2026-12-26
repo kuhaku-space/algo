@@ -20,5 +20,6 @@ layout: default
 {% endif %}
 
 <section class="appendix">
+  {% include testcases.html groups=page.data.testcaseGroups %}
   {% include relations.html data=page.data %}
 </section>
