@@ -1,8 +1,10 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cassert>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <numeric>
@@ -337,10 +339,19 @@ struct Sieve {
     std::vector<int> prime_numbers(int x) const {
         assert(x < N);
         if (x < 2) return std::vector<int>();
-        std::vector<int> res = {2};
-        for (int i = 3; i <= x; i += 2) {
-            if (is_prime(i)) res.emplace_back(i);
+        std::vector<int> res;
+        for (int p : {2, 3, 5}) {
+            if (p <= x) res.emplace_back(p);
         }
+        const int last = x / 30;
+        std::size_t cnt = res.size();
+        for (int i = 0; i <= last; ++i) cnt += std::popcount(flags[i]);
+        res.reserve(cnt);
+        // 立っているビットだけを順に取り出す
+        for (int i = 0; i <= last; ++i) {
+            for (unsigned int f = flags[i]; f; f &= f - 1) res.emplace_back(30 * i + kMod30[std::countr_zero(f)]);
+        }
+        while (!res.empty() && res.back() > x) res.pop_back();
         return res;
     }
 
