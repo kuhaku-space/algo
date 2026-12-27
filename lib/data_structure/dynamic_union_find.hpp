@@ -14,8 +14,9 @@ struct DynamicUnionFind {
     /// @brief キー `x` を追加し、その集合の代表を返す
     /// @complexity 期待償却 $O(\alpha(n))$
     std::int64_t root(std::int64_t x) {
-        if (!data.count(x)) data[x] = -1;
-        return data[x] < 0 ? x : data[x] = root(data[x]);
+        // 親は必ず登録済みなので、再帰の中で挿入（再ハッシュ）は起きない
+        std::int64_t &p = data.try_emplace(x, -1).first->second;
+        return p < 0 ? x : p = root(p);
     }
     /// @brief `root(x)` の別名
     /// @complexity 期待償却 $O(\alpha(n))$
@@ -41,7 +42,11 @@ struct DynamicUnionFind {
 
     /// @brief 全てのキーと併合情報を削除する
     /// @complexity $O(n)$
-    void clear() { data.clear(); }
+    void clear() {
+        // unordered_map::clear はバケット数に比例する時間がかかるので、要素数に見合わないほど多ければ作り直す
+        if (data.bucket_count() > 8 * data.size() + 64) decltype(data)().swap(data);
+        else data.clear();
+    }
 
     /// @brief `x`, `y` の集合を併合し、新たに併合したかを返す
     /// @complexity 期待償却 $O(\alpha(n))$
